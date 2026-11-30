@@ -1,5 +1,5 @@
 // src/data/catalog/bases.ts
-// Основания Butterfly (84 моделей). Цены — из прайс-листа tabletennis.com.ua (округл. до грн).
+// Основания Butterfly (85 моделей). Цены — из прайс-листа tabletennis.com.ua (округл. до грн).
 // Клас/тип волокна/шари виведені з назви моделі за конвенцією Butterfly; за потреби легко відкоригувати.
 // Це CatalogProduct з kind:"base" — потрапляють у спільний пул товарів у index.ts.
 import type { CatalogProduct } from "@/types/catalog";
@@ -3304,6 +3304,51 @@ export const catalogBases: CatalogProduct[] = [
         "fl",
         "st",
         "an"
+      ]
+    }
+  },
+  // Lim Jonghoon Advance (код FL 37441) — додано 30.11.2026. Усі числа — з офіційної картки
+  // butterfly-global.com/en/products/detail/37441.html: Offensive shakehand, Outerfiber,
+  // 5 шарів дерева + 2 Arylate-Carbon, 6,2 мм, лопать 158×152 мм, лише ручка FL, Japan.
+  // ⚠️ Без priceFrom і без ваги: ціну знає лише власник (див. AWAITING_PRICE в
+  // lib/catalog/indexability.ts), а грамів Butterfly не публікує — лише шкалу «легше/важче».
+  // level "amateur": Butterfly прямо пише, що основу задумано для початкового й середнього рівня.
+  {
+    "id": "lim-jonghoon-advance",
+    "slug": "lim-jonghoon-advance",
+    "brandSlug": "butterfly",
+    "seriesSlug": "lim-jonghoon",
+    "categorySlug": "osnovaniya",
+    "model": "Lim Jonghoon Advance",
+    "kind": "base",
+    "name": {
+      "ua": "Butterfly Lim Jonghoon Advance",
+      "ru": "Butterfly Lim Jonghoon Advance"
+    },
+    "title": {
+      "ua": "Основа Butterfly Lim Jonghoon Advance — купити в Україні | TTMAX",
+      "ru": "Основание Butterfly Lim Jonghoon Advance — купить в Украине | TTMAX"
+    },
+    "level": "amateur",
+    "specs": {},
+    "thicknessOptions": [],
+    "colors": [],
+    "variants": [],
+    "images": [],
+    "priority": 2,
+    "inStock": true,
+    "base": {
+      "fiber": "outer",
+      "thicknessMm": 6.2,
+      "sizeMm": "158×152 мм",
+      "reaction": 11.4,
+      "vibration": 10.2,
+      "madeIn": { "ua": "Японія", "ru": "Япония" },
+      "bladeClass": "off",
+      "surface": "alc",
+      "plies": "5+2",
+      "handles": [
+        "fl"
       ]
     }
   },

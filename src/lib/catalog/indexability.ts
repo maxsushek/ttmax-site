@@ -11,6 +11,26 @@ import { getExpert } from "@/data/catalog/expert";
 import { variantOf } from "@/data/catalog/variants";
 
 /**
+ * ⏳ НОВІ КАРТКИ, ЩО ЧЕКАЮТЬ НА ЦІНУ ВІД ВЛАСНИКА: noindex, follow, доки в коді немає priceFrom.
+ *
+ * НАВІЩО. Ціну й наявність знає лише власник, а вигадувати їх не можна. Картка без ціни
+ * («Ціна за запитом») живе й приймає заявки, але в індекс іде лише з ціною — так само, як
+ * японські позиції екіпірування без ціни (відкривати, коли власник дасть ціну). Без ціни
+ * в неї немає й Product-розмітки (jsonld.ts) та рядка у фіді Merchant — пошуку тут нічого
+ * не дати, крім порожнього сніпета.
+ *
+ * ⚠️ Перевірка бачить лише ціну З КОДУ: routing.ts і sitemap.ts передають сюди товар без
+ * накладених цін з адмінки (product_overrides). Тож разом із ціною в адмінці впишіть запасну
+ * priceFrom у bases.ts — тоді картка відкриється сама, а slug звідси можна прибрати.
+ *
+ * Свідомо поіменно, а не «всі основи без ціни»: Fan Zhendong CNF теж без ціни, але вже
+ * в індексі — закривати її ніхто не просив.
+ */
+export const AWAITING_PRICE: ReadonlySet<string> = new Set([
+  "lim-jonghoon-advance", // додано 30.11.2026, ціна й наявність — питання до власника
+]);
+
+/**
  * Картку можна індексувати, якщо в неї є ВЛАСНИЙ зміст, якого немає на інших сторінках.
  *
  * Два винятки — обидва рахувались і підтверджені на даних, а не на думці:
@@ -39,6 +59,9 @@ export function productIndexable(product: CatalogProduct): boolean {
   // URL у sitemap він не отримує — canonical сторінки веде на основну (variants.ts).
   if (variantOf(product.slug)) return false;
   if (product.kind === "racket" && product.categorySlug === "rakety") return false;
+  if (AWAITING_PRICE.has(product.slug) && !(typeof product.priceFrom === "number" && product.priceFrom > 0)) {
+    return false;
+  }
   if (product.kind === "gear" && !getExpert(product.slug) && !product.seoBlocks?.length) {
     return false;
   }
