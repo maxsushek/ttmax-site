@@ -168,12 +168,8 @@
       "en": "Korbel SK7"
     },
     "Lim Jonghoon Advance": {
-      "slug": null,
-      "en": "Lim Jonghoon Advance",
-      "label": {
-        "ua": "Lim Jonghoon Advance — іменна основа, у нашому каталозі її немає",
-        "ru": "Lim Jonghoon Advance — именное основание, в нашем каталоге его нет"
-      }
+      "slug": "lim-jonghoon-advance",
+      "en": "Lim Jonghoon Advance"
     }
   },
   "custom": {

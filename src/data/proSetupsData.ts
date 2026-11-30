@@ -3599,13 +3599,10 @@ export const PRO_SETUPS_DATA: ProSetupsData = {
       },
       "asOf": "2026-10-07",
       "blade": {
-        "product": null,
+        "product": "lim-jonghoon-advance",
         "name": "Lim Jonghoon Advance",
         "custom": null,
-        "note": {
-          "ua": "Lim Jonghoon Advance — іменна основа, у нашому каталозі її немає",
-          "ru": "Lim Jonghoon Advance — именное основание, в нашем каталоге его нет"
-        }
+        "note": null
       },
       "fh": {
         "product": "tenergy-05-hard",

@@ -4887,7 +4887,7 @@ export const PROFILES_DATA: Partial<Record<PlayerSlug, PlayerProfile>> = {
       "source": "https://www.butterfly.co.jp/players/detail/lim-jonghoon.html",
       "blade": {
         "name": "Lim Jonghoon Advance",
-        "product": null
+        "product": "lim-jonghoon-advance"
       },
       "fh": {
         "name": "Tenergy 05 Hard",
@@ -4898,8 +4898,8 @@ export const PROFILES_DATA: Partial<Record<PlayerSlug, PlayerProfile>> = {
         "product": "dignics-09c"
       },
       "note": {
-        "ua": "Іменну основу Lim Jonghoon Advance Butterfly позначає як таку, що не продається в Японії, конструкцію на сторінці гравця не вказує; у каталозі TT Max її немає. Butterfly не підписує сторони; форхенд і бекхенд указано за сталим порядком на сторінках Butterfly: основа, форхенд, бекхенд.",
-        "ru": "Именное основание Lim Jonghoon Advance Butterfly помечает как не продающееся в Японии, конструкцию на странице игрока не указывает; в каталоге TT Max его нет. Butterfly не подписывает стороны; форхенд и бэкхенд указаны по постоянному порядку на страницах Butterfly: основание, форхенд, бэкхенд."
+        "ua": "Іменну основу Lim Jonghoon Advance Butterfly позначає як таку, що не продається в Японії; за офіційною карткою товару це outer-ALC — 5 шарів дерева й 2 шари Arylate-Carbon, 6,2 мм, лише ручка FL. Butterfly не підписує сторони; форхенд і бекхенд указано за сталим порядком на сторінках Butterfly: основа, форхенд, бекхенд.",
+        "ru": "Именное основание Lim Jonghoon Advance Butterfly помечает как не продающееся в Японии; по официальной карточке товара это outer-ALC — 5 слоёв дерева и 2 слоя Arylate-Carbon, 6,2 мм, только ручка FL. Butterfly не подписывает стороны; форхенд и бэкхенд указаны по постоянному порядку на страницах Butterfly: основание, форхенд, бэкхенд."
       }
     },
     "history": [
@@ -4997,8 +4997,8 @@ export const PROFILES_DATA: Partial<Record<PlayerSlug, PlayerProfile>> = {
           "ru": "Можно ли купить ракетку Лим Чжонхуна?"
         },
         "a": {
-          "ua": "Накладки — так: Tenergy 05 Hard і Dignics 09C є в каталозі TT Max. Основи Lim Jonghoon Advance в нашому каталозі немає, а Butterfly позначає її як таку, що не продається в Японії. У каталозі є Viscaria Super ALC, якою він грав щонайменше з 20.01.2022 до листопада 2025 року.",
-          "ru": "Накладки — да: Tenergy 05 Hard и Dignics 09C есть в каталоге TT Max. Основания Lim Jonghoon Advance в нашем каталоге нет, а Butterfly помечает его как не продающееся в Японии. В каталоге есть Viscaria Super ALC, которым он играл как минимум с 20.01.2022 до ноября 2025 года."
+          "ua": "Так: в каталозі TT Max є і його іменна основа Lim Jonghoon Advance, і накладки Tenergy 05 Hard та Dignics 09C. Є й Viscaria Super ALC, якою він грав щонайменше з 20.01.2022 до листопада 2025 року.",
+          "ru": "Да: в каталоге TT Max есть и его именное основание Lim Jonghoon Advance, и накладки Tenergy 05 Hard и Dignics 09C. Есть и Viscaria Super ALC, которым он играл как минимум с 20.01.2022 до ноября 2025 года."
         }
       }
     ],
@@ -5017,6 +5017,14 @@ export const PROFILES_DATA: Partial<Record<PlayerSlug, PlayerProfile>> = {
           "ru": "Butterfly Global — профиль и достижения Лим Чжонхуна"
         },
         "url": "https://www.butterfly-global.com/en/sponsoring/detail/lim-jonghoon.html",
+        "kind": "official"
+      },
+      {
+        "label": {
+          "ua": "Butterfly Global — картка основи Lim Jonghoon Advance (37441)",
+          "ru": "Butterfly Global — карточка основания Lim Jonghoon Advance (37441)"
+        },
+        "url": "https://www.butterfly-global.com/en/products/detail/37441.html",
         "kind": "official"
       },
       {
