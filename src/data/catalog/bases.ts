@@ -678,7 +678,7 @@ export const catalogBases: CatalogProduct[] = [
   // 5 шарів дерева + 2 Arylate-Carbon, 5,8 мм, 157×150 мм, ручка лише FL 100×24×34 мм, реакція 11,8,
   // вібрація 10,3, Японія, ручка з G-Fless, у комплекті фотокнига. Outer/inner Butterfly не вказує —
   // fiber не ставимо. URL лишили старим (slug із «wood»), щоб не втратити посилання й історію в пошуку.
-  // Під замовлення з аукціону в Японії (власник, 30.11.2026): ціна «від» 26 900 грн, опис лота — onOrder.lot.
+  // Під замовлення з аукціону в Японії (власник, 30.11.2026): ціна «від» 31 400 грн, опис лота — onOrder.lot.
   {
     "id": "timo-boll-anniversary-wood",
     "slug": "timo-boll-anniversary-wood",
@@ -702,7 +702,7 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    "priceFrom": 26900,
+    "priceFrom": 31400,
     "inStock": false,
     "onOrder": {
       "source": "japan-auction",
