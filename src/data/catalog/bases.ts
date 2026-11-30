@@ -671,21 +671,29 @@ export const catalogBases: CatalogProduct[] = [
       ]
     }
   },
+  // ⚠️ ДО 30.11.2026 картка звалась «Timo Boll Anniversary Wood» і описувала деревʼяну OFF− з ручками
+  // FL/ST/AN — це помилка імпорту: фото на картці — Timo Boll 30th Anniversary Edition (напис і G-FLESS),
+  // ціна 26 000 теж її рівня. Дані — з офіційної картки butterfly-global.com/en/products/detail/37271.html
+  // (архів web.archive.org від 18.04.2025; станом на 30.11.2026 сторінка вже 404): Offensive shakehand,
+  // 5 шарів дерева + 2 Arylate-Carbon, 5,8 мм, 157×150 мм, ручка лише FL 100×24×34 мм, реакція 11,8,
+  // вібрація 10,3, Японія, ручка з G-Fless, у комплекті фотокнига. Outer/inner Butterfly не вказує —
+  // fiber не ставимо. URL лишили старим (slug із «wood»), щоб не втратити посилання й історію в пошуку.
+  // Під замовлення з аукціону в Японії (власник, 30.11.2026): лот Mercari ≈23 519 грн + ≈15 % → 26 900 грн.
   {
     "id": "timo-boll-anniversary-wood",
     "slug": "timo-boll-anniversary-wood",
     "brandSlug": "butterfly",
     "seriesSlug": "timo-boll",
     "categorySlug": "osnovaniya",
-    "model": "Timo Boll Anniversary Wood",
+    "model": "Timo Boll 30th Anniversary Edition",
     "kind": "base",
     "name": {
-      "ua": "Butterfly Timo Boll Anniversary Wood",
-      "ru": "Butterfly Timo Boll Anniversary Wood"
+      "ua": "Butterfly Timo Boll 30th Anniversary Edition",
+      "ru": "Butterfly Timo Boll 30th Anniversary Edition"
     },
     "title": {
-      "ua": "Основа Butterfly Timo Boll Anniversary Wood — купити в Україні | TTMAX",
-      "ru": "Основание Butterfly Timo Boll Anniversary Wood — купить в Украине | TTMAX"
+      "ua": "Основа Butterfly Timo Boll 30th Anniversary Edition — купити в Україні | TTMAX",
+      "ru": "Основание Butterfly Timo Boll 30th Anniversary Edition — купить в Украине | TTMAX"
     },
     "level": "advanced",
     "specs": {},
@@ -694,18 +702,23 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    "priceFrom": 26000,
-    "inStock": true,
+    "priceFrom": 26900,
+    "inStock": false,
+    "onOrder": {
+      "source": "japan-auction",
+      "lot": { "ua": "новий екземпляр, ручка FL, 91 г", "ru": "новый экземпляр, ручка FL, 91 г" }
+    },
     "base": {
-      "weight": "83–87 г",
       "thicknessMm": 5.8,
-      "bladeClass": "off-minus",
-      "surface": "wood",
-      "plies": "5",
+      "sizeMm": "157×150 мм",
+      "reaction": 11.8,
+      "vibration": 10.3,
+      "madeIn": { "ua": "Японія", "ru": "Япония" },
+      "bladeClass": "off",
+      "surface": "alc",
+      "plies": "5+2",
       "handles": [
-        "fl",
-        "st",
-        "an"
+        "fl"
       ]
     }
   },
@@ -1719,8 +1732,18 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    "priceFrom": 10400,
-    "inStock": true,
+    // Під замовлення з аукціону в Японії (власник, 30.11.2026). Модель знята з виробництва; зараз є
+    // лот Mercari — підписана Special ALC Custom у кейсі, ≈56 470 грн + ≈15 % → 64 900 грн.
+    // Фото й текст картки — звичайної моделі, тож лот описано окремим рядком (onOrder.lot).
+    "priceFrom": 64900,
+    "inStock": false,
+    "onOrder": {
+      "source": "japan-auction",
+      "lot": {
+        "ua": "новий екземпляр Kenta Matsudaira Special ALC Custom з автографом, у подарунковому кейсі з мʼячами",
+        "ru": "новый экземпляр Kenta Matsudaira Special ALC Custom с автографом, в подарочном кейсе с мячами"
+      }
+    },
     "base": {
       "weight": "≈85 г",
       "fiber": "outer",

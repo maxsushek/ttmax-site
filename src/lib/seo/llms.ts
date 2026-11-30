@@ -52,7 +52,7 @@ import { productIndexable } from "@/lib/catalog/indexability";
 import { inGroup, isFiberGroup, surfaceGroups } from "@/lib/catalog/routing";
 import { getRichContent } from "@/data/catalog/categoryContent";
 import { isHidden } from "@/lib/catalog/hidden";
-import { onOrderSource } from "@/lib/catalog/on-order";
+import { onOrderLot, onOrderSource } from "@/lib/catalog/on-order";
 import { applyOverrides, type OverridesMap } from "@/lib/catalog/overrides";
 import type { EntityMediaMap } from "@/lib/media/get";
 import type { ContactInfo } from "@/lib/contact/get";
@@ -252,7 +252,12 @@ function productLines(inCat: CatalogProduct[]): string[] {
     out.push(
       `### ${p.name[UA]}`,
       `- Ціна: ${onOrderFrom && typeof price === "number" ? "від " : ""}${money(price)}${isInStock(p) ? ", в наявності" : ", під замовлення"}`,
-      ...(onOrderFrom ? [`- Під замовлення ${onOrderFrom}: остаточну ціну називає менеджер`] : []),
+      ...(onOrderFrom
+        ? [
+            `- Під замовлення ${onOrderFrom}: остаточну ціну називає менеджер` +
+              (onOrderLot(p, UA) ? `; лот — ${onOrderLot(p, UA)}` : ""),
+          ]
+        : []),
       // У товарів без власної сторінки в індексі (екіпірування) посилаємось на розділ:
       // вести асистента на noindex-картку означало б радити сторінку, яку ми самі
       // закрили від пошуку.

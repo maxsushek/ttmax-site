@@ -67,7 +67,7 @@ import { getMediaMap, pickPrimary, pickAll, type EntityMediaMap } from "@/lib/me
 import { getSettings } from "@/lib/settings/get";
 import { resolveContact } from "@/lib/contact/get";
 import { filterVisible, isHidden, isWithdrawn } from "@/lib/catalog/hidden";
-import { ON_ORDER_LABEL, displayPrice, isOnOrder, onOrderSource } from "@/lib/catalog/on-order";
+import { ON_ORDER_LABEL, displayPrice, isOnOrder, onOrderLot, onOrderSource } from "@/lib/catalog/on-order";
 import { ProductGallery, type GalleryImage } from "@/components/catalog/ProductGallery";
 import { GallerySyncProvider } from "@/components/catalog/GallerySync";
 import { ExpertSections } from "@/components/catalog/ExpertSections";
@@ -1756,6 +1756,7 @@ function BaseView({
           priceFrom={product.priceFrom}
           inStock={product.inStock}
           onOrderSource={onOrderSource(product, locale) ?? undefined}
+          onOrderLot={onOrderLot(product, locale) ?? undefined}
           phone={siteConfig.phone}
           imageUrl={img ? cldUrl(img.publicId, { w: 96, h: 96, crop: "fit" }) : undefined}
         />

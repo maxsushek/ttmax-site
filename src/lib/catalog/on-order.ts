@@ -38,6 +38,13 @@ export function onOrderSource(p: CatalogProduct, locale: Locale): string | null 
   return p.onOrder ? SOURCE[p.onOrder.source][locale] : null;
 }
 
+export const ON_ORDER_LOT_LABEL: L = { ua: "Лот", ru: "Лот" };
+
+/** Опис конкретного лота («новий екземпляр, ручка FL, 91 г») або null. */
+export function onOrderLot(p: CatalogProduct, locale: Locale): string | null {
+  return p.onOrder?.lot?.[locale] ?? null;
+}
+
 /** Ціна для показу: «від 9 000 грн» для onOrder, інакше звичайне «9 000 грн». */
 export function displayPrice(p: CatalogProduct, price: number, locale: Locale): string {
   return p.onOrder ? `${ON_ORDER_FROM[locale]} ${formatPrice(price)}` : formatPrice(price);

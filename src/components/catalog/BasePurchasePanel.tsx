@@ -12,7 +12,7 @@ import { DeliveryPaymentInfo } from "@/components/catalog/DeliveryPaymentInfo";
 import type { Handle } from "@/types/catalog";
 import type { ProductCategory } from "@/types";
 import { cartModel } from "@/lib/cart/line";
-import { ON_ORDER_FROM, ON_ORDER_HINT, ON_ORDER_LABEL } from "@/lib/catalog/on-order";
+import { ON_ORDER_FROM, ON_ORDER_HINT, ON_ORDER_LABEL, ON_ORDER_LOT_LABEL } from "@/lib/catalog/on-order";
 
 type Props = {
   locale: "ua" | "ru";
@@ -31,6 +31,8 @@ type Props = {
    * Тоді ціна — «від», замість кошика заявка, а inStock: false не робить кнопку неактивною.
    */
   onOrderSource?: string;
+  /** Опис конкретного лота під замовлення («новий екземпляр, ручка FL, 91 г»). */
+  onOrderLot?: string;
   phone: string;
   imageUrl?: string;
 };
@@ -87,6 +89,7 @@ export function BasePurchasePanel({
   priceFrom,
   inStock,
   onOrderSource,
+  onOrderLot,
   phone,
   imageUrl,
 }: Props) {
@@ -159,6 +162,11 @@ export function BasePurchasePanel({
       {onOrder && (
         <p className="mt-2.5 font-body text-[13px] leading-snug text-ink-muted">
           {ON_ORDER_LABEL[locale]} {onOrderSource}. {ON_ORDER_HINT[locale]}
+          {onOrderLot && (
+            <span className="mt-1 block text-ink">
+              {ON_ORDER_LOT_LABEL[locale]}: {onOrderLot}.
+            </span>
+          )}
         </p>
       )}
 
