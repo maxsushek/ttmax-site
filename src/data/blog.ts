@@ -3312,6 +3312,9 @@ const POSTS: Record<string, BlogPost> = {
     // ті самі числа 21.10.2026 внесено в bases.ts і в схеми scripts/gen-carbon-diagrams.mjs.
     // Визначення матеріалів — butterfly-global.com/en/products/blade/fiber.html,
     // inner/outer — outer_inner_fiber.html, правило 85 % дерева — ITTF 2.4.2.
+    // 30.11.2026: додано Lim Jonghoon Advance (outer ALC, 5 дерева + 2 Arylate-Carbon, 11,4 / 10,2, 6,2 мм) —
+    // з картки butterfly-global.com/en/products/detail/37441.html, звірено 30.11.2026; ті самі числа в bases.ts
+    // і в PTS схеми. Тепер у таблиці 32 основи, діапазон outer-ALC у «Як обрати» — 11,4–11,8 / 10,2–10,8.
     // GSC: запити за моделями Innerforce / Outerforce / Super ZLC (innerforce layer alc.s, outerforce alc…).
     h1: {
       ua: "Карбонові основи Butterfly: ALC чи ZLC, inner чи outer",
@@ -3322,15 +3325,15 @@ const POSTS: Record<string, BlogPost> = {
       ru: "ALC или ZLC, inner или outer — карбоновые основания | TTMAX",
     },
     metaDescription: {
-      ua: "🪵 ALC чи ZLC, inner чи outer: що означають матеріали Butterfly й як вони міняють основу. Офіційні реакція й вібрація для 31 основи, карта й таблиця вибору.",
-      ru: "🪵 ALC или ZLC, inner или outer: что значат материалы Butterfly и как они меняют основание. Реакция и вибрация 31 основания, карта и таблица выбора.",
+      ua: "🪵 ALC чи ZLC, inner чи outer: що означають матеріали Butterfly й як вони міняють основу. Офіційні реакція й вібрація для 32 основ, карта й таблиця вибору.",
+      ru: "🪵 ALC или ZLC, inner или outer: что значат материалы Butterfly и как они меняют основание. Реакция и вибрация 32 оснований, карта и таблица выбора.",
     },
     excerpt: {
       ua: "Чим відрізняються ALC, ZLC, Super ALC, Super ZLC, CNF, CAF і T5000, що дає волокно під шпоном (outer) чи біля ядра (inner) і як обрати карбонову основу — на офіційних числах Butterfly.",
       ru: "Чем отличаются ALC, ZLC, Super ALC, Super ZLC, CNF, CAF и T5000, что даёт волокно под шпоном (outer) или у ядра (inner) и как выбрать карбоновое основание — на официальных числах Butterfly.",
     },
     datePublished: "2026-10-21",
-    dateModified: "2026-10-21",
+    dateModified: "2026-11-30",
     author: "artem-maksymchuk",
     coverSrc: "/blog/karbon-cover.png",
     heroAlt: {
@@ -3340,11 +3343,11 @@ const POSTS: Record<string, BlogPost> = {
     intro: {
       ua: [
         "Карбонова основа — це деревʼяна основа з двома тонкими шарами штучного волокна. ALC, ZLC, CNF чи T5000 — це назва волокна, а inner чи outer — де саме воно лежить: біля ядра чи одразу під верхнім шпоном. Від обох речей залежить, наскільки швидко основа віддає мʼяч і яким удар відчувається в руці.",
-        "Нижче — що означає кожен матеріал за описом Butterfly, чим inner відрізняється від outer, карта основ за офіційними числами реакції й вібрації, таблиця 31 моделі й підказки, яку основу брати під свій стиль.",
+        "Нижче — що означає кожен матеріал за описом Butterfly, чим inner відрізняється від outer, карта основ за офіційними числами реакції й вібрації, таблиця 32 моделей і підказки, яку основу брати під свій стиль.",
       ],
       ru: [
         "Карбоновое основание — это деревянное основание с двумя тонкими слоями искусственного волокна. ALC, ZLC, CNF или T5000 — это название волокна, а inner или outer — где именно оно лежит: у ядра или сразу под верхним шпоном. От обоих зависит, насколько быстро основание отдаёт мяч и каким удар ощущается в руке.",
-        "Ниже — что значит каждый материал по описанию Butterfly, чем inner отличается от outer, карта оснований по официальным числам реакции и вибрации, таблица 31 модели и подсказки, какое основание брать под свой стиль.",
+        "Ниже — что значит каждый материал по описанию Butterfly, чем inner отличается от outer, карта оснований по официальным числам реакции и вибрации, таблица 32 моделей и подсказки, какое основание брать под свой стиль.",
       ],
     },
     sections: [
@@ -3490,7 +3493,7 @@ const POSTS: Record<string, BlogPost> = {
       },
       {
         id: "modeli",
-        h: { ua: "31 карбонова основа Butterfly: таблиця", ru: "31 карбоновое основание Butterfly: таблица" },
+        h: { ua: "32 карбонові основи Butterfly: таблиця", ru: "32 карбоновых основания Butterfly: таблица" },
         p: {
           ua: [
             "Відсортовано за реакцією — від найконтрольованіших до найшвидших. Inner — волокно біля ядра, outer — під верхнім шпоном. Усі числа — офіційні дані Butterfly; у картках основ на сайті вони ті самі.",
@@ -3519,6 +3522,7 @@ const POSTS: Record<string, BlogPost> = {
             [{ ua: "Harimoto Tomokazu Innerforce ALC", ru: "Harimoto Tomokazu Innerforce ALC" }, { ua: "ALC, inner", ru: "ALC, inner" }, { ua: "10,7", ru: "10,7" }, { ua: "9,2", ru: "9,2" }, { ua: "6,0 мм", ru: "6,0 мм" }],
             [{ ua: "Outerforce CAF", ru: "Outerforce CAF" }, { ua: "CAF, outer", ru: "CAF, outer" }, { ua: "11,3", ru: "11,3" }, { ua: "9,1", ru: "9,1" }, { ua: "6,3 мм", ru: "6,3 мм" }],
             [{ ua: "Outerforce ZLC", ru: "Outerforce ZLC" }, { ua: "ZLC, outer", ru: "ZLC, outer" }, { ua: "11,3", ru: "11,3" }, { ua: "11,1", ru: "11,1" }, { ua: "5,9 мм", ru: "5,9 мм" }],
+            [{ ua: "Lim Jonghoon Advance", ru: "Lim Jonghoon Advance" }, { ua: "ALC, outer", ru: "ALC, outer" }, { ua: "11,4", ru: "11,4" }, { ua: "10,2", ru: "10,2" }, { ua: "6,2 мм", ru: "6,2 мм" }],
             [{ ua: "Outerforce ALC", ru: "Outerforce ALC" }, { ua: "ALC, outer", ru: "ALC, outer" }, { ua: "11,4", ru: "11,4" }, { ua: "10,4", ru: "10,4" }, { ua: "6,2 мм", ru: "6,2 мм" }],
             [{ ua: "Freitas ALC", ru: "Freitas ALC" }, { ua: "ALC, outer", ru: "ALC, outer" }, { ua: "11,4", ru: "11,4" }, { ua: "10,8", ru: "10,8" }, { ua: "6,0 мм", ru: "6,0 мм" }],
             [{ ua: "Harimoto Tomokazu Innerforce Super ALC", ru: "Harimoto Tomokazu Innerforce Super ALC" }, { ua: "Super ALC, inner", ru: "Super ALC, inner" }, { ua: "11,4", ru: "11,4" }, { ua: "9,5", ru: "9,5" }, { ua: "5,9 мм", ru: "5,9 мм" }],
@@ -3573,7 +3577,7 @@ const POSTS: Record<string, BlogPost> = {
           ],
           rows: [
             [{ ua: "Переходите з деревʼяної основи", ru: "Переходите с деревянного основания" }, { ua: "Inner або легкий карбон: 10,1–10,7 / 8,4–10,5", ru: "Inner или лёгкий карбон: 10,1–10,7 / 8,4–10,5" }, { ua: "Innerforce Layer ALC.S, Innerforce Layer ALC, SK Carbon, Timo Boll CAF", ru: "Innerforce Layer ALC.S, Innerforce Layer ALC, SK Carbon, Timo Boll CAF" }],
-            [{ ua: "Атака з контролем, «золота середина»", ru: "Атака с контролем, «золотая середина»" }, { ua: "Outer ALC: 11,4–11,8 / 10,3–10,8", ru: "Outer ALC: 11,4–11,8 / 10,3–10,8" }, { ua: "Viscaria, Timo Boll ALC, Fan Zhendong ALC, Outerforce ALC", ru: "Viscaria, Timo Boll ALC, Fan Zhendong ALC, Outerforce ALC" }],
+            [{ ua: "Атака з контролем, «золота середина»", ru: "Атака с контролем, «золотая середина»" }, { ua: "Outer ALC: 11,4–11,8 / 10,2–10,8", ru: "Outer ALC: 11,4–11,8 / 10,2–10,8" }, { ua: "Viscaria, Timo Boll ALC, Fan Zhendong ALC, Outerforce ALC", ru: "Viscaria, Timo Boll ALC, Fan Zhendong ALC, Outerforce ALC" }],
             [{ ua: "Швидкість, але мʼяке відчуття", ru: "Скорость, но мягкое ощущение" }, { ua: "Super ALC, CNF: 11,7–12,1 / 9,5–10,1", ru: "Super ALC, CNF: 11,7–12,1 / 9,5–10,1" }, { ua: "Viscaria Super ALC, Fan Zhendong Super ALC, Revoldia CNF", ru: "Viscaria Super ALC, Fan Zhendong Super ALC, Revoldia CNF" }],
             [{ ua: "Жорсткий прямий удар", ru: "Жёсткий прямой удар" }, { ua: "Outer ZLC: 11,3–11,8 / 10,8–11,2", ru: "Outer ZLC: 11,3–11,8 / 10,8–11,2" }, { ua: "Timo Boll ZLC, Fan Zhendong ZLC, Outerforce ZLC", ru: "Timo Boll ZLC, Fan Zhendong ZLC, Outerforce ZLC" }],
             [{ ua: "Максимум швидкості", ru: "Максимум скорости" }, { ua: "Super ZLC, T5000: 12,3–12,5 / 11,1–13,3", ru: "Super ZLC, T5000: 12,3–12,5 / 11,1–13,3" }, { ua: "Fan Zhendong Super ZLC, Mizutani Jun Super ZLC, Primorac Carbon", ru: "Fan Zhendong Super ZLC, Mizutani Jun Super ZLC, Primorac Carbon" }],
@@ -9835,7 +9839,7 @@ const POSTS: Record<string, BlogPost> = {
     // «яка основа butterfly найлегша», «реакція і вібрація основи butterfly». RU: «таблица оснований butterfly»,
     // «характеристики оснований баттерфляй», «вес и толщина оснований butterfly».
     // Інтент — довідник (усі моделі в одній таблиці), не «купити». Від alc-chy-zlc відрізняється охопленням:
-    // там пояснення матеріалів і 31 карбонова основа, тут — усі 85 основ каталогу, включно з деревом.
+    // там пояснення матеріалів і 32 карбонові основи, тут — усі 85 основ каталогу, включно з деревом.
     // ЗВІДКИ ЧИСЛА (звірено 2026-11-04):
     //  • Таблиці розділів alc / zlc / inshi-volokna / derevo — specTable (lib/catalog/specTables.ts) з bases.ts;
     //    «Хто грає» — профілі /igroki (scripts/player-profiles/*.json, офіційні сторінки Butterfly з датою asOf).

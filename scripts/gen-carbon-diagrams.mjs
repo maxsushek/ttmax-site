@@ -122,9 +122,12 @@ const FAM = {
 
 /** [назва, родина, реакція, вібрація, inner?, dx, dy, anchor] — dx/dy розводять підписи. */
 const PTS = [
-  ["Viscaria · Timo Boll ALC · Fan Zhendong ALC", "alc", 11.8, 10.3, false, -12, 22, "end"],
+  // dy 32 (було 22): інакше довгий підпис Viscaria лягає під точку Lim Jonghoon Advance (11,4 / 10,2).
+  ["Viscaria · Timo Boll ALC · Fan Zhendong ALC", "alc", 11.8, 10.3, false, -12, 32, "end"],
   ["Outerforce ALC", "alc", 11.4, 10.4, false, -12, 4, "end"],
   ["Freitas ALC", "alc", 11.4, 10.8, false, -12, 4, "end"],
+  // Додано 30.11.2026: картка butterfly-global.com/en/products/detail/37441.html (Outerfiber, ALC).
+  ["Lim Jonghoon Advance", "alc", 11.4, 10.2, false, -12, 4, "end"],
   ["Ovtcharov Innerforce ALC", "alc", 11.7, 10.5, true, -12, -8, "end"],
   ["Innerforce Layer ALC · Harimoto ALC", "alc", 10.7, 9.4, true, 12, 4, "start"],
   ["Innerforce Layer ALC.S", "alc", 10.1, 8.4, true, 12, 4, "start"],

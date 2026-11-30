@@ -30,11 +30,13 @@
 <text x="605" y="690" fill="#F2F4F7" font-size="15" text-anchor="middle">реакція (швидкість) →</text>
 <text x="70" y="380" fill="#F2F4F7" font-size="15" text-anchor="middle" transform="rotate(-90 70 380)">вібрація (жорсткість відчуття) →</text>
 <circle cx="774.6428571428575" cy="433.96226415094327" r="7" fill="#E8FF47"/>
-<text x="762.6428571428575" y="455.96226415094327" fill="#F2F4F7" font-size="13" text-anchor="end" opacity="0.92">Viscaria · Timo Boll ALC · Fan Zhendong ALC</text>
+<text x="762.6428571428575" y="465.96226415094327" fill="#F2F4F7" font-size="13" text-anchor="end" opacity="0.92">Viscaria · Timo Boll ALC · Fan Zhendong ALC</text>
 <circle cx="638.9285714285716" cy="424.15094339622635" r="7" fill="#E8FF47"/>
 <text x="626.9285714285716" y="428.15094339622635" fill="#F2F4F7" font-size="13" text-anchor="end" opacity="0.92">Outerforce ALC</text>
 <circle cx="638.9285714285716" cy="384.90566037735834" r="7" fill="#E8FF47"/>
 <text x="626.9285714285716" y="388.90566037735834" fill="#F2F4F7" font-size="13" text-anchor="end" opacity="0.92">Freitas ALC</text>
+<circle cx="638.9285714285716" cy="443.7735849056604" r="7" fill="#E8FF47"/>
+<text x="626.9285714285716" y="447.7735849056604" fill="#F2F4F7" font-size="13" text-anchor="end" opacity="0.92">Lim Jonghoon Advance</text>
 <circle cx="740.7142857142856" cy="414.33962264150944" r="7" fill="#0E1117" stroke="#E8FF47" stroke-width="3"/>
 <text x="728.7142857142856" y="406.33962264150944" fill="#F2F4F7" font-size="13" text-anchor="end" opacity="0.92">Ovtcharov Innerforce ALC</text>
 <circle cx="401.42857142857116" cy="522.2641509433961" r="7" fill="#0E1117" stroke="#E8FF47" stroke-width="3"/>
