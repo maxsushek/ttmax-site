@@ -3310,8 +3310,8 @@ export const catalogBases: CatalogProduct[] = [
   // Lim Jonghoon Advance (код FL 37441) — додано 30.11.2026. Усі числа — з офіційної картки
   // butterfly-global.com/en/products/detail/37441.html: Offensive shakehand, Outerfiber,
   // 5 шарів дерева + 2 Arylate-Carbon, 6,2 мм, лопать 158×152 мм, лише ручка FL, Japan.
-  // ⚠️ Без priceFrom і без ваги: ціну знає лише власник (див. AWAITING_PRICE в
-  // lib/catalog/indexability.ts), а грамів Butterfly не публікує — лише шкалу «легше/важче».
+  // Ціна — від власника 30.11.2026: $185 → 8328 грн за офіційним курсом НБУ на 30.11.2026
+  // (45,0165 грн/$), округлено до гривні. Ваги немає: грамів Butterfly не публікує — лише шкалу «легше/важче».
   // level "amateur": Butterfly прямо пише, що основу задумано для початкового й середнього рівня.
   {
     "id": "lim-jonghoon-advance",
@@ -3336,6 +3336,7 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
+    "priceFrom": 8328,
     "inStock": true,
     "base": {
       "fiber": "outer",

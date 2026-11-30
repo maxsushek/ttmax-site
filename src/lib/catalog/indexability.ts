@@ -26,8 +26,8 @@ import { variantOf } from "@/data/catalog/variants";
  * Свідомо поіменно, а не «всі основи без ціни»: Fan Zhendong CNF теж без ціни, але вже
  * в індексі — закривати її ніхто не просив.
  */
-export const AWAITING_PRICE: ReadonlySet<string> = new Set([
-  "lim-jonghoon-advance", // додано 30.11.2026, ціна й наявність — питання до власника
+export const AWAITING_PRICE: ReadonlySet<string> = new Set<string>([
+  // порожньо: Lim Jonghoon Advance (додано 30.11.2026) того ж дня отримала ціну від власника
 ]);
 
 /**
