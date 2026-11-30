@@ -210,9 +210,10 @@ export function searchProductsTool(locale: "ua" | "ru"): ModelContextTool {
       const rows = found.map((p, i) => {
         const stock = p.inStock ? "in stock" : "on order";
         const specs = p.specs ? `\n   ${clip(p.specs, 110)}` : "";
-        // У файлі ціна — «3115 грн» або «ціна за запитом» (money() у lib/seo/llms.ts).
-        const uah = /^(\d+) грн$/.exec(p.price);
-        const price = uah ? `${uah[1]} UAH` : "price on request";
+        // У файлі ціна — «3115 грн», «від 9000 грн» (під замовлення, lib/catalog/on-order.ts)
+        // або «ціна за запитом» (money() у lib/seo/llms.ts).
+        const uah = /^(від )?(\d+) грн$/.exec(p.price);
+        const price = uah ? `${uah[1] ? "from " : ""}${uah[2]} UAH` : "price on request";
         return `${i + 1}. ${p.name} — ${price}, ${stock}\n   ${locale === "ru" ? p.urlRu : p.url}${specs}`;
       });
       return clip(
@@ -274,7 +275,10 @@ export function productDetailsTool(): ModelContextTool {
         typeof offers.price === "number" || typeof offers.price === "string"
           ? `${offers.price}`
           : offers.lowPrice !== undefined
-            ? `${offers.lowPrice}–${offers.highPrice} (depends on the variant)`
+            ? offers.highPrice !== undefined
+              ? `${offers.lowPrice}–${offers.highPrice} (depends on the variant)`
+              : // Під замовлення (lib/catalog/on-order.ts): лише нижня межа, остаточну ціну називає менеджер.
+                `from ${offers.lowPrice} (on order, final price confirmed by the shop)`
             : "on request";
       const stock = `${offers.availability ?? ""}`.endsWith("InStock") ? "in stock" : "on order";
       const rating = isObj(p.aggregateRating)

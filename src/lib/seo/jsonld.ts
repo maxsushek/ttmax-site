@@ -302,6 +302,11 @@ export function productJsonLd(opts: {
   currency?: string;
   inStock?: boolean;
   /**
+   * Під замовлення (lib/catalog/on-order.ts): price — МІНІМАЛЬНА ціна («від»), остаточну
+   * називає менеджер. Тоді AggregateOffer з lowPrice і BackOrder замість Offer з точною ціною.
+   */
+  onOrder?: boolean;
+  /**
    * Поріг безкоштовної доставки, грн (site_settings → delivery_free_threshold).
    *
    * ⚠️ Якщо ціна товару досягає порогу, доставка ДІЙСНО безкоштовна, і тоді в розмітку
@@ -350,6 +355,7 @@ export function productJsonLd(opts: {
     strikethroughPrice,
     currency = "UAH",
     inStock,
+    onOrder,
     shipping,
     freeShippingThreshold,
     alternateName,
@@ -424,7 +430,20 @@ export function productJsonLd(opts: {
   const availability = inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
   const itemCondition = "https://schema.org/NewCondition";
 
-  if (
+  if (onOrder && typeof price === "number" && price > 0) {
+    // ⏳ ПІД ЗАМОВЛЕННЯ: на сторінці «від 9 000 грн», і розмітка має казати те саме. «Від» у
+    // schema.org — це AggregateOffer з lowPrice; Offer з price=9000 обіцяв би точну ціну.
+    // BackOrder — на складі немає, але замовити можна. Стану (itemCondition), доставки й
+    // повернення не пишемо: лот з аукціону, ці умови менеджер уточнює під конкретне замовлення.
+    node.offers = {
+      "@type": "AggregateOffer",
+      url,
+      seller: ref(orgId()),
+      lowPrice: price,
+      priceCurrency: currency,
+      availability: "https://schema.org/BackOrder",
+    };
+  } else if (
     typeof lowPrice === "number" &&
     typeof highPrice === "number" &&
     highPrice > lowPrice &&

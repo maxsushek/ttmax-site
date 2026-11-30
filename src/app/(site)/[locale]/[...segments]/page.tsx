@@ -67,6 +67,7 @@ import { getMediaMap, pickPrimary, pickAll, type EntityMediaMap } from "@/lib/me
 import { getSettings } from "@/lib/settings/get";
 import { resolveContact } from "@/lib/contact/get";
 import { filterVisible, isHidden, isWithdrawn } from "@/lib/catalog/hidden";
+import { ON_ORDER_LABEL, displayPrice, isOnOrder, onOrderSource } from "@/lib/catalog/on-order";
 import { ProductGallery, type GalleryImage } from "@/components/catalog/ProductGallery";
 import { GallerySyncProvider } from "@/components/catalog/GallerySync";
 import { ExpertSections } from "@/components/catalog/ExpertSections";
@@ -447,6 +448,7 @@ export default async function CatalogPage({
             strikethroughPrice: promoOldPrice(eroute.product.slug, getMinPrice(eroute.product)),
             currency: "UAH",
             inStock: isInStock(eroute.product),
+            onOrder: isOnOrder(eroute.product),
             lowPrice,
             highPrice,
             offerCount: eroute.product.variants.length,
@@ -889,6 +891,9 @@ function BrandHubLinks({
 
 /** Вторичная строка карточки: для основания — клас, для накладки — тип поверхности. */
 function cardSecondary(product: CatalogProduct, locale: Locale): string {
+  // Під замовлення (lib/catalog/on-order.ts) — видно ще в лістингу, а не лише на картці.
+  if (product.base && isOnOrder(product))
+    return `${BLADE_CLASS_LABEL[product.base.bladeClass][locale]} · ${ON_ORDER_LABEL[locale].toLowerCase()}`;
   if (product.base) return BLADE_CLASS_LABEL[product.base.bladeClass][locale];
   if (product.surfaceType) return labelFor("surfaceType", product.surfaceType, locale);
   if (product.gear) {
@@ -928,8 +933,9 @@ function buildCardVMs(
       // ⚠️ Без «від»: у кожного товару ОДНА ціна (у жодного варіанти не різняться за ціною —
       // перевірено по всьому каталогу 30.09). «від 1 555 грн» на картці читалось як «буде
       // дорожче» і підривало довіру. «від» лишається лише там, де це справді діапазон:
-      // фільтр ціни й опис категорії («42 моделі · від 1 040 грн»).
-      priceLabel: price !== undefined ? formatPrice(price) : null,
+      // фільтр ціни й опис категорії («42 моделі · від 1 040 грн»). Виняток — товари під
+      // замовлення (lib/catalog/on-order.ts): у них ціна справді мінімальна, тож «від» — правда.
+      priceLabel: price !== undefined ? displayPrice(p, price, locale) : null,
       priceValue: price ?? null,
       oldPriceLabel: (() => {
         const old = promoOldPrice(p.slug, price);
@@ -1181,8 +1187,8 @@ function ProductCard({
           </span>
         )}
         <span className="font-display text-sm font-black text-accent">
-          {/* Без «від» — див. коментар до priceLabel у buildCardVMs. */}
-          {price !== undefined ? formatPrice(price) : catalogUi.priceOnRequest[locale]}
+          {/* Без «від» (крім товарів під замовлення) — див. коментар до priceLabel у buildCardVMs. */}
+          {price !== undefined ? displayPrice(product, price, locale) : catalogUi.priceOnRequest[locale]}
         </span>
       </div>
     </Link>
@@ -1749,6 +1755,7 @@ function BaseView({
           handles={base.handles}
           priceFrom={product.priceFrom}
           inStock={product.inStock}
+          onOrderSource={onOrderSource(product, locale) ?? undefined}
           phone={siteConfig.phone}
           imageUrl={img ? cldUrl(img.publicId, { w: 96, h: 96, crop: "fit" }) : undefined}
         />

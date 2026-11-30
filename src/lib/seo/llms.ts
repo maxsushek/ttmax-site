@@ -52,6 +52,7 @@ import { productIndexable } from "@/lib/catalog/indexability";
 import { inGroup, isFiberGroup, surfaceGroups } from "@/lib/catalog/routing";
 import { getRichContent } from "@/data/catalog/categoryContent";
 import { isHidden } from "@/lib/catalog/hidden";
+import { onOrderSource } from "@/lib/catalog/on-order";
 import { applyOverrides, type OverridesMap } from "@/lib/catalog/overrides";
 import type { EntityMediaMap } from "@/lib/media/get";
 import type { ContactInfo } from "@/lib/contact/get";
@@ -245,9 +246,13 @@ function productLines(inCat: CatalogProduct[]): string[] {
   const out: string[] = [];
   for (const p of inCat) {
     const path = `/${p.brandSlug}/${p.categorySlug}/${p.slug}`;
+    // Під замовлення (lib/catalog/on-order.ts): ціна мінімальна — «від», як на картці.
+    const onOrderFrom = onOrderSource(p, UA);
+    const price = getMinPrice(p);
     out.push(
       `### ${p.name[UA]}`,
-      `- Ціна: ${money(getMinPrice(p))}${isInStock(p) ? ", в наявності" : ", під замовлення"}`,
+      `- Ціна: ${onOrderFrom && typeof price === "number" ? "від " : ""}${money(price)}${isInStock(p) ? ", в наявності" : ", під замовлення"}`,
+      ...(onOrderFrom ? [`- Під замовлення ${onOrderFrom}: остаточну ціну називає менеджер`] : []),
       // У товарів без власної сторінки в індексі (екіпірування) посилаємось на розділ:
       // вести асистента на noindex-картку означало б радити сторінку, яку ми самі
       // закрили від пошуку.

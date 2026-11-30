@@ -12,6 +12,7 @@ import { DeliveryPaymentInfo } from "@/components/catalog/DeliveryPaymentInfo";
 import type { Handle } from "@/types/catalog";
 import type { ProductCategory } from "@/types";
 import { cartModel } from "@/lib/cart/line";
+import { ON_ORDER_FROM, ON_ORDER_HINT, ON_ORDER_LABEL } from "@/lib/catalog/on-order";
 
 type Props = {
   locale: "ua" | "ru";
@@ -25,6 +26,11 @@ type Props = {
   handles: Handle[];
   priceFrom?: number;
   inStock?: boolean;
+  /**
+   * Під замовлення (lib/catalog/on-order.ts): звідки веземо, напр. «з аукціону в Японії».
+   * Тоді ціна — «від», замість кошика заявка, а inStock: false не робить кнопку неактивною.
+   */
+  onOrderSource?: string;
   phone: string;
   imageUrl?: string;
 };
@@ -80,6 +86,7 @@ export function BasePurchasePanel({
   handles,
   priceFrom,
   inStock,
+  onOrderSource,
   phone,
   imageUrl,
 }: Props) {
@@ -103,12 +110,15 @@ export function BasePurchasePanel({
   }, []);
 
   const hasPrice = typeof priceFrom === "number" && priceFrom > 0;
-  const soldOut = inStock === false;
+  const onOrder = Boolean(onOrderSource);
+  // Під замовлення товару теж немає на складі, але його можна замовити — це не «немає в наявності».
+  const soldOut = inStock === false && !onOrder;
   const cartId = `${slug}__${handle}`;
   const justAdded = cart.justAddedId === cartId;
 
   const addToCart = () => {
-    if (!hasPrice || soldOut) return;
+    // Під замовлення ціна лише мінімальна — у кошик її не кладемо, оформлюємо заявкою.
+    if (!hasPrice || soldOut || onOrder) return;
     cart.add({
       id: cartId,
       brand: brandLabel,
@@ -129,15 +139,28 @@ export function BasePurchasePanel({
     <div>
       <div className="flex items-end gap-3">
         <span className="font-display text-[34px] font-black leading-none tracking-tight text-accent">
-          {hasPrice ? formatPrice(priceFrom as number) : t.priceOnRequest}
+          {hasPrice
+            ? `${onOrder ? `${ON_ORDER_FROM[locale]} ` : ""}${formatPrice(priceFrom as number)}`
+            : t.priceOnRequest}
         </span>
-        {hasPrice && !soldOut && (
+        {hasPrice && !soldOut && !onOrder && (
           <span className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-success">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" />
             {t.inStock}
           </span>
         )}
+        {onOrder && (
+          <span className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-info">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-info" />
+            {ON_ORDER_LABEL[locale]}
+          </span>
+        )}
       </div>
+      {onOrder && (
+        <p className="mt-2.5 font-body text-[13px] leading-snug text-ink-muted">
+          {ON_ORDER_LABEL[locale]} {onOrderSource}. {ON_ORDER_HINT[locale]}
+        </p>
+      )}
 
       {/* Тип ручки */}
       <div className="mt-7">
@@ -197,7 +220,7 @@ export function BasePurchasePanel({
           >
             {t.soldOut}
           </button>
-        ) : hasPrice ? (
+        ) : hasPrice && !onOrder ? (
           <>
             <button
               type="button"
@@ -221,10 +244,16 @@ export function BasePurchasePanel({
           </>
         ) : (
           <>
+            {/* Без ціни або під замовлення — заявка: менеджер передзвонить і назве ціну.
+                Для onOrder у заявку йде й обрана ручка — інакше менеджер її не знатиме. */}
             <QuickOrder
               locale={locale}
               productSlug={slug}
-              productName={`${brandLabel} ${model}`}
+              productName={
+                onOrder
+                  ? cartModel(`${brandLabel} ${model}`, `${t.handleShort} ${HANDLE_LABELS[locale][handle].code}`)
+                  : `${brandLabel} ${model}`
+              }
               variant="primary"
             />
             <a

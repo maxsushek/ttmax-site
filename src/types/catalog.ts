@@ -83,6 +83,12 @@ export interface CatalogProduct {
   priceFrom?: number;
   /** Наявність на рівні товару (для основ/екіпірування). */
   inStock?: boolean;
+  /**
+   * Під замовлення, а не зі складу (lib/catalog/on-order.ts). Тоді priceFrom — МІНІМАЛЬНА ціна
+   * («від»), остаточну називає менеджер, а inStock: false означає не «немає в наявності»,
+   * а «приймаємо заявку». source — звідки веземо (підпис на картці).
+   */
+  onOrder?: { source: "japan-auction" };
   /** Характеристики основи (лише для kind: "base"). */
   base?: BaseSpec;
   /** Характеристики екіпірування: одяг, взуття, м'ячі, аксесуари (kind: "gear"). */

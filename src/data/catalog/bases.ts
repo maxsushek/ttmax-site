@@ -385,8 +385,11 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    "priceFrom": 6755,
-    "inStock": true,
+    // Під замовлення з аукціону в Японії (власник, 30.11.2026): «від 380 €» → 18754 грн за
+    // курсом НБУ на 30.11.2026 (49,3532 грн/€). Ціна мінімальна — див. lib/catalog/on-order.ts.
+    "priceFrom": 18754,
+    "inStock": false,
+    "onOrder": { "source": "japan-auction" },
     "base": {
       "weight": "85–90 г",
       "thicknessMm": 5.7,
@@ -1159,8 +1162,10 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    "priceFrom": 6755,
-    "inStock": true,
+    // Під замовлення з аукціону в Японії (власник, 30.11.2026): «від 9000» грн, ціна мінімальна.
+    "priceFrom": 9000,
+    "inStock": false,
+    "onOrder": { "source": "japan-auction" },
     "base": {
       "vibration": 11.1,
       "reaction": 11.3,
@@ -1873,8 +1878,10 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    "priceFrom": 9355,
-    "inStock": true,
+    // Під замовлення з аукціону в Японії (власник, 30.11.2026): «від 12000» грн, ціна мінімальна.
+    "priceFrom": 12000,
+    "inStock": false,
+    "onOrder": { "source": "japan-auction" },
     "base": {
       "weight": "85–86 г",
       "fiber": "inner",

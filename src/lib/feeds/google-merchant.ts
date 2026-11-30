@@ -37,6 +37,7 @@ import { VARIANTS, expertFor, variantOf } from "@/data/catalog/variants";
 import { gtinFor, gtinKey } from "@/data/catalog/gtin";
 import { applyOverrides, type OverridesMap } from "@/lib/catalog/overrides";
 import { isHidden } from "@/lib/catalog/hidden";
+import { isOnOrder } from "@/lib/catalog/on-order";
 import { isRacket, resolveCombo } from "@/lib/catalog/racket";
 import { labelFor } from "@/lib/catalog/routing";
 import {
@@ -409,6 +410,9 @@ export function buildMerchantItems(input: MerchantFeedInput): MerchantItem[] {
 
   for (const raw of getAllProducts()) {
     if (isHidden(raw, media)) continue;
+    // ⏳ Під замовлення (lib/catalog/on-order.ts) — не пропозиція для Merchant: ціна лише «від»
+    // (Google вимагає точну), а availability=backorder без дати надходження фід не прийме.
+    if (isOnOrder(raw)) continue;
     const p = applyOverrides(raw, overrides);
     const brand = getBrandBySlug(p.brandSlug)?.name ?? p.brandSlug;
     const link = `${site}/${locale}/${p.brandSlug}/${p.categorySlug}/${p.slug}`;
