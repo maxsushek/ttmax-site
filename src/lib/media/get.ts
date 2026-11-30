@@ -163,10 +163,13 @@ async function loadAll(): Promise<EntityMediaMap> {
 // v15: вузький select (без created_at і format) + один запит на процес збірки (build-memo).
 // v16: + 6 офіційних кадрів нової основи Lim Jonghoon Advance (30.11.2026): файли butterfly-global
 //      /en/products/item/37411_0N.jpg → ttmax/product/lim-jonghoon-advance/00–05, рядки entity_media — SQL-ом.
+// v17: + 9 офіційних кадрів Timo Boll 30th Anniversary Edition (30.11.2026): 37271_02–10.jpg (лопать, зріз,
+//      ручка G-Fless, FL, фотокнига, коробка) → ttmax/product/timo-boll-anniversary-wood/02–10, sort 2–10;
+//      старий кадр (sort 1) лишився першим — це той самий ракурс, що й офіційний 37271_01.
 //
 // ⚠️ unstable_cache викликається на КОЖНІЙ сторінці — саме так сторінка отримує тег MEDIA_TAG,
 // за яким її скидає кнопка «Скинути кеш фото». Мемо стоїть ВСЕРЕДИНІ: економить лише сам запит.
-export const getMediaMap = unstable_cache(() => buildMemo("media", loadAll), ["entity-media-map-v16"], {
+export const getMediaMap = unstable_cache(() => buildMemo("media", loadAll), ["entity-media-map-v17"], {
   tags: [MEDIA_TAG],
   // false — див. [...segments]/page.tsx: таймер = перегенерації = ISR-записи.
   revalidate: false,
