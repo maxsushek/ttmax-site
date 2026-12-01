@@ -9,7 +9,7 @@
 //
 // Тут немає статичного import "posthog-js" — лише тип. Не додавати: інакше вся бібліотека
 // знову опиниться в бандлі кожного компонента, що викликає trackEvent.
-import type { PostHog } from "posthog-js";
+import type { CaptureResult, PostHog } from "posthog-js";
 import {
   INTERNAL_COOKIE,
   INTERNAL_FLAG,
@@ -19,6 +19,7 @@ import {
   POSTHOG_TOKEN,
   POSTHOG_UI_HOST,
 } from "@/config/posthog";
+import { takeEarlyErrors } from "./early-errors";
 
 type Job = (ph: PostHog) => void;
 
@@ -115,6 +116,87 @@ export function phCapture(event: string, properties: Record<string, unknown> = {
 }
 
 /**
+ * Помилка в PostHog ($exception). Для меж помилок (error.tsx, global-error.tsx): помилку, яку
+ * спіймала межа, React лише пише в консоль, тож ні window.onerror, ні перехоплювач PostHog її
+ * не бачать. До завантаження бібліотеки — у черзі, з часом виклику.
+ */
+export function phCaptureException(error: unknown, properties: Record<string, unknown> = {}): void {
+  const at = Date.now();
+  withPosthog((ph) => sendException(ph, error, properties, at));
+}
+
+/**
+ * Справжній час помилки з черги. sendExceptionEvent не приймає часу (ставить час відправки),
+ * тож час їде службовою властивістю, а before_send переносить його в timestamp і прибирає.
+ */
+const ERROR_AT_PROP = "ttmax_error_at";
+
+/** handled: false — код сайту цю помилку не обробив, людина побачила збій. */
+function sendException(
+  ph: PostHog,
+  error: unknown,
+  properties: Record<string, unknown>,
+  at: number,
+): void {
+  const exceptions = ph.exceptions;
+  if (!exceptions) return;
+  try {
+    // sendExceptionEvent, а не capture("$exception"): там фільтри PostHog — розширення браузера,
+    // вбудовані скрипти браузерів, власні помилки бібліотеки, правила приглушення з налаштувань.
+    exceptions.sendExceptionEvent({
+      ...exceptions.buildProperties(error, { handled: false }),
+      ...properties,
+      [ERROR_AT_PROP]: at,
+    });
+  } catch {
+    // ⚠️ Не пробрасувати: виклик іде і з init (виняток там вимкнув би PostHog на всю сторінку),
+    // і з меж помилок (новий виняток там — друге падіння).
+  }
+}
+
+/**
+ * Відомий шум, який не є помилкою сайту. Розширення браузера, вбудовані скрипти браузерів і
+ * помилки самого PostHog бібліотека відкидає сама (sendExceptionEvent); тут — решта.
+ */
+const NOISE_MESSAGES: readonly RegExp[] = [
+  // Попередження браузера про цикл ResizeObserver: не помилка коду, на роботу сторінки не впливає.
+  /ResizeObserver loop/i,
+  // Помилка в чужому скрипті без CORS: браузер ховає і текст, і рядок — діяти нема з чим.
+  /^Script error\.?$/i,
+  // Сканер посилань Outlook (Safe Links) відкриває сторінку й падає у власному коді.
+  /Object Not Found Matching Id/i,
+  // Скрипти, які вбудовані браузери застосунків (Facebook / Instagram, Google, Edge на iOS)
+  // підкладають у кожну сторінку.
+  /_AutofillCallbackHandler|Can't find variable: gmo|instantSearchSDKJSBridge/,
+];
+
+type ExceptionEntry = { value?: unknown; stacktrace?: { frames?: Array<{ filename?: unknown }> } };
+
+function isNoiseException(properties: Record<string, unknown>): boolean {
+  const list = properties.$exception_list;
+  if (!Array.isArray(list) || list.length === 0) return false;
+  const entries = list as ExceptionEntry[];
+  const message = typeof entries[0]?.value === "string" ? entries[0].value : "";
+  if (NOISE_MESSAGES.some((re) => re.test(message))) return true;
+  // У стеку лише чужі адреси (GTM, Meta Pixel, Google Ads…) — помилка не в коді сайту.
+  // Немає стеку зовсім — лишаємо: це може бути й наша помилка.
+  const urls = entries
+    .flatMap((e) => e.stacktrace?.frames ?? [])
+    .map((f) => f.filename)
+    .filter((f): f is string => typeof f === "string" && /^https?:\/\//.test(f));
+  return urls.length > 0 && !urls.some((f) => f.startsWith(window.location.origin));
+}
+
+/** $exception перед відправкою: шум — геть, час із черги — у timestamp. */
+function prepareException(event: CaptureResult): CaptureResult | null {
+  if (isNoiseException(event.properties)) return null;
+  const at = event.properties[ERROR_AT_PROP];
+  if (typeof at === "number") event.timestamp = new Date(at);
+  delete event.properties[ERROR_AT_PROP];
+  return event;
+}
+
+/**
  * Значення фіча-флагу, щойно PostHog його завантажить. Колбек отримує `undefined`, якщо флагу
  * немає або PostHog вимкнений (localhost, прев'ю, блокувальник) — тоді компонент лишає дефолт.
  * Використання як «вимикача»: показувати за замовчуванням, ховати лише на явне `false`.
@@ -149,6 +231,8 @@ export function initPosthog(): void {
           // Нікого не ідентифікуємо (немає акаунтів) — усі події анонімні, профілів людей не
           // створюємо. Імені й телефону в PostHog немає і бути не повинно.
           person_profiles: "identified_only",
+          // Помилки JS після завантаження ловить PostHog (window.onerror). Ті, що сталися раніше,
+          // збирає ранній перехоплювач (early-errors.ts) — їх надсилаємо нижче, після init.
           capture_exceptions: true,
           // Опитувань не використовуємо — не тягнемо surveys.js на кожну сторінку.
           disable_surveys: true,
@@ -163,6 +247,7 @@ export function initPosthog(): void {
               firstPageviewDated = true;
               event.timestamp = new Date(performance.timeOrigin);
             }
+            if (event && event.event === "$exception") return prepareException(event);
             return event;
           },
           session_recording: {
@@ -176,6 +261,13 @@ export function initPosthog(): void {
           },
         });
         if (isInternal()) posthog.register({ internal: true });
+        // Помилки, що сталися до завантаження PostHog (гідратація, перший рендер), — з їхнім
+        // справжнім часом. Далі черга закрита: помилки ловить сам PostHog (capture_exceptions).
+        // ⚠️ Між init і стартом перехоплювача PostHog (він довантажує exception-autocapture.js,
+        // ~0,2 с) помилку не побачить ніхто. Вікно коротке й припадає на простій браузера.
+        for (const [error, kind, at] of takeEarlyErrors()) {
+          sendException(posthog, error, { caught_by: "early_listener", error_event: kind }, at);
+        }
         if (interacted) startRecordingSoon(posthog);
         else onInteraction = () => startRecordingSoon(posthog);
         instance = posthog;
