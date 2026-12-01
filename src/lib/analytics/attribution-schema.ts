@@ -14,31 +14,46 @@
 // Спільний модуль СВІДОМО: коли схема лежала окремо в кожному роуті, вони розходились.
 import { z } from "zod";
 
+/**
+ * Рядок, обрізаний до max символів.
+ *
+ * ⚠️ НАВІЩО ОБРІЗАТИ, А НЕ ВІДХИЛЯТИ (01.12.2026). Було z.string().max(N): одне задовге значення
+ * давало 400 «Validation failed» на ВСЮ заявку чи замовлення — людина бачила «Щось пішло не
+ * так», а до CRM і Telegram нічого не доходило. Перший візит (landing_page, referrer, utm_*)
+ * лежить у localStorage назавжди (attribution.ts), тож один довгий URL входу замикав для цього
+ * браузера всі майбутні замовлення. Ліміт розміру БД при цьому лишається — обрізаємо.
+ */
+const capped = (max: number) =>
+  z
+    .string()
+    .transform((s) => s.slice(0, max))
+    .optional();
+
 export const AttributionSchema = z
   .object({
-    utm_source: z.string().max(200).optional(),
-    utm_medium: z.string().max(200).optional(),
-    utm_campaign: z.string().max(200).optional(),
-    utm_content: z.string().max(200).optional(),
-    utm_term: z.string().max(200).optional(),
-    gclid: z.string().max(300).optional(),
-    gbraid: z.string().max(300).optional(),
-    wbraid: z.string().max(300).optional(),
-    fbclid: z.string().max(300).optional(),
-    msclkid: z.string().max(300).optional(),
-    landing_page: z.string().max(500).optional(),
-    referrer: z.string().max(500).optional(),
-    captured_at: z.string().max(40).optional(),
-    product: z.string().max(200).optional(),
-    productName: z.string().max(200).optional(),
-    productSlug: z.string().max(200).optional(),
+    utm_source: capped(200),
+    utm_medium: capped(200),
+    utm_campaign: capped(200),
+    utm_content: capped(200),
+    utm_term: capped(200),
+    gclid: capped(300),
+    gbraid: capped(300),
+    wbraid: capped(300),
+    fbclid: capped(300),
+    msclkid: capped(300),
+    landing_page: capped(500),
+    referrer: capped(500),
+    captured_at: capped(40),
+    product: capped(200),
+    productName: capped(200),
+    productSlug: capped(200),
     // Поточний візит (attribution.ts, sessionStorage) — поруч із першим візитом вище.
-    visit_landing: z.string().max(500).optional(),
-    visit_referrer: z.string().max(500).optional(),
-    visit_utm_source: z.string().max(200).optional(),
-    visit_utm_medium: z.string().max(200).optional(),
-    visit_utm_campaign: z.string().max(200).optional(),
-    visit_gclid: z.string().max(300).optional(),
-    visit_fbclid: z.string().max(300).optional(),
+    visit_landing: capped(500),
+    visit_referrer: capped(500),
+    visit_utm_source: capped(200),
+    visit_utm_medium: capped(200),
+    visit_utm_campaign: capped(200),
+    visit_gclid: capped(300),
+    visit_fbclid: capped(300),
   })
   .strip();
