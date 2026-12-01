@@ -12,6 +12,7 @@ import { UA_PHONE, phoneDisplay, phoneE164 } from "@/utils/phone";
 import { useCart } from "@/components/cart/CartProvider";
 import { trackEvent } from "@/lib/analytics/events";
 import { getAttribution } from "@/lib/analytics/attribution";
+import { failureParams, httpError } from "@/lib/analytics/request-failure";
 import { type Locale } from "@/i18n/config";
 
 import { CloseIcon } from "@/components/ui/CloseIcon";
@@ -50,7 +51,7 @@ const UI: Record<
     success: "Дякуємо! Ми передзвонимо найближчим часом.",
     successHint: "Зазвичай телефонуємо протягом робочого дня.",
     shopPhone: "Наш номер:",
-    error: "Щось пішло не так. Спробуйте ще раз або зателефонуйте нам.",
+    error: "Щось пішло не так. Спробуйте ще раз або зателефонуйте нам:",
     // Той самий текст, що на оформленні (messages.validators.phone): номер у записі поля.
     phoneError: "Перевірте номер. Приклад: +38 (067) 123-45-67",
     note: "Без спаму. Номер потрібен лише для дзвінка щодо замовлення.",
@@ -68,7 +69,7 @@ const UI: Record<
     success: "Спасибо! Мы перезвоним в ближайшее время.",
     successHint: "Обычно звоним в течение рабочего дня.",
     shopPhone: "Наш номер:",
-    error: "Что-то пошло не так. Попробуйте ещё раз или позвоните нам.",
+    error: "Что-то пошло не так. Попробуйте ещё раз или позвоните нам:",
     phoneError: "Проверьте номер. Пример: +38 (067) 123-45-67",
     note: "Без спама. Номер нужен только для звонка по заказу.",
     close: "Закрыть",
@@ -241,14 +242,17 @@ export function QuickOrder({
           ...(cart ? { cart } : {}),
         }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await httpError(res);
       trackEvent({ name: "lead_form_submit", params: { location: source } });
       trackEvent({ name: "conversion", params: { type: "lead" } });
       setSent({ phone, name: name.trim() });
       setStatus("success");
       setPhone("");
       setName("");
-    } catch {
+    } catch (err) {
+      // ⚠️ НАВІЩО (01.12.2026): без цієї події збій було видно лише як lead_form_start без
+      // lead_created — не відрізнити від людини, що передумала.
+      trackEvent({ name: "lead_failed", params: { location: source, ...failureParams(err) } });
       setStatus("error");
     }
   };
@@ -435,8 +439,18 @@ export function QuickOrder({
                 </Button>
 
                 {status === "error" && (
+                  // Текст радить подзвонити — тож номер тут, а не лише на екрані «Дякуємо».
                   <p role="alert" className="text-center font-body text-xs text-danger">
-                    ⚠ {t.error}
+                    ⚠ {t.error}{" "}
+                    <a
+                      href={`tel:${shopPhone}`}
+                      onClick={() =>
+                        trackEvent({ name: "phone_click", params: { location: `${source}-error` } })
+                      }
+                      className="-my-3 inline-block whitespace-nowrap py-3 font-semibold text-ink underline decoration-white/30 underline-offset-[3px]"
+                    >
+                      {shopPhoneDisplay}
+                    </a>
                   </p>
                 )}
                 <p className="mt-1 text-center font-body text-[11px] text-ink-dim">{t.note}</p>

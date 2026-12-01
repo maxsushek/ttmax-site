@@ -17,6 +17,11 @@ export type AnalyticsEvent =
   | { name: "lead_form_view"; params?: { location: string } }
   | { name: "lead_form_start"; params?: { location: string } }
   | { name: "lead_form_submit"; params?: { location: string } }
+  // Заявка не пішла (/api/leads): людина бачила «Щось пішло не так». location — те саме, що в
+  // lead_form_start / lead_form_submit (quick-order, cart-quick-order, blog-consult, consultation).
+  // reason — «HTTP 4xx/5xx», offline, network… (lib/analytics/request-failure.ts); fields — назви
+  // полів, яких не прийняв сервер (на 400), без значень.
+  | { name: "lead_failed"; params: { location: string; reason: string; fields?: string } }
   | { name: "cta_click"; params: { cta: string; location: string } }
   | { name: "phone_click"; params?: { location: string; product_slug?: string; product?: string } }
   | { name: "email_click"; params?: { location: string } }

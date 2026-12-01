@@ -7,6 +7,8 @@ import { phoneDigits, phoneE164 } from "@/utils/phone";
 import { validateName, validators } from "@/utils/validators";
 import { trackEvent } from "@/lib/analytics/events";
 import { getAttribution } from "@/lib/analytics/attribution";
+import { failureParams, httpError } from "@/lib/analytics/request-failure";
+import { useCart } from "@/components/cart/CartProvider";
 import type { Messages } from "@/i18n/messages/types";
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/utils/cn";
@@ -19,6 +21,8 @@ type FormErrors = Partial<Record<keyof FormState, string>>;
 export function LeadForm({ locale, messages }: { locale: Locale; messages: Messages }) {
   const m = messages.cta.form;
   const v = messages.validators;
+  // Телефон магазину для повідомлення про збій — з налаштувань (/admin → контакти), як у підвалі.
+  const { shopPhone, shopPhoneDisplay } = useCart();
 
   const [form, setForm] = useState<FormState>({ name: "", phone: "", email: "" });
   const [errors, setErrors] = useState<FormErrors>({});
@@ -112,7 +116,7 @@ export function LeadForm({ locale, messages }: { locale: Locale; messages: Messa
           attribution: getAttribution(),
         }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await httpError(res);
 
       trackEvent({ name: "lead_form_submit", params: { location: "consultation" } });
       trackEvent({ name: "conversion", params: { type: "lead" } });
@@ -126,7 +130,9 @@ export function LeadForm({ locale, messages }: { locale: Locale; messages: Messa
         });
       }
       tellAgent("The consultation request was sent. The shop will call the user back.");
-    } catch {
+    } catch (err) {
+      // Збій видно подією, а не лише як lead_form_start без lead_created (див. QuickOrder).
+      trackEvent({ name: "lead_failed", params: { location: "consultation", ...failureParams(err) } });
       setStatus("error");
       tellAgent(
         "The request was not sent because of a network or server error. Ask the user to try again.",
@@ -250,7 +256,16 @@ export function LeadForm({ locale, messages }: { locale: Locale; messages: Messa
 
         {status === "error" && (
           <p role="alert" className="text-center font-body text-xs text-danger">
-            ⚠ {m.error}
+            ⚠ {m.error}{" "}
+            <a
+              href={`tel:${shopPhone}`}
+              onClick={() =>
+                trackEvent({ name: "phone_click", params: { location: "consultation-error" } })
+              }
+              className="-my-3 inline-block whitespace-nowrap py-3 font-semibold text-bg-base underline decoration-black/30 underline-offset-[3px]"
+            >
+              {shopPhoneDisplay}
+            </a>
           </p>
         )}
 

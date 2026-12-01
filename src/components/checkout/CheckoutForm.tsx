@@ -342,10 +342,11 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
   // Если позже захочешь — перенеси в i18n.
   const t = {
     sending: locale === "ua" ? "Надсилаємо…" : "Отправляем…",
+    // Після тексту — номер магазину (як у «Швидкому замовленні»): збій не має губити покупця.
     submitError:
       locale === "ua"
-        ? "Не вдалося оформити замовлення. Спробуйте ще раз."
-        : "Не удалось оформить заказ. Попробуйте ещё раз.",
+        ? "Не вдалося оформити замовлення. Спробуйте ще раз або зателефонуйте нам:"
+        : "Не удалось оформить заказ. Попробуйте ещё раз или позвоните нам:",
     emptyCart: locale === "ua" ? "Кошик порожній." : "Корзина пуста.",
   };
 
@@ -1293,6 +1294,24 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
                 {submitError && (
                   <div className="mb-2.5 font-body text-[12px] text-danger" role="alert">
                     ⚠ {submitError}
+                    {/* Номер — лише до тексту про збій, а не до «Кошик порожній». */}
+                    {submitError === t.submitError && (
+                      <>
+                        {" "}
+                        <a
+                          href={`tel:${cart.shopPhone}`}
+                          onClick={() =>
+                            trackEvent({
+                              name: "phone_click",
+                              params: { location: "checkout-error" },
+                            })
+                          }
+                          className="-my-3 inline-block whitespace-nowrap py-3 font-semibold text-ink underline decoration-white/30 underline-offset-[3px]"
+                        >
+                          {cart.shopPhoneDisplay}
+                        </a>
+                      </>
+                    )}
                   </div>
                 )}
                 <Button
