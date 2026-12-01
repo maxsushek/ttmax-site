@@ -36,6 +36,16 @@ const all = args.includes("--all");
 const dry = args.includes("--dry");
 const explicit = args.filter((a) => a.startsWith("http"));
 
+// ⚠️ ВИМКНЕНО (власник, 01.12.2026): працюємо лише з Google і Bing, у Yandex нічого не надсилаємо.
+// IndexNow за протоколом передає кожен URL усім учасникам — і Yandex теж, навіть якщо слати на
+// ендпоінт Bing. Тому без явного прапорця --shared-ok скрипт нічого не надсилає (і --dry теж).
+if (!args.includes("--shared-ok")) {
+  console.error(
+    "IndexNow вимкнено: протокол передає URL і в Yandex, а власник працює лише з Google і Bing (01.12.2026). Див. CLAUDE.md.",
+  );
+  process.exit(1);
+}
+
 async function sitemap() {
   const res = await fetch(`${SITE}/sitemap.xml`);
   if (!res.ok) throw new Error(`sitemap.xml: HTTP ${res.status}`);
