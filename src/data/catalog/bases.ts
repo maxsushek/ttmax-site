@@ -1575,8 +1575,10 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    "priceFrom": 8835,
-    "inStock": true,
+    // Під замовлення з аукціону в Японії (власник, 01.12.2026): «від 16 000» грн, ціна мінімальна.
+    "priceFrom": 16000,
+    "inStock": false,
+    "onOrder": { "source": "japan-auction" },
     "base": {
       "weight": "85–90 г",
       "fiber": "inner",
@@ -1655,8 +1657,10 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    "priceFrom": 9355,
-    "inStock": true,
+    // Під замовлення з аукціону в Японії (власник, 01.12.2026): «від 17 000» грн, ціна мінімальна.
+    "priceFrom": 17000,
+    "inStock": false,
+    "onOrder": { "source": "japan-auction" },
     "base": {
       "weight": "85–90 г",
       "fiber": "outer",
@@ -1732,18 +1736,12 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    // Під замовлення з аукціону в Японії (власник, 30.11.2026): ціна «від» 64 900 грн. Модель знята з
-    // виробництва; зараз є лот — підписана Special ALC Custom у кейсі. Фото й текст картки — звичайної
-    // моделі, тож лот описано окремим рядком (onOrder.lot).
-    "priceFrom": 64900,
+    // Під замовлення з аукціону в Японії (власник, 30.11.2026), модель знята з виробництва.
+    // 01.12.2026 власник змінив ціну: «від 16 000» грн, ціна мінімальна. Разом зі старою ціною
+    // (64 900) прибрано й рядок лота — підписаної Special ALC Custom у кейсі: нова ціна — за звичайну модель.
+    "priceFrom": 16000,
     "inStock": false,
-    "onOrder": {
-      "source": "japan-auction",
-      "lot": {
-        "ua": "новий екземпляр Kenta Matsudaira Special ALC Custom з автографом, у подарунковому кейсі з мʼячами",
-        "ru": "новый экземпляр Kenta Matsudaira Special ALC Custom с автографом, в подарочном кейсе с мячами"
-      }
-    },
+    "onOrder": { "source": "japan-auction" },
     "base": {
       "weight": "≈85 г",
       "fiber": "outer",
@@ -3340,8 +3338,8 @@ export const catalogBases: CatalogProduct[] = [
   // Lim Jonghoon Advance (код FL 37441) — додано 30.11.2026. Усі числа — з офіційної картки
   // butterfly-global.com/en/products/detail/37441.html: Offensive shakehand, Outerfiber,
   // 5 шарів дерева + 2 Arylate-Carbon, 6,2 мм, лопать 158×152 мм, лише ручка FL, Japan.
-  // Ціна — від власника 30.11.2026: $185 → 8328 грн за офіційним курсом НБУ на 30.11.2026
-  // (45,0165 грн/$), округлено до гривні. Ваги немає: грамів Butterfly не публікує — лише шкалу «легше/важче».
+  // Ціна: 01.12.2026 власник перевів основу під замовлення з аукціону в Японії — «від 10 500» грн,
+  // ціна мінімальна (до того 8328 грн, у наявності). Ваги немає: грамів Butterfly не публікує — лише шкалу «легше/важче».
   // level "amateur": Butterfly прямо пише, що основу задумано для початкового й середнього рівня.
   {
     "id": "lim-jonghoon-advance",
@@ -3366,8 +3364,9 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    "priceFrom": 8328,
-    "inStock": true,
+    "priceFrom": 10500,
+    "inStock": false,
+    "onOrder": { "source": "japan-auction" },
     "base": {
       "fiber": "outer",
       "thicknessMm": 6.2,
