@@ -1,5 +1,5 @@
 // src/lib/analytics/posthog-server.ts
-// Серверні події PostHog: замовлення, заявки, відгуки.
+// Серверні події PostHog: замовлення, заявки, відгуки; відмови форм і збої картки в Telegram.
 //
 // НАВІЩО З СЕРВЕРА, якщо браузер і так шле purchase: браузерну подію ріже блокувальник реклами
 // або обриває закрита вкладка, а сервер бачить КОЖНЕ збережене замовлення. Тому виручка в
@@ -11,8 +11,14 @@
 //
 // ⚠️ Без персональних даних: ні імені, ні телефону, ні e-mail, ні адреси. Лише номер,
 // суми й товари. Профіль людини не створюється ($process_person_profile: false).
-import type { NextRequest } from "next/server";
-import { INTERNAL_COOKIE, POSTHOG_CAPTURE_URL, POSTHOG_COOKIE, POSTHOG_TOKEN } from "@/config/posthog";
+import { after, type NextRequest } from "next/server";
+import {
+  INTERNAL_COOKIE,
+  POSTHOG_CAPTURE_URL,
+  POSTHOG_COOKIE,
+  POSTHOG_HOSTNAMES,
+  POSTHOG_TOKEN,
+} from "@/config/posthog";
 
 export type PosthogContext = {
   distinctId: string | null;
@@ -109,6 +115,42 @@ export async function captureServerEvent(
   } catch (err) {
     console.warn(`[posthog] ${event}:`, err instanceof Error ? err.message : err);
   }
+}
+
+/**
+ * Сервер не прийняв або не зберіг заявку чи замовлення: lead_rejected / order_rejected.
+ *
+ * НАВІЩО, якщо браузер шле lead_failed / order_failed: браузерну подію ріже блокувальник, а тут
+ * видно й причину, якої браузер не знає (ціна змінилась — який товар; помилка БД). Лише статус,
+ * причина, назви полів і id товару — без даних людини. Викликати в обробнику: подія йде в after().
+ *
+ * Пишемо лише для запитів зі сторінки сайту (є cookie PostHog або Referer нашого домену). Бот, що
+ * шле POST напряму, — шум, а не втрачений покупець. Відмови 429 і «Invalid JSON» не пишемо взагалі:
+ * наша форма таких не робить, а живу людину з 429 видно з браузерної події.
+ */
+export function reportRejection(
+  ctx: PosthogContext,
+  event: "lead_rejected" | "order_rejected",
+  properties: { status: number; reason: string } & Record<string, unknown>,
+): void {
+  if (!fromSitePage(ctx)) return;
+  after(() => captureServerEvent(ctx, event, properties, `${event}:${crypto.randomUUID()}`));
+}
+
+function fromSitePage(ctx: PosthogContext): boolean {
+  if (ctx.distinctId) return true;
+  if (!ctx.url) return false;
+  try {
+    return POSTHOG_HOSTNAMES.includes(new URL(ctx.url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** Назви полів, яких не прийняла схема zod (flatten), — без повідомлень і значень. */
+export function rejectedFields(fieldErrors: Record<string, unknown>): string | undefined {
+  const names = Object.keys(fieldErrors);
+  return names.length ? names.join(",").slice(0, 100) : undefined;
 }
 
 /** UTM і перший вхід — з attribution форми (getAttribution у браузері). */

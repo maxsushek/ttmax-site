@@ -10,7 +10,13 @@ import { locales, localeToLang } from "@/i18n/config";
 import { getContact } from "@/lib/contact/get";
 import { AVAILABLE_PAYMENT_METHODS, PAYMENT_METHODS } from "@/config/payment";
 import { AttributionSchema } from "@/lib/analytics/attribution-schema";
-import { attributionProps, captureServerEvent, posthogContext } from "@/lib/analytics/posthog-server";
+import {
+  attributionProps,
+  captureServerEvent,
+  posthogContext,
+  rejectedFields,
+  reportRejection,
+} from "@/lib/analytics/posthog-server";
 import { UA_PHONE } from "@/utils/phone";
 
 export const runtime = "nodejs";
@@ -123,12 +129,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
+  // PostHog-контекст відвідувача (cookie, сторінка, IP) — для подій нижче, без даних покупця.
+  const ph = posthogContext(request);
+
   const parsed = OrderSchema.safeParse(json);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.flatten() },
-      { status: 400 },
-    );
+    const details = parsed.error.flatten();
+    reportRejection(ph, "order_rejected", {
+      status: 400,
+      reason: "validation",
+      fields: rejectedFields(details.fieldErrors),
+    });
+    return NextResponse.json({ error: "Validation failed", details }, { status: 400 });
   }
 
   const data = parsed.data;
@@ -145,6 +157,11 @@ export async function POST(request: NextRequest) {
     // клієнт не має права замовляти те, чого в каталозі не існує.
     if (!product) {
       console.warn("[orders] unknown productId — rejecting", { productId: it.productId });
+      reportRejection(ph, "order_rejected", {
+        status: 400,
+        reason: "unknown_product",
+        product_id: it.productId,
+      });
       return NextResponse.json(
         { error: "Unknown product", productId: it.productId },
         { status: 400 },
@@ -201,6 +218,11 @@ export async function POST(request: NextRequest) {
       console.warn("[orders] item without catalog price — rejecting", {
         productId: it.productId,
       });
+      reportRejection(ph, "order_rejected", {
+        status: 400,
+        reason: "price_unavailable",
+        product_id: it.productId,
+      });
       return NextResponse.json(
         { error: "Price unavailable", productId: it.productId },
         { status: 400 },
@@ -212,6 +234,14 @@ export async function POST(request: NextRequest) {
         productId: it.productId,
         client: it.price,
         expected,
+      });
+      // Ціна в кошику застаріла (змінили в адмінці, поки товар лежав у кошику).
+      reportRejection(ph, "order_rejected", {
+        status: 409,
+        reason: "price_changed",
+        product_id: it.productId,
+        client_price: it.price,
+        expected_price: expected,
       });
       return NextResponse.json(
         { error: "Price changed", productId: it.productId, expected },
@@ -272,6 +302,8 @@ export async function POST(request: NextRequest) {
   const supabase = getSupabaseServerClient({ useServiceRole: true });
   if (!supabase) {
     console.error("[orders] supabase client unavailable");
+    // Покупець бачить «Замовлення оформлено», а замовлення немає ніде — тож хоч подія в PostHog.
+    reportRejection(ph, "order_rejected", { status: 200, reason: "no_db" });
     return NextResponse.json({ ok: true, persisted: false });
   }
 
@@ -308,6 +340,11 @@ export async function POST(request: NextRequest) {
 
   if (orderError || !orderRow) {
     console.error("[orders] insert error:", orderError?.message, orderError?.code);
+    reportRejection(ph, "order_rejected", {
+      status: 500,
+      reason: "db_error",
+      db_code: orderError?.code,
+    });
     return NextResponse.json({ error: "Database error" }, { status: 500 });
   }
 
@@ -329,6 +366,12 @@ export async function POST(request: NextRequest) {
   if (itemsError) {
     console.error("[orders] items insert error:", itemsError.message, itemsError.code);
     await supabase.from("orders").delete().eq("id", orderRow.id);
+    reportRejection(ph, "order_rejected", {
+      status: 500,
+      reason: "db_error",
+      db_code: itemsError.code,
+      step: "items",
+    });
     return NextResponse.json({ error: "Database error" }, { status: 500 });
   }
 
@@ -370,15 +413,25 @@ export async function POST(request: NextRequest) {
   // 4) Telegram: картка замовлення (lib/telegram/cards.ts) з кнопками статусів. Збирається з
   //    бази — той самий вигляд, що в /status і після зміни статусу. Не блокує відповідь.
   after(async () => {
+    let sent = false;
     try {
-      await sendOrderCard(supabase, orderRow.id);
+      sent = await sendOrderCard(supabase, orderRow.id);
     } catch (err) {
       console.error("[orders] telegram card failed:", err instanceof Error ? err.message : err);
+    }
+    // ⚠️ НАВІЩО (01.12.2026): збій картки раніше видно було лише як tg_message_id IS NULL у БД —
+    // власник просто не бачив замовлення в чаті. Номер — щоб знайти його в /admin.
+    if (!sent) {
+      await captureServerEvent(
+        ph,
+        "telegram_card_failed",
+        { kind: "order", order_number: orderRow.order_number },
+        `order:${orderRow.order_number}`,
+      );
     }
   });
 
   // 5) PostHog: серверна подія з виручкою (її не ріже блокувальник). Без імені й телефону.
-  const ph = posthogContext(request);
   after(() =>
     captureServerEvent(
       ph,

@@ -8,6 +8,8 @@ import {
   attributionProps,
   captureServerEvent,
   posthogContext,
+  rejectedFields,
+  reportRejection,
 } from "@/lib/analytics/posthog-server";
 import { UA_PHONE } from "@/utils/phone";
 
@@ -113,12 +115,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
+  // PostHog-контекст відвідувача (cookie, сторінка, IP) — для подій нижче, без імені й телефону.
+  const ph = posthogContext(request);
+
   const parsed = LeadSchema.safeParse(json);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: parsed.error.flatten() },
-      { status: 400 },
-    );
+    const details = parsed.error.flatten();
+    const raw = json as { source?: unknown } | null;
+    reportRejection(ph, "lead_rejected", {
+      status: 400,
+      reason: "validation",
+      fields: rejectedFields(details.fieldErrors),
+      source: typeof raw?.source === "string" ? raw.source.slice(0, 60) : undefined,
+    });
+    return NextResponse.json({ error: "Validation failed", details }, { status: 400 });
   }
 
   // Honeypot спрацював — це бот. Відповідаємо як на успіх і НІЧОГО не пишемо:
@@ -130,6 +140,8 @@ export async function POST(request: NextRequest) {
   const supabase = getSupabaseServerClient({ useServiceRole: true });
   if (!supabase) {
     console.error("[leads] supabase client unavailable");
+    // Людина бачить «Дякуємо», а заявки немає ніде — тож хоч подія в PostHog.
+    reportRejection(ph, "lead_rejected", { status: 200, reason: "no_db", source: parsed.data.source });
     return NextResponse.json({ ok: true, persisted: false });
   }
 
@@ -175,25 +187,41 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     console.error("[leads] insert error:", error.message, error.code);
+    reportRejection(ph, "lead_rejected", {
+      status: 500,
+      reason: "db_error",
+      db_code: error.code,
+      source: parsed.data.source,
+    });
     return NextResponse.json({ error: "Database error" }, { status: 500 });
   }
 
   // Telegram: картка заявки (lib/telegram/cards.ts) з кнопками статусів; помилки не валять запит.
   const leadId = leadRow?.id ?? null;
+  const leadNumber = leadRow?.lead_number ?? null;
   if (leadId) {
     after(async () => {
+      let sent = false;
       try {
-        await sendLeadCard(supabase, leadId);
+        sent = await sendLeadCard(supabase, leadId);
       } catch (err) {
         console.error("[leads] telegram card failed:", err instanceof Error ? err.message : err);
+      }
+      // ⚠️ НАВІЩО (01.12.2026): збій картки раніше видно було лише як tg_message_id IS NULL у БД —
+      // власник просто не бачив заявки в чаті. Номер — щоб знайти її в /admin/leads.
+      if (!sent) {
+        await captureServerEvent(
+          ph,
+          "telegram_card_failed",
+          { kind: "lead", lead_number: leadNumber, source: parsed.data.source },
+          `lead:${leadNumber ?? leadId}`,
+        );
       }
     });
   }
 
   // PostHog: заявка (консультація / швидке замовлення). Без імені й телефону.
-  if (leadRow?.lead_number) {
-    const ph = posthogContext(request);
-    const leadNumber = leadRow.lead_number;
+  if (leadNumber) {
     after(() =>
       captureServerEvent(
         ph,
