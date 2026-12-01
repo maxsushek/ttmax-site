@@ -1300,8 +1300,11 @@ export const catalogBases: CatalogProduct[] = [
     "variants": [],
     "images": [],
     "priority": 2,
-    "priceFrom": 12995,
-    "inStock": true,
+    // Під замовлення з аукціону в Японії (власник, 01.12.2026): «від 500 €» → 24584 грн за
+    // курсом НБУ на 01.12.2026 (49,1686 грн/€). Ціна мінімальна — див. lib/catalog/on-order.ts.
+    "priceFrom": 24584,
+    "inStock": false,
+    "onOrder": { "source": "japan-auction" },
     "base": {
       "weight": "85–90 г",
       "fiber": "inner",
