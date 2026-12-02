@@ -477,7 +477,7 @@ export function routeH1(route: CatalogRoute, locale: Locale): string {
     case "category":
       return pickLocalized(route.category.h1, locale);
     case "brand":
-      return route.brand.name;
+      return route.brand.h1 ? pickLocalized(route.brand.h1, locale) : route.brand.name;
     case "brandCategory":
       return `${pickLocalized(route.category.name, locale)} ${route.brand.name}`;
     case "series":

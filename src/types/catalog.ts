@@ -131,6 +131,8 @@ export interface CatalogProduct {
 export interface CatalogBrand {
   slug: string;
   name: string;
+  /** H1 бренд-хаба; без нього — голе імʼя бренду. */
+  h1?: Localized;
   title: Localized;
   description: Localized;
   intro?: Localized;

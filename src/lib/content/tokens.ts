@@ -6,6 +6,7 @@
 // Синтаксис: {{token}} або {{token:arg}}
 //   {{price_from}}                 — мін. ціна поточної сутності (серія/категорія/бренд), з оверрайдами
 //   {{price_from:tenergy}}         — мін. ціна іншої серії/категорії/бренду за slug
+//   {{price_to}} / {{price_to:slug}} — макс. ціна (верхня межа «від … до …»), так само
 //   {{price:dignics-05}}           — ціна конкретного товару за slug
 //   {{count}} / {{count:tenergy}}  — кількість моделей у поточній / іншій сутності
 //   {{year}}                       — поточний рік
@@ -23,6 +24,7 @@ import {
   getProductsBySeries,
 } from "@/data/catalog";
 import { applyOverrides, type OverridesMap } from "@/lib/catalog/overrides";
+import { resolveCombo } from "@/lib/catalog/racket";
 import type { ContentBlock } from "@/lib/content/get";
 
 export type TokenContext = {
@@ -30,16 +32,45 @@ export type TokenContext = {
   year: number;
   overrides: OverridesMap;
   /** Поточна сутність маршруту — рахується з її ж товарів (оверрайди враховані). */
-  current: { minPrice: number | null; count: number };
+  current: { minPrice: number | null; maxPrice: number | null; count: number };
 };
 
-function minPriceOf(products: CatalogProduct[], ov: OverridesMap): number | null {
+/**
+ * Ціна товару для токенів — та сама, що бачить покупець у сітці й у блоці «Головне»
+ * (lib/catalog/categoryFacts.ts): збірна ракетка — сума компонентів зі знижкою збірки,
+ * решта — мінімальна ціна варіантів.
+ *
+ * ⚠️ НАВІЩО (02.12.2026). У збірних ракеток ціни в коді немає — її рахує resolveCombo.
+ * Через getMinPrice на /rakety {{price_from}} розкривався в порожнечу, і в опис сторінки
+ * не потрапляло «від … грн», хоча сітка показувала ціни від 10 283 грн.
+ */
+function priceOf(p: CatalogProduct, ov: OverridesMap): number | undefined {
+  const v = p.combo ? resolveCombo(p, ov).promoPrice : getMinPrice(applyOverrides(p, ov));
+  return typeof v === "number" && v > 0 ? v : undefined;
+}
+
+/** Межі цін набору: min — найдешевший товар, max — найдорожчий (як «від … до …» у «Головне»). */
+function priceRangeOf(
+  products: CatalogProduct[],
+  ov: OverridesMap,
+): { min: number | null; max: number | null } {
   let min: number | null = null;
+  let max: number | null = null;
   for (const p of products) {
-    const m = getMinPrice(applyOverrides(p, ov));
-    if (typeof m === "number" && m > 0 && (min === null || m < min)) min = m;
+    const v = priceOf(p, ov);
+    if (v === undefined) continue;
+    if (min === null || v < min) min = v;
+    if (max === null || v > max) max = v;
   }
-  return min;
+  return { min, max };
+}
+
+function minPriceOf(products: CatalogProduct[], ov: OverridesMap): number | null {
+  return priceRangeOf(products, ov).min;
+}
+
+function maxPriceOf(products: CatalogProduct[], ov: OverridesMap): number | null {
+  return priceRangeOf(products, ov).max;
 }
 
 /** Резолвить slug у набір товарів: серія → категорія → бренд. */
@@ -56,12 +87,14 @@ export function buildTokenContext(params: {
   currentProducts: CatalogProduct[];
 }): TokenContext {
   const { locale, overrides, currentProducts } = params;
+  const range = priceRangeOf(currentProducts, overrides);
   return {
     locale,
     overrides,
     year: new Date().getFullYear(),
     current: {
-      minPrice: minPriceOf(currentProducts, overrides),
+      minPrice: range.min,
+      maxPrice: range.max,
       count: currentProducts.length,
     },
   };
@@ -84,18 +117,27 @@ const TOKEN_RE = /\{\{\s*([a-z_]+)(?::([a-z0-9-]+))?\s*\}\}/gi;
 // кирилицею межі слова НЕМАЄ і шаблон просто не спрацьовує (перевірено — фраза
 // лишалась на місці). Тому явно перелічуємо, що може стояти перед прийменником:
 // початок рядка, тире-роздільник або пробіл.
+// Необовʼязковий хвіст «до {{price_to}}» — частина тієї ж фрази: без ціни зникає разом із нею,
+// а коли межі збігаються (одна ціна на весь набір), лишається тільки «від …» — без «від 203 грн до 203 грн».
 const PRICE_PHRASE_RE =
-  /(?:^|\s*[-–—]\s*|\s+)(?:від|от)\s+\{\{\s*price_from(?::([a-z0-9-]+))?\s*\}\}/gi;
+  /(?:^|\s*[-–—]\s*|\s+)(?:від|от)\s+\{\{\s*price_from(?::([a-z0-9-]+))?\s*\}\}(\s+до\s+\{\{\s*price_to(?::[a-z0-9-]+)?\s*\}\})?/gi;
 
 export function expandTokens(text: string | undefined, ctx: TokenContext): string | undefined {
   if (!text) return text;
   let removedPrice = false;
-  let withPrice = text.replace(PRICE_PHRASE_RE, (whole, arg: string | undefined) => {
-    const v = arg ? minPriceOf(productsForSlug(arg), ctx.overrides) : ctx.current.minPrice;
-    if (v != null) return whole;
-    removedPrice = true;
-    return "";
-  });
+  let withPrice = text.replace(
+    PRICE_PHRASE_RE,
+    (whole, arg: string | undefined, toTail: string | undefined) => {
+      const range = arg
+        ? priceRangeOf(productsForSlug(arg), ctx.overrides)
+        : { min: ctx.current.minPrice, max: ctx.current.maxPrice };
+      if (range.min != null) {
+        return toTail && range.max === range.min ? whole.slice(0, -toTail.length) : whole;
+      }
+      removedPrice = true;
+      return "";
+    },
+  );
   // Прибирання фрази лишає осиротілу пунктуацію: «Від {{price_from}}. Ціна залежить…»
   // перетворилось би на «. Ціна залежить…». Чистимо ЛИШЕ там, де щось справді
   // вирізали, щоб не чіпати звичайні тексти.
@@ -129,6 +171,10 @@ export function expandTokens(text: string | undefined, ctx: TokenContext): strin
         const v = arg ? minPriceOf(productsForSlug(arg), ctx.overrides) : ctx.current.minPrice;
         return v != null ? formatPrice(v) : "";
       }
+      case "price_to": {
+        const v = arg ? maxPriceOf(productsForSlug(arg), ctx.overrides) : ctx.current.maxPrice;
+        return v != null ? formatPrice(v) : "";
+      }
       case "price": {
         if (!arg) return "";
         const p = getProductBySlug(arg);
@@ -140,6 +186,31 @@ export function expandTokens(text: string | undefined, ctx: TokenContext): strin
         return whole; // невідомий токен лишаємо як є
     }
   });
+}
+
+/**
+ * Розкриває токени в двомовному дереві з коду (categoryContent: вступ, «Коротко», FAQ, таблиці).
+ * Рядок під ключем ua/ru розкривається своєю мовою (узгодження «43 моделі» / «43 модели»);
+ * рядки поза ua/ru (href, url, дати) не чіпаються.
+ *
+ * ⚠️ НАВІЩО (02.12.2026). Тексти з коду раніше не проходили через рушій, тож ціни в них
+ * писали руками й вони застарівали після зміни цін в адмінці. Видимий FAQ і FAQPage мають
+ * розкриватися ОДНАКОВО — інакше розмітка розійдеться з текстом на сторінці.
+ */
+export function expandLocalizedTree<T>(value: T, ctx: TokenContext): T {
+  const walk = (v: unknown, loc: Locale | null): unknown => {
+    if (typeof v === "string") return loc ? (expandTokens(v, { ...ctx, locale: loc }) ?? v) : v;
+    if (Array.isArray(v)) return v.map((x) => walk(x, loc));
+    if (v && typeof v === "object") {
+      const out: Record<string, unknown> = {};
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+        out[k] = walk(x, k === "ua" || k === "ru" ? k : loc);
+      }
+      return out;
+    }
+    return v;
+  };
+  return walk(value, null) as T;
 }
 
 /** Розкриває токени в усіх текстових полях контентного блоку. */

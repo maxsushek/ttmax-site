@@ -159,7 +159,10 @@ async function load(
 // v4 (10.11.2026): SQL-правка content_blocks для /nakladki, /odyag, серій dignics і tenergy
 // (комерційні тексти; копія старих — docs/seo/cms-backup-2026-11-10.json).
 // v5 (10.11.2026): SQL — title /ru/aksessuary (було 61 символ), опис /myachi (було <110).
-const CONTENT_CACHE_VERSION = "v5";
+// v6 (02.12.2026): SQL — /nakladki і /myachi під загальні запити (title, опис, вступ із
+// «від {{price_from}} до {{price_to}}», FAQ); погоджено власником, копія старих —
+// docs/seo/cms-backup-2026-12-02.json, тексти — docs/seo/commercial-pages-2026-12-02.md.
+const CONTENT_CACHE_VERSION = "v6";
 
 /**
  * Кешований опис для (тип, slug, мова). null — нічого не рендеримо.

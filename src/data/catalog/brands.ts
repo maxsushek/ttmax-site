@@ -5,17 +5,25 @@ export const catalogBrands: CatalogBrand[] = [
   {
     slug: "butterfly",
     name: "Butterfly",
+    // Хаб відповідає на брендовий запит «butterfly» (1,3K/міс, Ahrefs UA, 02.12.2026): H1 і вступ
+    // кажуть, що це за бренд і що з нього є в магазині. Факти про компанію — з офіційного сайту
+    // (butterfly-global.com: історія, FAQ «Butterfly і Tamasu»). «Офіційний дилер» / «офіційний
+    // товар» не пишемо без підтвердження статусу. Блок під плитками — BRAND_CONTENT у categoryContent.ts.
+    h1: {
+      ua: "Butterfly — інвентар для настільного тенісу",
+      ru: "Butterfly — инвентарь для настольного тенниса",
+    },
     title: {
-      ua: "Butterfly — накладки, основи, ракетки в Україні | TTMAX",
-      ru: "Butterfly — накладки, основания, ракетки в Украине | TTMAX",
+      ua: "Butterfly — ракетки, накладки, основи в Україні | TTMAX",
+      ru: "Butterfly — ракетки, накладки, основания в Украине | TTMAX",
     },
     description: {
-      ua: "Butterfly в Україні: накладки (Tenergy, Dignics, Zyre, Rozena), основи, готові ракетки, аксесуари. Офіційний товар, гарантія, доставка.",
-      ru: "Butterfly в Украине: накладки (Tenergy, Dignics, Zyre, Rozena), основания, готовые ракетки, аксессуары. Официальный товар, гарантия, доставка.",
+      ua: "Butterfly в Україні: накладки Tenergy, Dignics, Zyre, основи Viscaria й Timo Boll ALC, готові ракетки, м'ячі. Оригінал японського бренду, доставка.",
+      ru: "Butterfly в Украине: накладки Tenergy, Dignics, Zyre, основания Viscaria и Timo Boll ALC, готовые ракетки, мячи. Оригинал японского бренда, доставка.",
     },
     intro: {
-      ua: "Японський бренд №1 у настільному тенісі. Технології Spring Sponge X, High Tension, Ricosheet. Накладки серій Dignics, Tenergy, Glayzer, Rozena, Zyre.",
-      ru: "Японский бренд №1 в настольном теннисе. Технологии Spring Sponge X, High Tension, Ricosheet. Накладки серий Dignics, Tenergy, Glayzer, Rozena, Zyre.",
+      ua: "Butterfly (Батерфляй) — японський бренд інвентарю для настільного тенісу: його випускає компанія Tamasu, заснована 1950 року. У нас — накладки Dignics, Tenergy, Zyre, Glayzer і Rozena, основи Viscaria, Timo Boll ALC та Apolonia ZLC, готові ракетки, м'ячі, одяг і аксесуари Butterfly. Усе — оригінал з гарантією, доставка по Україні, оплата при отриманні.",
+      ru: "Butterfly (Баттерфляй) — японский бренд инвентаря для настольного тенниса: его выпускает компания Tamasu, основанная в 1950 году. У нас — накладки Dignics, Tenergy, Zyre, Glayzer и Rozena, основания Viscaria, Timo Boll ALC и Apolonia ZLC, готовые ракетки, мячи, одежда и аксессуары Butterfly. Всё — оригинал с гарантией, доставка по Украине, оплата при получении.",
     },
     isActive: true,
   },

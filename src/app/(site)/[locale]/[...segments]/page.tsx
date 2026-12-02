@@ -73,7 +73,11 @@ import { GallerySyncProvider } from "@/components/catalog/GallerySync";
 import { ExpertSections } from "@/components/catalog/ExpertSections";
 import { CategorySeo } from "@/components/catalog/CategorySeo";
 import { RichContent } from "@/components/catalog/RichContent";
-import { getRichContent, type RichContent as RichContentData } from "@/data/catalog/categoryContent";
+import {
+  getBrandContent,
+  getRichContent,
+  type RichContent as RichContentData,
+} from "@/data/catalog/categoryContent";
 import { getExpert } from "@/data/catalog/expert";
 import { expertFor, variantOf } from "@/data/catalog/variants";
 import { gtinFor, gtinKey } from "@/data/catalog/gtin";
@@ -116,8 +120,10 @@ import { getContent, type ContentBlock, type ContentEntityType } from "@/lib/con
 import {
   buildTokenContext,
   expandContentBlock,
+  expandLocalizedTree,
   expandTokens,
   pluralModels,
+  type TokenContext,
 } from "@/lib/content/tokens";
 import { ContentIntro, ContentSections } from "@/components/content/ContentSections";
 
@@ -195,6 +201,24 @@ function contentKeyForRoute(
       return { entityType: "series", slug: route.series.slug };
     default:
       return null;
+  }
+}
+
+/**
+ * Багатий контент із коду для маршруту: категорія і хаб — categoryContent/hubContent, бренд-хаб —
+ * BRAND_CONTENT. Один обчислювач і для видимого блоку (ListingView), і для FAQPage — щоб
+ * розмітка не розійшлась із тим, що бачить людина.
+ */
+function richContentFor(route: CatalogRoute): RichContentData | undefined {
+  switch (route.kind) {
+    case "category":
+      return getRichContent(route.category.slug);
+    case "surfaceGroup":
+      return getRichContent(route.group.slug);
+    case "brand":
+      return getBrandContent(route.brand.slug);
+    default:
+      return undefined;
   }
 }
 
@@ -482,19 +506,18 @@ export default async function CatalogPage({
       : undefined;
   const categoryFaq = eroute.kind === "category" ? eroute.category.faq : undefined;
   const groupFaq = eroute.kind === "surfaceGroup" ? eroute.group.faq : undefined;
-  const richFaqSlug =
-    eroute.kind === "category"
-      ? eroute.category.slug
-      : eroute.kind === "surfaceGroup"
-        ? eroute.group.slug
-        : null;
-  const richFaq = richFaqSlug ? getRichContent(richFaqSlug)?.faq : undefined;
+  const richFaq = richContentFor(eroute)?.faq;
   const fallbackFaq = richFaq ?? expertFaq ?? categoryFaq ?? groupFaq;
+  // Токени («від {{price_from}} до {{price_to}}») розкриваються тут так само, як у видимому FAQ
+  // (ListingView → expandLocalizedTree), тож відповідь у розмітці = відповідь на сторінці.
   const faqItems =
     content?.faq && content.faq.length > 0
       ? content.faq
       : fallbackFaq && fallbackFaq.length > 0
-        ? fallbackFaq.map((f) => ({ q: pickLocalized(f.q, locale), a: pickLocalized(f.a, locale) }))
+        ? fallbackFaq.map((f) => ({
+            q: expandTokens(pickLocalized(f.q, locale), tctx) ?? "",
+            a: expandTokens(pickLocalized(f.a, locale), tctx) ?? "",
+          }))
         : null;
   const faqLd = EMIT_FAQ_JSONLD && faqItems ? faqJsonLd(faqItems) : null;
 
@@ -516,7 +539,9 @@ export default async function CatalogPage({
             return {
               url: `${siteConfig.url}/${locale}/${p.brandSlug}/${p.categorySlug}/${p.slug}`,
               name: p.name[locale],
-              price: getMinPrice(p),
+              // Збірна ракетка: ціни в коді немає — та сама сума компонентів зі знижкою, що в
+              // сітці. Без цього 95 ракеток ішли в ItemList без Offer (02.12.2026).
+              price: p.combo ? resolveCombo(p, overrides).promoPrice : getMinPrice(p),
               inStock: isInStock(p),
               // Ціна «від» і BackOrder замість OutOfStock — як у розмітці картки.
               onOrder: isOnOrder(p),
@@ -587,6 +612,7 @@ export default async function CatalogPage({
             ratings={await getRatingsMap()}
             overrides={overrides}
             freeShippingFrom={deliveryContact.freeShippingThreshold}
+            tctx={tctx}
           />
         )}
       </Container>
@@ -615,6 +641,7 @@ function ListingView({
   ratings,
   overrides,
   freeShippingFrom,
+  tctx,
 }: {
   route: Exclude<CatalogRoute, { kind: "product" }>;
   locale: Locale;
@@ -623,6 +650,8 @@ function ListingView({
   ratings: RatingsMap;
   overrides: OverridesMap;
   freeShippingFrom: number;
+  /** Живі ціни/кількість для токенів у текстах із коду (вступ, багатий контент). */
+  tctx: TokenContext;
 }) {
   // ⏸️ Ховаємо товари без фото у визначених категоріях (одяг) — оборотно, див. lib/catalog/hidden.
   const visibleProducts = filterVisible(route.products, media);
@@ -647,7 +676,10 @@ function ListingView({
         : route.kind === "surfaceGroup"
           ? route.group.intro
           : undefined;
-  const introText = content?.intro ?? (routeIntro ? pickLocalized(routeIntro, locale) : undefined);
+  // CMS-вступ уже розкритий (expandContentBlock); вступ із коду розкриваємо тут — у ньому
+  // «від {{price_from}} до {{price_to}}» (02.12.2026).
+  const introText =
+    content?.intro ?? (routeIntro ? expandTokens(pickLocalized(routeIntro, locale), tctx) : undefined);
 
   return (
     <>
@@ -741,14 +773,14 @@ function ListingView({
         return scope ? <ProSetupsHub scope={scope} locale={locale} /> : null;
       })()}
       {(() => {
-        const richSlug =
-          route.kind === "category"
-            ? route.category.slug
-            : route.kind === "surfaceGroup"
-              ? route.group.slug
-              : null;
-        const rich = richSlug ? getRichContent(richSlug) : undefined;
-        if (rich) return <RichContent content={withoutHiddenRows(rich, media)} locale={locale} />;
+        const rich = richContentFor(route);
+        if (rich)
+          return (
+            <RichContent
+              content={expandLocalizedTree(withoutHiddenRows(rich, media), tctx)}
+              locale={locale}
+            />
+          );
         const cmsRich = !!(
           content &&
           ((content.body?.length ?? 0) > 0 || (content.faq?.length ?? 0) > 0)

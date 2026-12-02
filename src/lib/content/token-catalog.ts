@@ -25,6 +25,16 @@ export const TOKEN_DEFS: TokenDef[] = [
     desc: "Мін. ціна ІНШОЇ серії/категорії за slug (напр. tenergy) — для блоків порівняння.",
   },
   {
+    label: "{{price_to}}",
+    insert: "від {{price_from}} до {{price_to}}",
+    desc: "Макс. ціна ЦІЄЇ сутності — верхня межа «від … до …». Коли ціна в усіх товарів одна, «до …» зникає сам.",
+  },
+  {
+    label: "{{price_to:slug}}",
+    insert: "{{price_to:rakety}}",
+    desc: "Макс. ціна ІНШОЇ серії/категорії за slug.",
+  },
+  {
     label: "{{price:slug}}",
     insert: "{{price:dignics-05}}",
     desc: "Ціна конкретного товару за slug.",
