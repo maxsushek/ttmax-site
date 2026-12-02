@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PhoneField } from "@/components/ui/PhoneField";
-import { fieldBox, fieldLabel } from "@/components/ui/fieldStyles";
+import { fieldBox, fieldInput, fieldLabel } from "@/components/ui/fieldStyles";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatPrice, formatCardExp, formatCardNumber } from "@/utils/format";
 import { phoneDisplay, phoneE164 } from "@/utils/phone";
@@ -28,6 +28,12 @@ import {
   writeCheckoutDraft,
 } from "@/lib/checkout/draft";
 import { splitCartModel } from "@/lib/cart/line";
+import {
+  isPromoCodeFormat,
+  normalizePromoCode,
+  promoDiscount,
+  type PromoRejectReason,
+} from "@/lib/promo/code";
 
 type Delivery = "np" | "ukrposhta" | "pickup";
 type Payment = "apple" | "cod" | "card";
@@ -54,6 +60,10 @@ type FormState = {
 
 /** Текстові поля першого кроку (усі — рядки у FormState). */
 type Step1Field = "fullName" | "phone" | "email" | "city" | "npBranch" | "ukrBranch";
+
+/** Застосований промокод: відсоток і позиції кошика, на які він діє (відповідь /api/promo). */
+type AppliedPromo = { code: string; percent: number; eligibleIds: string[] };
+type PromoReason = PromoRejectReason | "too_many";
 
 type Props = {
   messages: Messages;
@@ -155,6 +165,25 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
     cart.items.some((i) => i.category === "base") &&
     cart.items.some((i) => i.category === "rubber");
 
+  // Промокод — згорнутий, як і коментар; у чернетку не пишеться (код перевіряє сервер щоразу).
+  const promoInputId = useId();
+  const promoRef = useRef<HTMLInputElement>(null);
+  const [promo, setPromo] = useState<AppliedPromo | null>(null);
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [promoInput, setPromoInput] = useState("");
+  const [promoChecking, setPromoChecking] = useState(false);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const focusPromo = useRef(false);
+  const openPromo = () => {
+    focusPromo.current = true;
+    setPromoOpen(true);
+  };
+  useLayoutEffect(() => {
+    if (!promoOpen || !focusPromo.current) return;
+    focusPromo.current = false;
+    promoRef.current?.focus();
+  }, [promoOpen]);
+
   // ⚠️ Рахуємо через спільну computeShipping — ту саму, якою рахує /api/orders.
   // Раніше тут була формула без урахування способу доставки, тож «Самовивіз ·
   // Безкоштовно» усе одно додавав 90 грн до рахунку. Не повертати локальну формулу:
@@ -166,7 +195,21 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
     shippingFee: cart.shippingFee,
     ukrposhtaFee: cart.ukrposhtaFee,
   });
-  const total = cart.total + shipping;
+  /**
+   * ⚠️ ЗНИЖКА ЗА ПРОМОКОДОМ (02.12.2026). Відсоток і позиції, на які діє код, дає /api/promo, а суму
+   * рахуємо тут тією ж promoDiscount, що й /api/orders, — від поточного кошика. Доставка вище
+   * рахується від cart.total, тобто від суми ДО знижки (рішення власника): промокод не забирає
+   * безкоштовну доставку в покупця з кошиком трохи понад поріг.
+   */
+  const discount = promo
+    ? promoDiscount(
+        cart.items
+          .filter((i) => promo.eligibleIds.includes(i.id))
+          .reduce((s, i) => s + i.price * i.qty, 0),
+        promo.percent,
+      )
+    : 0;
+  const total = cart.total - discount + shipping;
 
   // Ціна біля кожного способу доставки — рахуємо тією ж computeShipping, а не пишемо
   // числом у словнику. ⚠️ Саме через зашите в словник число підпис «Укрпошта · ~30 грн»
@@ -350,6 +393,68 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
     emptyCart: locale === "ua" ? "Кошик порожній." : "Корзина пуста.",
   };
 
+  const promoMessage = (reason: PromoReason): string => {
+    const e = m.promo.errors;
+    const byReason: Record<PromoReason, string> = {
+      format: e.format,
+      invalid: e.invalid,
+      expired: e.expired,
+      no_eligible: e.noEligible,
+      unavailable: e.unavailable,
+      too_many: e.tooMany,
+    };
+    return byReason[reason] ?? e.unavailable;
+  };
+
+  const applyPromo = async () => {
+    if (promoChecking) return;
+    const code = normalizePromoCode(promoInput);
+    if (!code) return;
+    setPromoError(null);
+    if (!isPromoCodeFormat(code)) {
+      setPromoError(promoMessage("format"));
+      trackEvent({ name: "promo_rejected", params: { reason: "format", stage: "apply" } });
+      return;
+    }
+    setPromoChecking(true);
+    try {
+      const res = await fetch("/api/promo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          items: cart.items.map((i) => ({ productId: i.id, price: i.price, qty: i.qty })),
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { ok: true; code: string; percent: number; eligibleIds: string[]; discount: number }
+        | { ok: false; reason?: PromoReason }
+        | null;
+      if (data?.ok) {
+        setPromo({ code: data.code, percent: data.percent, eligibleIds: data.eligibleIds });
+        setPromoInput(data.code);
+        trackEvent({
+          name: "promo_applied",
+          params: { code: data.code, percent: data.percent, discount: data.discount },
+        });
+      } else {
+        const reason: PromoReason = (data && !data.ok && data.reason) || "unavailable";
+        setPromoError(promoMessage(reason));
+        trackEvent({ name: "promo_rejected", params: { reason, stage: "apply" } });
+      }
+    } catch {
+      setPromoError(promoMessage("unavailable"));
+      trackEvent({ name: "promo_rejected", params: { reason: "network", stage: "apply" } });
+    } finally {
+      setPromoChecking(false);
+    }
+  };
+
+  const removePromo = () => {
+    setPromo(null);
+    setPromoError(null);
+  };
+
   const submitOrder = async () => {
     if (submitting) return;
     if (cart.items.length === 0) {
@@ -397,9 +502,12 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
           })),
           totals: {
             subtotal: cart.total,
+            discount,
             shipping,
             total,
           },
+          // Лише код: відсоток і знижку сервер бере з БД і рахує сам.
+          promoCode: promo?.code ?? null,
           // Побажання покупця: картка замовлення в Telegram і нотатка в CRM показують його
           // власникові (orders.comment). Порожній — не надсилаємо.
           comment: form.comment.trim().slice(0, COMMENT_MAX) || null,
@@ -409,6 +517,25 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
           attribution: getAttribution(),
         }),
       });
+
+      // ⚠️ Промокод перестав діяти між «Застосувати» й «Оформити» (вимкнули, минув строк): сервер не
+      // оформлює із сумою, якої покупець не бачив (409). Прибираємо код — сума на кнопці оновиться —
+      // і даємо оформити ще раз, замість загального «Не вдалося оформити замовлення».
+      if (res.status === 409 && promo) {
+        const body = (await res.json().catch(() => null)) as {
+          error?: string;
+          reason?: PromoReason;
+        } | null;
+        if (body?.error === "Promo invalid") {
+          const reason: PromoReason = body.reason ?? "invalid";
+          setPromo(null);
+          setPromoOpen(true);
+          setPromoError(promoMessage(reason));
+          setSubmitError(m.promo.dropped);
+          trackEvent({ name: "promo_rejected", params: { reason, stage: "submit" } });
+          return;
+        }
+      }
 
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
@@ -439,6 +566,7 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
           value: total,
           transactionId: data.orderNumber ?? displayId,
           shipping,
+          coupon: promo?.code,
           items: toAnalyticsItems(cart.items),
         },
       });
@@ -1162,6 +1290,16 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
                         {formatPrice(cart.total)}
                       </span>
                     </div>
+                    {discount > 0 && (
+                      <div className="mb-2 flex justify-between">
+                        <span className="font-body text-[13px] text-ink-muted">
+                          {m.promo.discount}:
+                        </span>
+                        <span className="font-display text-[14px] text-success">
+                          −{formatPrice(discount)}
+                        </span>
+                      </div>
+                    )}
                     <div className="mb-2 flex justify-between">
                       <span className="font-body text-[13px] text-ink-muted">
                         {messages.cart.delivery}:
@@ -1180,6 +1318,108 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
                     </div>
                   </div>
                 </div>
+                {/**
+                 * ⚠️ ПРОМОКОД (02.12.2026). Згорнутий, як і коментар: відкрите поле на очах у кожного
+                 * відправляє людей шукати коди в інтернеті й кидати оформлення. Правило «не діє на
+                 * готові ракетки й акційні» підписане одразу, щоб відмова не була несподіванкою.
+                 */}
+                {promo ? (
+                  <div className="mb-3 flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-success/40 bg-success/[0.06] px-4 py-2.5">
+                    <span className="min-w-0">
+                      <span className="block font-body text-[14px] font-semibold text-ink">
+                        <span aria-hidden>🏷 </span>
+                        {m.promo.applied
+                          .replace("{code}", promo.code)
+                          .replace("{percent}", String(promo.percent))}
+                      </span>
+                      <span className="mt-0.5 block font-body text-[12px] leading-snug text-ink-dim">
+                        {m.promo.discount}: −{formatPrice(discount)}
+                        {/* Частина кошика без знижки — нагадуємо правило, щоб сума не дивувала. */}
+                        {promo.eligibleIds.length < cart.items.length && ` · ${m.promo.hint}`}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={removePromo}
+                      className="-my-2 shrink-0 py-2 font-body text-[13px] font-semibold text-ink-muted underline decoration-white/30 underline-offset-[3px] transition-colors hover:text-ink"
+                    >
+                      {m.promo.remove}
+                    </button>
+                  </div>
+                ) : promoOpen ? (
+                  <div className="mb-4">
+                    <label htmlFor={promoInputId} className={fieldLabel}>
+                      <span className="text-ink-muted">{m.promo.label}</span>
+                    </label>
+                    <div className="flex items-stretch gap-2">
+                      <div
+                        className={cn(fieldBox(promoError ? "invalid" : "idle"), "min-w-0 flex-1")}
+                      >
+                        <input
+                          ref={promoRef}
+                          id={promoInputId}
+                          type="text"
+                          autoCapitalize="characters"
+                          autoComplete="off"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          enterKeyHint="done"
+                          maxLength={40}
+                          placeholder={m.promo.placeholder}
+                          value={promoInput}
+                          onChange={(e) => {
+                            setPromoInput(e.target.value);
+                            setPromoError(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              void applyPromo();
+                            }
+                          }}
+                          aria-invalid={promoError ? true : undefined}
+                          aria-describedby={`${promoInputId}-note`}
+                          className={cn(
+                            fieldInput(),
+                            "pl-3.5 pr-3.5 uppercase tracking-[0.04em] placeholder:normal-case placeholder:tracking-normal",
+                          )}
+                        />
+                      </div>
+                      <Button
+                        variant="outline"
+                        onClick={applyPromo}
+                        disabled={promoChecking || !promoInput.trim()}
+                        className="h-auto min-h-[50px] shrink-0 px-4 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {promoChecking ? m.promo.checking : m.promo.apply}
+                      </Button>
+                    </div>
+                    <p
+                      id={`${promoInputId}-note`}
+                      role={promoError ? "alert" : undefined}
+                      className={cn(
+                        "mt-1.5 font-body text-[12px] leading-snug",
+                        promoError ? "text-danger" : "text-ink-dim",
+                      )}
+                    >
+                      {promoError ?? m.promo.hint}
+                    </p>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={openPromo}
+                    className="mb-3 flex min-h-[44px] w-full flex-col items-start justify-center rounded-xl border border-dashed border-white/15 px-4 py-2.5 text-left transition-colors hover:border-accent/40 hover:bg-white/[0.03]"
+                  >
+                    <span className="font-body text-[14px] font-semibold text-accent">
+                      <span aria-hidden>+ </span>
+                      {m.promo.add}
+                    </span>
+                    <span className="mt-0.5 font-body text-[12px] leading-snug text-ink-dim">
+                      {m.promo.hint}
+                    </span>
+                  </button>
+                )}
                 {/**
                  * ⚠️ КОМЕНТАР ДО ЗАМОВЛЕННЯ (24.11.2026). Поля не було зовсім: попросити
                  * поклеїти накладки чи зателефонувати ввечері було ніде — хоча сервер, картка
@@ -1403,6 +1643,14 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
                 </span>
                 <span className="font-display text-[13px] text-ink">{formatPrice(cart.total)}</span>
               </div>
+              {discount > 0 && (
+                <div className="mb-2 flex justify-between">
+                  <span className="font-body text-[13px] text-ink-muted">{m.promo.discount}</span>
+                  <span className="font-display text-[13px] text-success">
+                    −{formatPrice(discount)}
+                  </span>
+                </div>
+              )}
               <div className="mb-2 flex justify-between">
                 <span className="font-body text-[13px] text-ink-muted">
                   {messages.cart.delivery}

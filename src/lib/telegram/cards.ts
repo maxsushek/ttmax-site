@@ -215,6 +215,10 @@ type OrderFull = {
   subtotal_uah: number;
   shipping_uah: number;
   total_uah: number;
+  /** Міграція 0012. */
+  promo_code: string | null;
+  promo_percent: number | null;
+  discount_uah: number | null;
   comment: string | null;
   status: OrderStatus;
   attribution: Record<string, unknown> | null;
@@ -240,8 +244,10 @@ type LeadFull = {
   tg_message_id: number | null;
 };
 
+// ⚠️ promo_code, promo_percent, discount_uah — колонки міграції 0012: накатити її ДО деплою,
+// інакше вибірка впаде й картки замовлень перестануть приходити (подія telegram_card_failed).
 const ORDER_COLS =
-  "id, order_number, created_at, customer_name, customer_phone, customer_email, locale, delivery_method, delivery_city, delivery_branch, payment_method, subtotal_uah, shipping_uah, total_uah, comment, status, attribution, tg_chat_id, tg_message_id, order_items(product_id, brand, model, qty, line_total_uah)";
+  "id, order_number, created_at, customer_name, customer_phone, customer_email, locale, delivery_method, delivery_city, delivery_branch, payment_method, subtotal_uah, shipping_uah, total_uah, promo_code, promo_percent, discount_uah, comment, status, attribution, tg_chat_id, tg_message_id, order_items(product_id, brand, model, qty, line_total_uah)";
 const LEAD_COLS =
   "id, lead_number, created_at, name, phone, email, source, locale, status, attribution, value_uah, notes, tg_chat_id, tg_message_id";
 
@@ -277,11 +283,17 @@ export function orderText(o: OrderFull, last: Last, leadId: string | null): stri
   L.push(`💳 ${PAYMENT[o.payment_method] ?? tgEsc(o.payment_method)}`);
   if (o.comment) L.push(`📝 <i>${tgEsc(o.comment)}</i>`);
 
+  const discount = Number(o.discount_uah ?? 0);
   L.push(
     "",
     `💰 <b>Разом: ${uah(Number(o.total_uah))}</b>`,
-    `      товари ${uah(Number(o.subtotal_uah))}${Number(o.shipping_uah) > 0 ? ` + доставка ${uah(Number(o.shipping_uah))}` : ""}`,
+    `      товари ${uah(Number(o.subtotal_uah))}${discount > 0 ? ` − знижка ${uah(discount)}` : ""}${Number(o.shipping_uah) > 0 ? ` + доставка ${uah(Number(o.shipping_uah))}` : ""}`,
   );
+  if (o.promo_code) {
+    L.push(
+      `🏷 Промокод <code>${tgEsc(o.promo_code)}</code>${o.promo_percent ? ` · −${o.promo_percent} %` : ""}`,
+    );
+  }
 
   L.push("", `${LANG[o.locale] ?? tgEsc(o.locale)} · ${kyivTime(o.created_at)}`);
   const origin = originLine(o.attribution);

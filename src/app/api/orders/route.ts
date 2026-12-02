@@ -18,6 +18,9 @@ import {
   reportRejection,
 } from "@/lib/analytics/posthog-server";
 import { UA_PHONE } from "@/utils/phone";
+import { normalizePromoCode, promoDiscount } from "@/lib/promo/code";
+import { promoEligible } from "@/lib/promo/eligibility";
+import { lookupPromo } from "@/lib/promo/lookup";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -75,12 +78,16 @@ const OrderSchema = z.object({
   items: z.array(OrderItemSchema).min(1).max(50),
   totals: z.object({
     subtotal: z.number().nonnegative().max(10_000_000),
+    /** Знижка за промокодом, яку бачив покупець. Лише для звірки: рахує сервер. */
+    discount: z.number().nonnegative().max(10_000_000).optional(),
     shipping: z.number().nonnegative().max(10_000),
     total: z.number().positive().max(10_000_000),
   }),
   comment: z.string().max(2000).optional().nullable(),
   /** Галочка «Поклеїти накладки на основу» (кошик з основою й накладкою). Поклейка безкоштовна. */
   glue: z.boolean().optional(),
+  /** Промокод з оформлення (lib/promo, 02.12.2026). Відсоток і знижку бере з БД сервер. */
+  promoCode: z.string().max(64).optional().nullable(),
   /**
    * ⚠️ literal(true), а не boolean — і послаблювати не можна.
    *
@@ -149,6 +156,8 @@ export async function POST(request: NextRequest) {
   //    Валідуємо лише позиції, для яких можемо однозначно визначити ціну з каталогу;
   //    showcase-товари та "ціна за запитом" не блокуємо (приймаємо як є, без регресії).
   const overrides = await getOverrides();
+  // Сума позицій, на які діє промокод (без готових ракеток і акційних) — за цінами каталогу.
+  let eligibleSubtotal = 0;
   for (const it of data.items) {
     const slug = it.productId.split("__")[0];
     const product = slug ? getProductBySlug(slug) : undefined;
@@ -248,12 +257,47 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
+
+    if (promoEligible(eff, expected)) {
+      eligibleSubtotal += Math.round(expected * it.qty * 100) / 100;
+    }
   }
 
   const computedSubtotal = data.items.reduce(
     (s, i) => s + Math.round(i.price * i.qty * 100) / 100,
     0,
   );
+
+  /**
+   * ⚠️ ПРОМОКОД (02.12.2026). Відсоток — з БД, позиції — без іншої знижки (lib/promo/eligibility.ts),
+   * тими самими функціями, що й попередній показ у /api/promo. Клієнтському totals.discount не
+   * довіряємо, як і доставці. Код, який за час оформлення вимкнули або в якого минув строк, — 409:
+   * покупець бачив суму зі знижкою, і мовчки виставити більшу не можна. Оформлення прибирає код,
+   * показує нову суму й дає оформити ще раз.
+   */
+  let promo: { code: string; percent: number } | null = null;
+  let discount = 0;
+  const promoInput = data.promoCode ? normalizePromoCode(data.promoCode) : "";
+  if (promoInput) {
+    const found = await lookupPromo(promoInput);
+    if (!found.ok) {
+      // Сам введений текст в аналітику не йде: замість коду туди могли вписати телефон.
+      reportRejection(ph, "order_rejected", {
+        status: 409,
+        reason: "promo_invalid",
+        promo_reason: found.reason,
+      });
+      return NextResponse.json({ error: "Promo invalid", reason: found.reason }, { status: 409 });
+    }
+    discount = promoDiscount(eligibleSubtotal, found.percent);
+    if (discount > 0) promo = found;
+  }
+  if (Math.abs(discount - (data.totals.discount ?? 0)) > 0.01) {
+    console.warn("[orders] discount mismatch — using server value", {
+      client: data.totals.discount ?? 0,
+      server: discount,
+    });
+  }
 
   // ⚠️ Вартість доставки раніше бралась із тіла запиту (data.totals.shipping) і потрапляла
   // і в суму, і в БД — тобто клієнт міг проставити 0 і платити менше. Рахуємо на сервері
@@ -265,6 +309,7 @@ export async function POST(request: NextRequest) {
   // totals.shipping не довіряємо, інакше можна надіслати нуль.
   const computedShipping = computeShipping({
     method: data.delivery.method,
+    // Поріг безкоштовної доставки — від суми ДО знижки за промокодом (рішення власника 02.12.2026).
     subtotal: computedSubtotal,
     freeShippingThreshold: contact.freeShippingThreshold,
     shippingFee: contact.shippingFee,
@@ -277,7 +322,7 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const computedTotal = Math.round((computedSubtotal + computedShipping) * 100) / 100;
+  const computedTotal = Math.round((computedSubtotal - discount + computedShipping) * 100) / 100;
   const clientTotal = Math.round(data.totals.total * 100) / 100;
 
   if (Math.abs(computedTotal - clientTotal) > 0.01) {
@@ -334,6 +379,11 @@ export async function POST(request: NextRequest) {
       comment,
       agreed: data.agreed,
       attribution,
+      // ⚠️ Колонки з міграції 0012 — лише коли код застосовано: замовлення без коду не залежать
+      // від того, чи міграцію вже накатили.
+      ...(promo
+        ? { promo_code: promo.code, promo_percent: promo.percent, discount_uah: discount }
+        : {}),
     })
     .select("id, order_number")
     .single();
@@ -383,6 +433,7 @@ export async function POST(request: NextRequest) {
     `Товари: ${itemsSummary}`,
     `Доставка: ${data.delivery.method}${data.delivery.city ? `, ${data.delivery.city}` : ""}${data.delivery.branch ? `, ${data.delivery.branch}` : ""}`,
     `Оплата: ${data.payment.method}`,
+    promo ? `Промокод: ${promo.code} (−${promo.percent} %, −${discount} грн)` : null,
     comment ? `Коментар: ${comment}` : null,
   ]
     .filter(Boolean)
@@ -448,6 +499,8 @@ export async function POST(request: NextRequest) {
         // Лише ознаки: сам текст коментаря в аналітику не йде.
         has_comment: Boolean(data.comment?.trim()),
         glue: Boolean(data.glue),
+        // Код — лише справжній, з БД (не введений текст): за ним рахуємо партнерів і банери.
+        ...(promo ? { promo_code: promo.code, promo_percent: promo.percent, discount } : {}),
         locale: data.locale,
         product_ids: data.items.map((i) => i.productId),
         products: data.items.map((i) => `${i.brand} ${i.model}`),

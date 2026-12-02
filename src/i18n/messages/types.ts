@@ -200,6 +200,32 @@ export type Messages = {
       glueNote: string;
       submit: string;
     };
+    /** Промокод на кроці підтвердження (02.12.2026, lib/promo). */
+    promo: {
+      /** Згорнуте поле: текст кнопки, що його розкриває. */
+      add: string;
+      /** Правило знижки: під кнопкою, під полем і біля застосованого коду. */
+      hint: string;
+      label: string;
+      placeholder: string;
+      apply: string;
+      checking: string;
+      remove: string;
+      /** Застосований код; плейсхолдери {code} і {percent}. */
+      applied: string;
+      /** Рядок знижки в підсумку. */
+      discount: string;
+      errors: {
+        format: string;
+        invalid: string;
+        expired: string;
+        noEligible: string;
+        unavailable: string;
+        tooMany: string;
+      };
+      /** Код перестав діяти між «Застосувати» й «Оформити» (409 від /api/orders). */
+      dropped: string;
+    };
     success: {
       title: string;
       orderNumber: string;

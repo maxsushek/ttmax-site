@@ -74,7 +74,11 @@ export function trackEvent(event: AnalyticsEvent): void {
         currency: p.currency,
         value: p.value,
         ...(event.name === "purchase"
-          ? { transaction_id: event.params.transactionId, shipping: event.params.shipping }
+          ? {
+              transaction_id: event.params.transactionId,
+              shipping: event.params.shipping,
+              coupon: event.params.coupon,
+            }
           : {}),
         ...stepExtras(event),
         items: ga4Items(p.items),

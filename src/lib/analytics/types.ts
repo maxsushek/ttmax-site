@@ -10,7 +10,12 @@ export type AnalyticsItem = {
 // Спільні параметри ecommerce-подій (GA4: currency + value + items).
 type EcommerceParams = { currency: string; value: number; items: AnalyticsItem[] };
 // Покупка додатково має id транзакції та доставку.
-type PurchaseParams = EcommerceParams & { transactionId: string; shipping?: number };
+// coupon — застосований промокод (лише справжній, з БД): GA4 рахує його в звіті «Купони».
+type PurchaseParams = EcommerceParams & {
+  transactionId: string;
+  shipping?: number;
+  coupon?: string;
+};
 
 export type AnalyticsEvent =
   | { name: "page_view"; params?: { path: string } }
@@ -54,6 +59,11 @@ export type AnalyticsEvent =
   // назви відновлених полів, без значень.
   | { name: "checkout_draft_restored"; params: { filled: string } }
   | { name: "order_failed"; params: { reason: string } }
+  // Промокод в оформленні (02.12.2026). code — лише справжній, з БД; у відмові — тільки причина
+  // (format, invalid, expired, no_eligible, unavailable, too_many, network): замість коду могли
+  // вписати телефон. stage: apply — «Застосувати», submit — код перестав діяти при оформленні (409).
+  | { name: "promo_applied"; params: { code: string; percent: number; discount: number } }
+  | { name: "promo_rejected"; params: { reason: string; stage: "apply" | "submit" } }
   // Клік по товару в кошику (фото або назва) — перехід на картку.
   | { name: "cart_item_click"; params: { product_slug: string } }
   // Картка товару.

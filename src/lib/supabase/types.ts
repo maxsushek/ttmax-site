@@ -181,6 +181,10 @@ export type OrderRow = {
   attribution: Record<string, unknown>;
   synced_to_google_ads_at: string | null;
   synced_to_meta_ads_at: string | null;
+  /** Промокод, відсоток на момент замовлення і знижка в грн. Міграція 0012. */
+  promo_code?: string | null;
+  promo_percent?: number | null;
+  discount_uah?: number;
 };
 
 export type OrderInsert = {
@@ -208,6 +212,30 @@ export type OrderInsert = {
   notes?: string | null;
   cancel_reason?: string | null;
   attribution?: Record<string, unknown>;
+  promo_code?: string | null;
+  promo_percent?: number | null;
+  discount_uah?: number;
+};
+
+/** Промокоди (міграція 0012): веде власник у /admin/promo, читає лише сервер. */
+export type PromoCodeRow = {
+  code: string;
+  percent: number;
+  active: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PromoCodeInsert = {
+  code: string;
+  percent: number;
+  active?: boolean;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  note?: string | null;
 };
 
 export type OrderItemRow = {
@@ -399,6 +427,12 @@ export type Database = {
         Row: ReviewRow;
         Insert: ReviewInsert;
         Update: Partial<ReviewRow>;
+        Relationships: [];
+      };
+      promo_codes: {
+        Row: PromoCodeRow;
+        Insert: PromoCodeInsert;
+        Update: Partial<PromoCodeInsert>;
         Relationships: [];
       };
     };
