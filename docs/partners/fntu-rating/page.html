@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <!--
-  Окрема сторінка про магазин Butterfly UA (TTMAX) для fntu-rating.com.ua
-  ======================================================================
-  Куди: новий файл inventar-butterfly/index.html у корені репозиторію сайту.
-  Адреса сторінки: https://fntu-rating.com.ua/inventar-butterfly/
+  Сторінка про магазин Butterfly UA (TTMAX) для fntu-rating.com.ua
+  =================================================================
+  Куди: замінити вміст файлу inventar-butterfly/index.html у корені репозиторію сайту.
+  Адреса сторінки не змінюється: https://fntu-rating.com.ua/inventar-butterfly/
   Стилі беруться з вашого /style.css; власні дрібниці — у <style> нижче.
-  Дати 2026-11-27 у розмітці (datePublished, dateModified) замініть на день публікації.
-  Цифри асортименту — станом на 27.11.2026 (дані з ttmax.com.ua).
+  У розмітці datePublished — 2026-11-27 (перша публікація), dateModified — день заміни файлу.
+  Цифри й ціни — станом на 02.12.2026 (дані з ttmax.com.ua).
 -->
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Де купити інвентар Butterfly в Україні — Butterfly UA (TTMAX)</title>
-<meta name="description" content="Магазин Butterfly UA (TTMAX, ttmax.com.ua): 514 товарів Butterfly — накладки, основи, готові ракетки. Харків, доставка по Україні, від 5000 грн безкоштовно.">
+<meta name="description" content="Магазин Butterfly UA (TTMAX) у Харкові: 515 товарів Butterfly, накладки від 1 035 грн, основи від 1 248 грн, готові ракетки від 10 283 грн. Доставка по Україні.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="theme-color" content="#2f5bff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c111f" media="(prefers-color-scheme: dark)">
@@ -25,8 +25,10 @@
 <meta property="og:site_name" content="Калькулятор рейтингу ФНТУ">
 <meta property="og:locale" content="uk_UA">
 <meta property="og:title" content="Де купити інвентар Butterfly в Україні — Butterfly UA (TTMAX)">
-<meta property="og:description" content="514 товарів Butterfly: накладки, основи, готові ракетки. Харків, доставка по Україні, оплата при отриманні.">
+<meta property="og:description" content="515 товарів Butterfly: накладки, основи, готові ракетки й основи під замовлення з аукціону в Японії. Харків, доставка по Україні, оплата при отриманні.">
 <meta property="og:url" content="https://fntu-rating.com.ua/inventar-butterfly/">
+<meta property="article:published_time" content="2026-11-27">
+<meta property="article:modified_time" content="2026-12-02">
 <meta name="twitter:card" content="summary">
 
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -36,11 +38,14 @@
   .crumbs { font-size: 14px; color: var(--muted); }
   .crumbs a, .lead a, .doc a { color: var(--accent); font-weight: 600; text-decoration: none; }
   .crumbs a:hover, .lead a:hover, .doc a:hover { text-decoration: underline; }
-  .facts { min-width: 0; }
+  .facts, .prices { min-width: 0; }
   .facts td { vertical-align: top; }
   .facts td:first-child { color: var(--muted); width: 32%; }
   .facts td:last-child { font-weight: 500; font-variant-numeric: normal; overflow-wrap: anywhere; }
-  @media (max-width: 640px) { .facts td { padding: 8px 10px; font-size: 14px; } }
+  .prices th:not(:first-child), .prices td:not(:first-child) { text-align: right; white-space: nowrap; }
+  @media (max-width: 640px) {
+    .facts td, .prices th, .prices td { padding: 8px 10px; font-size: 14px; }
+  }
   .doc li + li { margin-top: 6px; }
   .src { font-size: 14px; }
 </style>
@@ -54,10 +59,10 @@
       "@id": "https://fntu-rating.com.ua/inventar-butterfly/#webpage",
       "url": "https://fntu-rating.com.ua/inventar-butterfly/",
       "name": "Де купити інвентар Butterfly в Україні — Butterfly UA (TTMAX)",
-      "description": "Магазин Butterfly UA (TTMAX, ttmax.com.ua): 514 товарів Butterfly — накладки, основи, готові ракетки. Харків, доставка по Україні, від 5000 грн безкоштовно.",
+      "description": "Магазин Butterfly UA (TTMAX) у Харкові: 515 товарів Butterfly, накладки від 1 035 грн, основи від 1 248 грн, готові ракетки від 10 283 грн. Доставка по Україні.",
       "inLanguage": "uk",
       "datePublished": "2026-11-27",
-      "dateModified": "2026-11-27",
+      "dateModified": "2026-12-02",
       "isPartOf": { "@id": "https://fntu-rating.com.ua/#website" },
       "breadcrumb": { "@id": "https://fntu-rating.com.ua/inventar-butterfly/#breadcrumb" },
       "about": { "@id": "https://ttmax.com.ua/#business" },
@@ -81,6 +86,7 @@
       "alternateName": "TTMAX",
       "url": "https://ttmax.com.ua",
       "telephone": "+380966726136",
+      "email": "ttmax.ukraine@gmail.com",
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "вул. Ньютона, 143Б",
@@ -89,6 +95,16 @@
         "postalCode": "61050",
         "addressCountry": "UA"
       },
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+          "opens": "09:00",
+          "closes": "20:00"
+        }
+      ],
+      "currenciesAccepted": "UAH",
+      "areaServed": { "@type": "Country", "name": "Україна" },
       "parentOrganization": { "@id": "https://ttmax.com.ua/#org" }
     },
     {
@@ -112,6 +128,7 @@
       "@id": "https://ttmax.com.ua/#website",
       "name": "Butterfly UA",
       "url": "https://ttmax.com.ua/ua",
+      "inLanguage": "uk",
       "publisher": { "@id": "https://ttmax.com.ua/#org" }
     },
     {
@@ -121,12 +138,22 @@
         {
           "@type": "Question",
           "name": "Де купити оригінальні накладки й основи Butterfly в Україні?",
-          "acceptedAnswer": { "@type": "Answer", "text": "В інтернет-магазині Butterfly UA (TTMAX) — ttmax.com.ua. Магазин працює в Харкові й відправляє замовлення по всій Україні Новою Поштою або Укрпоштою. Станом на 27.11.2026 у каталозі 43 накладки й 84 основи Butterfly." }
+          "acceptedAnswer": { "@type": "Answer", "text": "В інтернет-магазині Butterfly UA (TTMAX) — ttmax.com.ua. Магазин працює в Харкові й відправляє замовлення по всій Україні Новою Поштою або Укрпоштою. Станом на 02.12.2026 у каталозі 43 накладки й 85 основ Butterfly." }
+        },
+        {
+          "@type": "Question",
+          "name": "Скільки коштують накладки, основи й готові ракетки Butterfly?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Станом на 02.12.2026 на ttmax.com.ua накладки Butterfly коштують від 1 035 грн (Tenergy — від 3 115 грн, Dignics — від 3 950 грн), основи — від 1 248 грн, готові ракетки — від 10 283 грн. Готова ракетка на 10 % дешевша, ніж та сама основа й накладки окремо." }
+        },
+        {
+          "@type": "Question",
+          "name": "Що означає «під замовлення з аукціону в Японії»?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Так на ttmax.com.ua позначено 9 основ, яких немає в наявності: магазин привозить їх з аукціону в Японії. На сайті вказано мінімальну ціну — від 9 000 грн (Outerforce ZLC) до 31 400 грн (Timo Boll 30th Anniversary Edition). Кошика для таких основ немає: на картці залишають заявку, а остаточну ціну менеджер називає під час дзвінка." }
         },
         {
           "@type": "Question",
           "name": "Скільки коштує доставка?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Замовлення від 5000 грн магазин доставляє безкоштовно будь-яким перевізником. Для менших замовлень діє фіксована вартість, вказана на сторінці «Доставка» магазину. Самовивіз у Харкові — безкоштовний." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Нова Пошта — 90 грн, Укрпошта — 80 грн, самовивіз у Харкові — безкоштовно. Замовлення від 5000 грн магазин доставляє безкоштовно будь-яким перевізником. Докладніше — на сторінці «Доставка» магазину." }
         },
         {
           "@type": "Question",
@@ -136,7 +163,7 @@
         {
           "@type": "Question",
           "name": "Чи наклеять накладки на основу?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Так. Якщо замовити основу й накладки разом, магазин безкоштовно поклеїть і обріже накладки. Є й 95 готових ракеток Butterfly, які збирає майстер." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Так. Якщо замовити основу й накладки разом, магазин безкоштовно поклеїть і обріже накладки. У каталозі також 95 готових ракеток Butterfly: їх збирають у магазині, торцева стрічка — у подарунок." }
         },
         {
           "@type": "Question",
@@ -154,7 +181,8 @@
   <header class="hero">
     <nav class="crumbs" aria-label="Навігаційний ланцюжок"><a href="/">Калькулятор рейтингу ФНТУ</a> › Інвентар Butterfly</nav>
     <h1>Інвентар Butterfly в Україні: магазин Butterfly UA (TTMAX)</h1>
-    <p class="lead">Оригінальний інвентар Butterfly для настільного тенісу продає інтернет-магазин Butterfly UA (TTMAX) з Харкова — <a href="https://ttmax.com.ua/ua">ttmax.com.ua</a>. Станом на 27.11.2026 у каталозі 514 товарів Butterfly: 43 накладки, 84 основи, 95 готових ракеток, а також м'ячі, одяг і аксесуари. Замовлення відправляють по всій Україні Новою Поштою або Укрпоштою з оплатою при отриманні, від 5000 грн — безкоштовно.</p>
+    <p class="lead">Оригінальний інвентар Butterfly для настільного тенісу продає інтернет-магазин Butterfly UA (TTMAX) з Харкова — <a href="https://ttmax.com.ua/ua">ttmax.com.ua</a>. Станом на 02.12.2026 у каталозі 515 товарів Butterfly: 43 накладки від 1&nbsp;035&nbsp;грн, 85 основ від 1&nbsp;248&nbsp;грн (9 з них — під замовлення з аукціону в Японії) і 95 готових ракеток від 10&nbsp;283&nbsp;грн. Замовлення відправляють по всій Україні Новою Поштою або Укрпоштою з оплатою при отриманні, від 5000&nbsp;грн — безкоштовно.</p>
+    <a class="hero-link" href="https://ttmax.com.ua/ua?utm_source=fntu-rating&amp;utm_medium=page&amp;utm_campaign=fntu_partner&amp;utm_content=partner_page" rel="sponsored noopener" target="_blank">Перейти в магазин ttmax.com.ua →</a>
   </header>
 
   <main>
@@ -168,10 +196,11 @@
               <tr><td>Сайт</td><td><a href="https://ttmax.com.ua/ua">ttmax.com.ua</a> — українською та російською</td></tr>
               <tr><td>Адреса</td><td>вул. Ньютона, 143Б, Харків, 61050</td></tr>
               <tr><td>Працює</td><td>з 2026 року</td></tr>
-              <tr><td>Асортимент</td><td>514 товарів Butterfly (27.11.2026)</td></tr>
-              <tr><td>Доставка</td><td>Нова Пошта (1–3 дні) або Укрпошта (3–5 днів) на відділення; самовивіз у Харкові за домовленістю</td></tr>
-              <tr><td>Відправлення</td><td>за 1–2 робочі дні; замовлення, оформлене в робочий день до 14:00 за Києвом, збирають того ж дня</td></tr>
-              <tr><td>Безкоштовна доставка</td><td>від 5000 грн</td></tr>
+              <tr><td>Асортимент</td><td>515 товарів Butterfly (02.12.2026)</td></tr>
+              <tr><td>Під замовлення</td><td>9 основ з аукціону в Японії: на сайті ціна «від», остаточну називає менеджер</td></tr>
+              <tr><td>Доставка</td><td>Нова Пошта (1–3 дні, 90&nbsp;грн) або Укрпошта (3–5 днів, 80&nbsp;грн) на відділення; самовивіз у Харкові за домовленістю — безкоштовно</td></tr>
+              <tr><td>Безкоштовна доставка</td><td>від 5000&nbsp;грн</td></tr>
+              <tr><td>Відправлення</td><td>товари в наявності — за 1–2 робочі дні; замовлення, оформлене в робочий день до 14:00 за Києвом, починають збирати того ж дня</td></tr>
               <tr><td>Оплата</td><td>при отриманні (накладений платіж); на самовивозі — готівкою або карткою; для юридичних осіб — за рахунком</td></tr>
               <tr><td>Поклейка накладок</td><td>безкоштовно, якщо основу й накладки замовлено разом</td></tr>
               <tr><td>Повернення</td><td>14 днів</td></tr>
@@ -184,16 +213,50 @@
 
     <section class="doc" aria-labelledby="h-catalog">
       <div class="card">
-        <h2 id="h-catalog">Що є в каталозі</h2>
-        <p>Кількість товарів — станом на 27.11.2026.</p>
-        <ul>
-          <li><a href="https://ttmax.com.ua/ua/nakladki">Накладки</a> — 43: серії <a href="https://ttmax.com.ua/ua/nakladki/tenergy">Tenergy</a> (10) і <a href="https://ttmax.com.ua/ua/nakladki/dignics">Dignics</a> (4), накладки з <a href="https://ttmax.com.ua/ua/nakladki/korotki-shypy">короткими</a> (6) і <a href="https://ttmax.com.ua/ua/nakladki/dovgi-shypy">довгими шипами</a> (7).</li>
-          <li><a href="https://ttmax.com.ua/ua/osnovaniya">Основи</a> — 84: з карбоном <a href="https://ttmax.com.ua/ua/osnovaniya/alc">ALC</a> (16) і <a href="https://ttmax.com.ua/ua/osnovaniya/zlc">ZLC</a> (16), <a href="https://ttmax.com.ua/ua/osnovaniya/atakuyuchi">атакуючі</a> (44) і <a href="https://ttmax.com.ua/ua/osnovaniya/universalni">універсальні</a> (38).</li>
-          <li><a href="https://ttmax.com.ua/ua/rakety">Готові ракетки</a> — 95, їх збирає майстер магазину.</li>
-          <li><a href="https://ttmax.com.ua/ua/myachi">М'ячі</a> — 8.</li>
-          <li><a href="https://ttmax.com.ua/ua/odyag">Одяг</a> — 156 і <a href="https://ttmax.com.ua/ua/obuv">взуття</a> — 20.</li>
-          <li><a href="https://ttmax.com.ua/ua/chehly">Чохли й сумки</a> — 50, <a href="https://ttmax.com.ua/ua/aksessuary">аксесуари</a> — 54, серед них <a href="https://ttmax.com.ua/ua/aksessuary/klei">клей для накладок</a> (8).</li>
-        </ul>
+        <h2 id="h-catalog">Каталог: кількість товарів і ціни</h2>
+        <p>Дані ttmax.com.ua станом на 02.12.2026. Ціни змінюються, актуальні — на сторінках категорій.</p>
+        <div class="tbl-wrap">
+          <table class="prices">
+            <thead><tr><th scope="col">Категорія</th><th scope="col">Товарів</th><th scope="col">Ціна від</th></tr></thead>
+            <tbody>
+              <tr><td><a href="https://ttmax.com.ua/ua/nakladki">Накладки</a></td><td>43</td><td>1&nbsp;035&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/osnovaniya">Основи</a></td><td>85</td><td>1&nbsp;248&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/rakety">Готові ракетки</a></td><td>95</td><td>10&nbsp;283&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/myachi">М'ячі</a></td><td>8</td><td>203&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/odyag">Одяг</a></td><td>156</td><td>208&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/obuv">Взуття</a></td><td>20</td><td>1&nbsp;295&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/chehly">Чохли й сумки</a></td><td>50</td><td>619&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/aksessuary">Аксесуари</a></td><td>54</td><td>130&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/setki">Сітки</a></td><td>3</td><td>2&nbsp;028&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/butterfly">Увесь каталог Butterfly</a></td><td>515</td><td>130&nbsp;грн</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Усередині категорій: накладки серій <a href="https://ttmax.com.ua/ua/nakladki/tenergy">Tenergy</a> (10, від 3&nbsp;115&nbsp;грн) і <a href="https://ttmax.com.ua/ua/nakladki/dignics">Dignics</a> (4, від 3&nbsp;950&nbsp;грн), з <a href="https://ttmax.com.ua/ua/nakladki/korotki-shypy">короткими</a> (6) і <a href="https://ttmax.com.ua/ua/nakladki/dovgi-shypy">довгими шипами</a> (7); основи з карбоном <a href="https://ttmax.com.ua/ua/osnovaniya/alc">ALC</a> (18, від 5&nbsp;715&nbsp;грн) і <a href="https://ttmax.com.ua/ua/osnovaniya/zlc">ZLC</a> (16), <a href="https://ttmax.com.ua/ua/osnovaniya/atakuyuchi">атакуючі</a> (46) і <a href="https://ttmax.com.ua/ua/osnovaniya/universalni">універсальні</a> (37); <a href="https://ttmax.com.ua/ua/aksessuary/klei">клей для накладок</a> (8, від 463&nbsp;грн).</p>
+        <p>Готову ракетку — основу з двома накладками — магазин збирає безкоштовно: поклеїть і обріже накладки, торцеву стрічку додасть у подарунок. Така ракетка на 10&nbsp;% дешевша, ніж ті самі основа й накладки окремо.</p>
+      </div>
+    </section>
+
+    <section class="doc" aria-labelledby="h-order">
+      <div class="card">
+        <h2 id="h-order">Основи під замовлення з аукціону в Японії</h2>
+        <p>Станом на 02.12.2026 магазин приймає замовлення на 9 основ Butterfly, яких немає в наявності: їх привозять з аукціону в Японії. На сайті для них указано мінімальну ціну, «від». Кошика для таких основ немає: на картці залишають заявку, а остаточну ціну менеджер називає під час дзвінка.</p>
+        <div class="tbl-wrap">
+          <table class="prices">
+            <thead><tr><th scope="col">Основа</th><th scope="col">Ціна від</th></tr></thead>
+            <tbody>
+              <tr><td><a href="https://ttmax.com.ua/ua/butterfly/osnovaniya/outerforce-zlc">Outerforce ZLC</a></td><td>9&nbsp;000&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/butterfly/osnovaniya/lim-jonghoon-advance">Lim Jonghoon Advance</a></td><td>10&nbsp;500&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/butterfly/osnovaniya/innerforce-layer-zlf">Innerforce Layer ZLF</a></td><td>12&nbsp;000&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/butterfly/osnovaniya/kenta-matsudaira-alc">Kenta Matsudaira ALC</a></td><td>16&nbsp;000&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/butterfly/osnovaniya/liu-shiwen">Liu Shiwen</a></td><td>16&nbsp;000&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/butterfly/osnovaniya/lin-gaoyuan-alc">LIN Gaoyuan ALC</a></td><td>17&nbsp;000&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/butterfly/osnovaniya/timo-boll-spirit-off">Timo Boll Spirit Off</a></td><td>18&nbsp;754&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/butterfly/osnovaniya/omar-assar-zlc">Omar Assar Innerforce ZLC</a></td><td>24&nbsp;584&nbsp;грн</td></tr>
+              <tr><td><a href="https://ttmax.com.ua/ua/butterfly/osnovaniya/timo-boll-anniversary-wood">Timo Boll 30th Anniversary Edition</a></td><td>31&nbsp;400&nbsp;грн</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -202,7 +265,7 @@
         <h2 id="h-guides">Як вибрати: довідники магазину</h2>
         <ul>
           <li><a href="https://ttmax.com.ua/ua/blog/tablytsia-nakladok-butterfly">Таблиця накладок Butterfly</a> — швидкість, обертання й жорсткість губки в одній таблиці.</li>
-          <li><a href="https://ttmax.com.ua/ua/blog/tablytsia-osnov-butterfly">Таблиця основ Butterfly</a> — склад, товщина, вага й реакція 84 моделей.</li>
+          <li><a href="https://ttmax.com.ua/ua/blog/tablytsia-osnov-butterfly">Таблиця основ Butterfly</a> — склад, товщина, вага й реакція основ в одній таблиці.</li>
           <li><a href="https://ttmax.com.ua/ua/blog/tenergy-chy-dignics">Tenergy чи Dignics</a> — у чому різниця й за що переплата.</li>
           <li><a href="https://ttmax.com.ua/ua/blog/alc-chy-zlc">ALC чи ZLC, inner чи outer</a> — як обрати карбонову основу.</li>
           <li><a href="https://ttmax.com.ua/ua/blog/nakladka-dlya-pochatkivtsya">Яку накладку обрати новачку</a> — з чого почати.</li>
@@ -233,11 +296,19 @@
         <h2 id="h-faq">Часті запитання</h2>
         <details>
           <summary>Де купити оригінальні накладки й основи Butterfly в Україні?</summary>
-          <p>В інтернет-магазині Butterfly UA (TTMAX) — ttmax.com.ua. Магазин працює в Харкові й відправляє замовлення по всій Україні Новою Поштою або Укрпоштою. Станом на 27.11.2026 у каталозі 43 накладки й 84 основи Butterfly.</p>
+          <p>В інтернет-магазині Butterfly UA (TTMAX) — ttmax.com.ua. Магазин працює в Харкові й відправляє замовлення по всій Україні Новою Поштою або Укрпоштою. Станом на 02.12.2026 у каталозі 43 накладки й 85 основ Butterfly.</p>
+        </details>
+        <details>
+          <summary>Скільки коштують накладки, основи й готові ракетки Butterfly?</summary>
+          <p>Станом на 02.12.2026 на ttmax.com.ua накладки Butterfly коштують від 1&nbsp;035&nbsp;грн (Tenergy — від 3&nbsp;115&nbsp;грн, Dignics — від 3&nbsp;950&nbsp;грн), основи — від 1&nbsp;248&nbsp;грн, готові ракетки — від 10&nbsp;283&nbsp;грн. Готова ракетка на 10&nbsp;% дешевша, ніж та сама основа й накладки окремо.</p>
+        </details>
+        <details>
+          <summary>Що означає «під замовлення з аукціону в Японії»?</summary>
+          <p>Так на ttmax.com.ua позначено 9 основ, яких немає в наявності: магазин привозить їх з аукціону в Японії. На сайті вказано мінімальну ціну — від 9&nbsp;000&nbsp;грн (Outerforce ZLC) до 31&nbsp;400&nbsp;грн (Timo Boll 30th Anniversary Edition). Кошика для таких основ немає: на картці залишають заявку, а остаточну ціну менеджер називає під час дзвінка.</p>
         </details>
         <details>
           <summary>Скільки коштує доставка?</summary>
-          <p>Замовлення від 5000 грн магазин доставляє безкоштовно будь-яким перевізником. Для менших замовлень діє фіксована вартість, вказана на сторінці <a href="https://ttmax.com.ua/ua/delivery">«Доставка»</a> магазину. Самовивіз у Харкові — безкоштовний.</p>
+          <p>Нова Пошта — 90&nbsp;грн, Укрпошта — 80&nbsp;грн, самовивіз у Харкові — безкоштовно. Замовлення від 5000&nbsp;грн магазин доставляє безкоштовно будь-яким перевізником. Докладніше — на сторінці <a href="https://ttmax.com.ua/ua/delivery">«Доставка»</a> магазину.</p>
         </details>
         <details>
           <summary>Чи можна оплатити замовлення при отриманні?</summary>
@@ -245,7 +316,7 @@
         </details>
         <details>
           <summary>Чи наклеять накладки на основу?</summary>
-          <p>Так. Якщо замовити основу й накладки разом, магазин безкоштовно поклеїть і обріже накладки. Є й 95 готових ракеток Butterfly, які збирає майстер.</p>
+          <p>Так. Якщо замовити основу й накладки разом, магазин безкоштовно поклеїть і обріже накладки. У каталозі також 95 готових ракеток Butterfly: їх збирають у магазині, торцева стрічка — у подарунок.</p>
         </details>
         <details>
           <summary>Чи можна повернути товар?</summary>
@@ -256,7 +327,7 @@
   </main>
 
   <footer>
-    <p>Партнерський матеріал: текст підготовлено разом із магазином Butterfly UA (TTMAX). Цифри й умови — станом на 27.11.2026, актуальні дані — на ttmax.com.ua.</p>
+    <p>Партнерський матеріал: текст підготовлено разом із магазином Butterfly UA (TTMAX). Цифри, ціни й умови — станом на 02.12.2026, актуальні дані — на ttmax.com.ua.</p>
     <p>Калькулятор не є офіційним сервісом ФНТУ. <a href="/">Повернутися до калькулятора рейтингу</a>.</p>
   </footer>
 </div>
