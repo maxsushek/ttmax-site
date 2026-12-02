@@ -327,9 +327,12 @@ const POSTS: Record<string, BlogPost> = {
           ],
         },
         links: [
-          { label: { ua: "накладки Butterfly", ru: "накладки Butterfly" }, href: "/nakladki" },
-          { label: { ua: "основи Butterfly", ru: "основания Butterfly" }, href: "/osnovaniya" },
-          { label: { ua: "готові ракетки Butterfly", ru: "готовые ракетки Butterfly" }, href: "/rakety" },
+          { label: { ua: "накладки на ракетку", ru: "накладки на ракетку" }, href: "/nakladki" },
+          { label: { ua: "основи для ракетки", ru: "основания для ракетки" }, href: "/osnovaniya" },
+          { label: { ua: "готові ракетки для настільного тенісу", ru: "готовые ракетки для настольного тенниса" }, href: "/rakety" },
+          { label: { ua: "змагальні м'ячі Butterfly S40+ 3★", ru: "соревновательные мячи Butterfly S40+ 3★" }, href: "/butterfly/myachi/m-iachi-butterfly-s40-3-ittf-3-sht-v-up" },
+          { label: { ua: "тренувальні м'ячі Butterfly Training Ball", ru: "тренировочные мячи Butterfly Training Ball" }, href: "/butterfly/myachi/m-iachi-butterfly-training-ball-40-6sht-v-up" },
+          { label: { ua: "інвентар Butterfly", ru: "инвентарь Butterfly" }, href: "/butterfly" },
         ],
       },
       {
@@ -2649,6 +2652,9 @@ const POSTS: Record<string, BlogPost> = {
             },
           },
         ],
+        links: [
+          { label: { ua: "Готова ракетка для настільного тенісу", ru: "Готовая ракетка для настольного тенниса" }, href: "/rakety" },
+        ],
       },
       {
         id: "vydy-obertannya",
@@ -2681,6 +2687,7 @@ const POSTS: Record<string, BlogPost> = {
         links: [
           { label: { ua: "Накладки на ракетку", ru: "Накладки на ракетку" }, href: "/nakladki" },
           { label: { ua: "Липкі чи тензорні накладки", ru: "Липкие или тензорные накладки" }, href: "/blog/lypki-chy-tenzorni-nakladky" },
+          { label: { ua: "Накладка Butterfly Tenergy 05", ru: "Накладка Butterfly Tenergy 05" }, href: "/butterfly/nakladki/tenergy-05" },
         ],
       },
       {
@@ -3490,6 +3497,10 @@ const POSTS: Record<string, BlogPost> = {
             ru: "Справа — быстрее, вверху — жёстче по ощущению. Кольца — inner, сплошные точки — outer.",
           },
         },
+        links: [
+          { label: { ua: "накладки на ракетку", ru: "накладки на ракетку" }, href: "/nakladki" },
+          { label: { ua: "готові ракетки на основах з ALC, ZLC і CAF", ru: "готовые ракетки на основаниях с ALC, ZLC и CAF" }, href: "/rakety" },
+        ],
       },
       {
         id: "modeli",
@@ -3591,6 +3602,7 @@ const POSTS: Record<string, BlogPost> = {
           { label: { ua: "Японська й європейська версії основ", ru: "Японская и европейская версии оснований" }, href: "/blog/versii-osnov-butterfly" },
           { label: { ua: "основа Butterfly Fan Zhendong Super ALC", ru: "основание Butterfly Fan Zhendong Super ALC" }, href: "/butterfly/osnovaniya/fan-zhendong-super-alc" },
           { label: { ua: "основа Butterfly Mizutani Jun Super ZLC", ru: "основание Butterfly Mizutani Jun Super ZLC" }, href: "/butterfly/osnovaniya/mizutani-super-zlc" },
+          { label: { ua: "ракетка Butterfly Viscaria + Tenergy 05 FX", ru: "ракетка Butterfly Viscaria + Tenergy 05 FX" }, href: "/butterfly/rakety/butterfly-viscaria-tenergy-05-fx" },
         ],
       },
     ],
@@ -6275,9 +6287,11 @@ const POSTS: Record<string, BlogPost> = {
           ],
         },
         links: [
-          { label: { ua: "Усі основи Butterfly", ru: "Все основания Butterfly" }, href: "/osnovaniya" },
+          { label: { ua: "Оригінальний інвентар Butterfly", ru: "Оригинальный инвентарь Butterfly" }, href: "/butterfly" },
+          { label: { ua: "Основи для ракетки Butterfly", ru: "Основания для ракетки Butterfly" }, href: "/osnovaniya" },
           { label: { ua: "Основи з ZL-карбоном (ZLC)", ru: "Основания с ZL-карбоном (ZLC)" }, href: "/osnovaniya/zlc" },
           { label: { ua: "Innerforce Layer ALC", ru: "Innerforce Layer ALC" }, href: "/butterfly/osnovaniya/innerforce-layer-alc" },
+          { label: { ua: "Готові ракетки Butterfly у зборі", ru: "Готовые ракетки Butterfly в сборе" }, href: "/rakety" },
         ],
       },
     ],
