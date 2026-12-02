@@ -518,6 +518,8 @@ export default async function CatalogPage({
               name: p.name[locale],
               price: getMinPrice(p),
               inStock: isInStock(p),
+              // Ціна «від» і BackOrder замість OutOfStock — як у розмітці картки.
+              onOrder: isOnOrder(p),
               image: im ? cldUrl(im.publicId, { w: 900, h: 900, wm: true }) : undefined,
             };
           }),

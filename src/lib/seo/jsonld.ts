@@ -680,7 +680,15 @@ export function howToJsonLd(opts: {
 export function itemListJsonLd(opts: {
   url: string;
   name: string;
-  items: { url: string; name: string; price?: number; inStock?: boolean; image?: string }[];
+  items: {
+    url: string;
+    name: string;
+    price?: number;
+    inStock?: boolean;
+    /** Під замовлення (lib/catalog/on-order.ts): price — ціна «від», як на картці. */
+    onOrder?: boolean;
+    image?: string;
+  }[];
   /**
    * ⚠️ Тип елементів. За замовчуванням Product (лістинги каталогу). Для списку гравців —
    * "Person": інакше люди потрапляли в розмітку як товари без ціни, і Search Console
@@ -723,15 +731,27 @@ export function itemListJsonLd(opts: {
         ...(it.image ? { image: it.image } : {}),
         ...(typeof it.price === "number" && it.price > 0
           ? {
-              offers: {
-                "@type": "Offer",
-                price: it.price,
-                priceCurrency: "UAH",
-                availability: it.inStock
-                  ? "https://schema.org/InStock"
-                  : "https://schema.org/OutOfStock",
-                seller: ref(orgId()),
-              },
+              // ⚠️ Під замовлення — те саме, що в productJsonLd картки: ціна «від» — це
+              // AggregateOffer з lowPrice, а BackOrder — «на складі немає, але замовити можна».
+              // До 02.12.2026 тут для них ішов Offer з OutOfStock: основи, які на картці можна
+              // замовити (заявка), у переліку категорії виглядали недоступними, а «від» — точною ціною.
+              offers: it.onOrder
+                ? {
+                    "@type": "AggregateOffer",
+                    lowPrice: it.price,
+                    priceCurrency: "UAH",
+                    availability: "https://schema.org/BackOrder",
+                    seller: ref(orgId()),
+                  }
+                : {
+                    "@type": "Offer",
+                    price: it.price,
+                    priceCurrency: "UAH",
+                    availability: it.inStock
+                      ? "https://schema.org/InStock"
+                      : "https://schema.org/OutOfStock",
+                    seller: ref(orgId()),
+                  },
             }
           : {}),
       },
