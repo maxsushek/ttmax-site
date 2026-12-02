@@ -169,6 +169,9 @@ export type BlogPost = {
 const POSTS: Record<string, BlogPost> = {
   "pravyla-nastilnogo-tenisu": {
     slug: "pravyla-nastilnogo-tenisu",
+    // Блок товарів (м'ячі S40+ 3★ і Training Ball з links розділу «inventar») — після цього ж
+    // розділу, а не після першого: стаття про правила, тож ціни не мають стояти на початку (02.12.2026).
+    productsAfter: "inventar",
     // ТАРГЕТ (Ahrefs UA): title = head-форма «правила настільного тенісу» (150/міс, TP 200),
     // H1 = друга форма «правила гри в настільний теніс» (100/міс, той самий parent_topic) —
     // схема як у /osnovaniya й /nakladki. «Розміри» СВІДОМО прибрані з title/H1/опису:

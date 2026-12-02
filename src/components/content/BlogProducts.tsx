@@ -93,7 +93,14 @@ export async function BlogProducts({
       {
         slug: p.slug,
         href: `/${locale}/${p.brandSlug}/${p.categorySlug}/${p.slug}`,
-        name: p.model,
+        // p.model — один нелокалізований рядок, і в екіпірування він український («М'ячі S40 + 3 *…»),
+        // тож на /ru блок показував укр. назву. Для екіпірування — як у лістингу каталогу:
+        // локалізована назва без бренду (бренд і так стоїть окремим рядком). Накладки й основи —
+        // без змін: у них model — назва моделі («Tenergy 05»), однакова для обох мов.
+        name:
+          p.kind === "gear"
+            ? p.name[locale].replace("Butterfly", "").replace(/\s{2,}/g, " ").trim() || p.model
+            : p.model,
         price,
         oldPrice: combo ? combo.oldPrice : promoOldPrice(p.slug, price),
         inStock: combo ? combo.parts.length > 0 && combo.parts.every(isInStock) : isInStock(p),
