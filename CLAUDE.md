@@ -10,10 +10,10 @@ Next.js 15.5 (App Router) · React 19 · TypeScript 5.6 · Tailwind 3.4 · zod �
 ## Карта проекта
 - `src/app/(site)/[locale]/` — сайт, локали `ua` | `ru`. Каталог, хабы и карточки — один catch-all `[...segments]/page.tsx`; маршрутизация — `src/lib/catalog/routing.ts`.
 - `src/app/(admin)/admin/` — админка: отдельный корневой layout, всегда динамическая. Доступ — `src/middleware.ts` + `requireAdmin()` (`src/lib/auth/admin.ts`, RPC `is_admin`).
-- `src/app/api/` — `orders`, `leads`, `reviews`, `telegram/{webhook,setup,card}`, `admin/*` (везде `requireAdmin`).
+- `src/app/api/` — `orders`, `leads`, `reviews`, `promo`, `telegram/{webhook,setup,card}`, `admin/*` (везде `requireAdmin`).
 - Гравці `/igroki` — `src/data/playerProfiles.ts` (типи, порядок) + `playerProfilesData.ts` (генерується з перевірених JSON: `node scripts/gen-player-profiles.mjs scripts/player-profiles`); інвентар — лише з офіційних сторінок Butterfly з датою; імена й фото — `players.ts`.
 - `src/data/catalog/` — каталог в TS (товары, тексты, хабы в `hubContent/`); `src/data/blog.ts` — статьи (работа с ними — skill `ttmax-blog`); `src/data/legal.ts` — политики; `src/i18n/messages/{ua,ru}.ts` — строки UI.
-- Supabase поверх файлов: `product_overrides` (актуальные цены и наличие; цифры в коде — запасные), `content_blocks` (CMS-тексты категорий, перебивают файлы), `site_settings` (контакты, ID счётчиков), `entity_media` (фото в Cloudinary). Категории в CMS владелец правит сам через /admin.
+- Supabase поверх файлов: `product_overrides` (актуальные цены и наличие; цифры в коде — запасные), `content_blocks` (CMS-тексты категорий, перебивают файлы), `site_settings` (контакты, ID счётчиков), `entity_media` (фото в Cloudinary), `promo_codes` (промокоды, владелец ведёт в /admin/promo). Категории в CMS владелец правит сам через /admin.
 - `src/lib/`: `seo/` (JSON-LD, llms.txt, метаданные), `feeds/` (Google Merchant), `analytics/` (единая точка — `trackEvent` в `events.ts`; PostHog — `posthog.ts`, `posthog-server.ts`), `telegram/cards.ts` (карточки заявок и заказов), `crm/status.ts`, `reviews/`, `supabase/` (клиенты; `types.ts` — типы БД, ведутся вручную).
 - Для ШІ-агентів (Lighthouse «Agentic Browsing»): `src/lib/seo/ard.ts` — маніфест `/.well-known/ard.json` і навичка `SKILL.md`; `src/lib/webmcp/tools.ts` + `components/agent/WebMcpTools.tsx` — інструменти WebMCP (лише читання); форма консультації — `toolname` без `toolautosubmit`. Перевірка — `npm run check:webmcp` (локальний Chrome).
 - `supabase/migrations/00NN_*.sql` — схема БД. `scripts/` — проверки (`check-*`), генераторы схем (`gen-*`), деплой (`wait-deploy.sh`, `vercel-ignore-build.sh`).
@@ -57,7 +57,7 @@ Next.js 15.5 (App Router) · React 19 · TypeScript 5.6 · Tailwind 3.4 · zod �
 - Прод-БД: чтение — с `LIMIT`; INSERT/UPDATE/DELETE и миграции — только после явного «да» пользователя.
 - Персональные данные клиентов (имя, телефон, адрес) не выводить без нужды, не передавать в аналитику, логи и коммиты.
 - Тесты не должны создавать на проде реальные заказы, заявки или отзывы: они уходят владельцу в Telegram.
-- Цены: закреслённая цена (`promos.ts`) — только реальная прежняя цена. Купонов и промокодов в коде нет.
+- Цены: закреслённая цена (`promos.ts`) — только реальная прежняя цена. Промокоды — только в БД (`promo_codes`); новые коды не писать в код, коммиты и тексты сайта (репозиторий публичный; TTMAX — публичный, с баннера). Правила скидки — `src/lib/promo/`: не действует на готовые ракетки и акционные товары, порог бесплатной доставки — до скидки (решение владельца 02.12.2026).
 - Отзывы и рейтинги — только настоящие; `AggregateRating` — только для товаров. Не писать тексты от имени реальных людей (например, тренеров).
 - Платные внешние запросы (Ahrefs и т. п.) и изменения настроек внешних сервисов — сначала спросить, назвав стоимость.
 
