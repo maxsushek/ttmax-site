@@ -45,6 +45,7 @@ export const adminNav: AdminNavGroup[] = [
   {
     title: "Маркетинг",
     items: [
+      { label: "Промокоди", href: "/admin/promo" },
       { label: "SEO", status: "soon" },
       { label: "GA4", externalHref: "https://analytics.google.com/" },
     ],
