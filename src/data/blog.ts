@@ -10469,7 +10469,8 @@ const POSTS: Record<string, BlogPost> = {
           ],
         },
         links: [
-          { label: { ua: "Взуття для настільного тенісу", ru: "Обувь для настольного тенниса" }, href: "/obuv" },
+          { label: { ua: "Кросівки для настільного тенісу", ru: "Кроссовки для настольного тенниса" }, href: "/obuv" },
+          { label: { ua: "Форма для настільного тенісу", ru: "Форма для настольного тенниса" }, href: "/odyag" },
           { label: { ua: "Lezoline Unizes II", ru: "Lezoline Unizes II" }, href: "/butterfly/obuv/krosivky-butterfly-lezoline-unizes-2" },
           { label: { ua: "Футболки Butterfly", ru: "Футболки Butterfly" }, href: "/odyag/futbolky" },
           { label: { ua: "Шкарпетки Butterfly", ru: "Носки Butterfly" }, href: "/odyag/shkarpetky" },

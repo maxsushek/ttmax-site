@@ -162,7 +162,10 @@ async function load(
 // v6 (02.12.2026): SQL — /nakladki і /myachi під загальні запити (title, опис, вступ із
 // «від {{price_from}} до {{price_to}}», FAQ); погоджено власником, копія старих —
 // docs/seo/cms-backup-2026-12-02.json, тексти — docs/seo/commercial-pages-2026-12-02.md.
-const CONTENT_CACHE_VERSION = "v6";
+// v7 (03.12.2026): SQL — /odyag під запит «форма для настільного тенісу» (title, опис, вступ,
+// +1 питання FAQ); погоджено власником, копія старих — docs/seo/cms-backup-2026-12-03.json,
+// тексти — docs/seo/odyag-forma-2026-12-03.md.
+const CONTENT_CACHE_VERSION = "v7";
 
 /**
  * Кешований опис для (тип, slug, мова). null — нічого не рендеримо.
