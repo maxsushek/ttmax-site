@@ -13,6 +13,7 @@ import type { Color } from "@/types/catalog";
 import { pickDefaultThickness } from "@/lib/catalog/thickness";
 import type { ProductCategory } from "@/types";
 import { cartModel } from "@/lib/cart/line";
+import { readVariantSelection } from "@/lib/catalog/variant-params";
 
 /** Сериализуемый срез варианта (server → client). */
 export type PanelVariant = {
@@ -104,6 +105,21 @@ export function ProductPurchasePanel({
   const [thickness, setThickness] = useState<string>(() =>
     pickDefaultThickness(thicknessOptions, variants, colors[0] ?? "black"),
   );
+
+  // Варіант з адреси (?thickness=2.1&color=red): за такими адресами на картку ведуть розмітка
+  // ProductGroup і фід Merchant, і Google вимагає, щоб сторінка відкривалась із цим варіантом —
+  // його ціною, наявністю й кнопкою (lib/catalog/variant-params.ts). Невідоме значення ігноруємо.
+  // Лише в ефекті: сервер не знає параметрів (сторінка статична), гідратація йде з типового вибору.
+  useEffect(() => {
+    const sel = readVariantSelection();
+    const c = colors.find((x) => x === sel.color);
+    const th = thicknessOptions.find((x) => x === sel.thickness);
+    if (!c && !th) return;
+    if (c) setColor(c);
+    // Лише колір — товщину підбираємо під нього так само, як при відкритті без параметрів.
+    setThickness(th ?? pickDefaultThickness(thicknessOptions, variants, c ?? colors[0] ?? "black"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // GA4 view_item при відкритті картки товару
   useEffect(() => {

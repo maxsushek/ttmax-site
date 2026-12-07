@@ -13,6 +13,7 @@ import { QuickOrder } from "@/components/catalog/QuickOrder";
 import { DeliveryPaymentInfo } from "@/components/catalog/DeliveryPaymentInfo";
 import type { ProductCategory } from "@/types";
 import { cartModel } from "@/lib/cart/line";
+import { readVariantSelection } from "@/lib/catalog/variant-params";
 
 type Props = {
   locale: "ua" | "ru";
@@ -34,6 +35,11 @@ type Props = {
    * менеджер бачить у заявці конкретний варіант, а не просто модель.
    */
   optionKind?: "size" | "color";
+  /**
+   * Значення тих самих варіантів в адресі (?size= / ?color=), паралельно до options. Для кольорів —
+   * українська назва на обох мовах (lib/catalog/sellable-variants.ts); не задано — беремо options.
+   */
+  optionKeys?: string[];
   priceFrom?: number;
   inStock?: boolean;
   phone: string;
@@ -88,6 +94,7 @@ export function GearPurchasePanel({
   accentColor,
   options,
   optionKind = "size",
+  optionKeys,
   priceFrom,
   inStock,
   phone,
@@ -188,6 +195,22 @@ export function GearPurchasePanel({
       );
     }
   };
+
+  // Варіант з адреси (?size=M, ?color=салатовий): за такими адресами на картку ведуть розмітка
+  // ProductGroup і фід Merchant, і Google вимагає відкривати сторінку з цим варіантом
+  // (lib/catalog/variant-params.ts). Це НЕ розмір за замовчуванням (див. ⚠️ вище): покупець
+  // сам обрав «розмір M» у Google, і саме його ми показуємо. Без параметра розмір, як і досі, порожній.
+  useEffect(() => {
+    if (!hasOptions) return;
+    const sel = readVariantSelection();
+    const want = optionKind === "size" ? sel.size : sel.color;
+    if (!want) return;
+    const i = (optionKeys ?? (options as string[])).indexOf(want);
+    if (i < 0) return;
+    if (syncColors) sync.setIndex(i);
+    else setLocalIdx(i);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // GA4 view_item
   useEffect(() => {

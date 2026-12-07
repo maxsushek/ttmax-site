@@ -35,6 +35,7 @@ import {
 import { promoOldPrice } from "@/data/catalog/promos";
 import { VARIANTS, expertFor, variantOf } from "@/data/catalog/variants";
 import { gtinFor, gtinKey } from "@/data/catalog/gtin";
+import { RUBBER_COLOR_NAME, feedId, groupId, sellableVariants, thicknessLabel } from "@/lib/catalog/sellable-variants";
 import { applyOverrides, type OverridesMap } from "@/lib/catalog/overrides";
 import { isHidden } from "@/lib/catalog/hidden";
 import { isOnOrder } from "@/lib/catalog/on-order";
@@ -123,10 +124,9 @@ const T = {
 
 const VOLUME_WORD: Record<Locale, string> = { ua: "Обʼєм", ru: "Объём" };
 
-const RUBBER_COLOR: Record<string, Record<Locale, string>> = {
-  red: { ua: "червоний", ru: "красный" },
-  black: { ua: "чорний", ru: "черный" },
-};
+// Колір накладки (атрибут color) — RUBBER_COLOR_NAME у lib/catalog/sellable-variants.ts: той самий
+// рядок іде в color варіанта розмітки, і Google звіряє їх.
+const RUBBER_COLOR = RUBBER_COLOR_NAME;
 
 // Підписи ручок — спільні з карткою й розміткою (lib/catalog/spec-rows.ts).
 const HANDLE = HANDLE_LABEL;
@@ -339,32 +339,9 @@ function itemHighlights(p: CatalogProduct, locale: Locale): string[] {
 const imageUrl = (publicId: string) =>
   `https://res.cloudinary.com/${CLOUD}/image/upload/f_jpg,q_auto:good,c_limit,w_1600,h_1600/${encodeURI(publicId)}.jpg`;
 
-/** FNV-1a → base36: короткий стабільний хвіст для задовгих id. */
-function hash36(s: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(36).padStart(7, "0");
-}
-
-/**
- * id пропозиції — ≤ 50 символів ASCII (ліміт Google). Короткі лишаються читабельними
- * (`dignics-05__2.1__red`); довші — префікс + хеш. Id мусить бути СТАБІЛЬНИМ: зміна id =
- * для Google новий товар без історії, тож формулу не міняти без потреби.
- */
-export function feedId(raw: string): string {
-  if (/^[A-Za-z0-9._-]+$/.test(raw) && raw.length <= MAX.id) return raw;
-  const safe = raw.replace(/[^A-Za-z0-9._-]+/g, "-");
-  return `${safe.slice(0, MAX.id - 8)}-${hash36(raw).slice(0, 7)}`;
-}
-
-/**
- * item_group_id — окремий простір від id: інакше в клею основна картка мала б id, що
- * дорівнює id групи (Google просить їх не змішувати).
- */
-const groupId = (slug: string) => feedId(`g-${slug}`);
+// id пропозиції (feedId) і item_group_id (groupId) — у lib/catalog/sellable-variants.ts:
+// ті самі рядки бере розмітка картки (sku варіанта й productGroupID). Реекспорт — для старих імпортів.
+export { feedId };
 
 function priceBand(n: number): string {
   if (n < 1000) return "0-999";
@@ -522,54 +499,41 @@ export function buildMerchantItems(input: MerchantFeedInput): MerchantItem[] {
       variant?.kind === "volume" || VOLUME_MAINS.has(p.slug) ? (variant?.main ?? p.slug) : undefined;
     const volume = p.gear?.volumeMl ? `${p.gear.volumeMl} мл` : variant?.kind === "volume" ? variant.label[locale] : undefined;
 
-    // ── Накладки: товщина × колір ──
-    const rubberVariants = p.variants.filter((v) => typeof v.price === "number" && v.price > 0);
-    if (rubberVariants.length > 1) {
-      for (const v of rubberVariants) {
-        const th = /^\d/.test(v.thickness) ? `${v.thickness} мм` : v.thickness;
-        const colorName = labelFor("color", v.color, locale).toLowerCase();
-        items.push({
-          ...common,
-          id: feedId(gtinKey(p.slug, v.thickness, v.color)),
-          gtin: gtinFor(gtinKey(p.slug, v.thickness, v.color)),
-          itemGroupId: groupId(p.slug),
-          title: `${title} — ${th}, ${colorName}`.slice(0, MAX.title),
-          color: RUBBER_COLOR[v.color]?.[locale] ?? v.color,
-          size: th,
-          availability: v.inStock === true ? "in_stock" : "out_of_stock",
-        });
-      }
-      continue;
-    }
-
-    // ── Одяг і взуття: розмір ──
-    const sizes = p.gear?.sizes ?? [];
-    if (sizes.length > 1) {
-      for (const size of sizes) {
-        items.push({
-          ...common,
-          id: feedId(gtinKey(p.slug, size)),
-          gtin: gtinFor(gtinKey(p.slug, size)),
-          itemGroupId: groupId(p.slug),
-          title: `${title} — ${T.size[locale]} ${size}`.slice(0, MAX.title),
-          size,
-        });
-      }
-      continue;
-    }
-
-    // ── Розфарбування (чохол у кількох кольорах) ──
-    const colorways = p.gear?.colorways ?? [];
-    if (colorways.length > 1) {
-      for (const c of colorways) {
-        items.push({
-          ...common,
-          id: feedId(gtinKey(p.slug, c.ua)),
-          gtin: gtinFor(gtinKey(p.slug, c.ua)),
-          itemGroupId: groupId(p.slug),
-          title: `${title} — ${T.color[locale]} ${c[locale]}`.slice(0, MAX.title),
-          color: c[locale],
-        });
+    // ── Варіанти: накладка — товщина × колір, одяг і взуття — розмір, чохол — розфарбування ──
+    // Перелік, id і адреса — з lib/catalog/sellable-variants.ts: те саме бере розмітка картки
+    // (ProductGroup), і Google звіряє їх між собою. link веде на сторінку з УЖЕ обраним
+    // варіантом (?thickness=…&color=…, ?size=…) — так вимагає Google для варіантів на одній сторінці.
+    const sellable = sellableVariants(p);
+    if (sellable.length > 0) {
+      for (const sv of sellable) {
+        const base = { ...common, id: sv.id, gtin: gtinFor(sv.key), itemGroupId: groupId(p.slug), link: link + sv.query };
+        if (sv.kind === "rubber") {
+          const th = thicknessLabel(sv.thickness);
+          const colorName = labelFor("color", sv.color, locale).toLowerCase();
+          // Ціна — саме цього варіанта (її показує панель покупки за адресою варіанта); акція —
+          // та сама стара ціна моделі, що закреслюється на картці, якщо вона вища.
+          const vOld = promoOldPrice(p.slug, sv.price);
+          items.push({
+            ...base,
+            title: `${title} — ${th}, ${colorName}`.slice(0, MAX.title),
+            color: RUBBER_COLOR[sv.color]?.[locale] ?? sv.color,
+            size: th,
+            availability: sv.inStock ? "in_stock" : "out_of_stock",
+            price: vOld ?? sv.price,
+            salePrice: vOld ? sv.price : undefined,
+          });
+        } else if (sv.kind === "size") {
+          items.push({ ...base, title: `${title} — ${T.size[locale]} ${sv.size}`.slice(0, MAX.title), size: sv.size });
+        } else {
+          // Кадри розфарбувань ідуть першими й у тому самому порядку (контракт GearPurchasePanel).
+          const frame = images[sv.index];
+          items.push({
+            ...base,
+            title: `${title} — ${T.color[locale]} ${sv.colorway[locale]}`.slice(0, MAX.title),
+            color: sv.colorway[locale],
+            imageLink: frame ? imageUrl(frame) : common.imageLink,
+          });
+        }
       }
       continue;
     }
@@ -581,7 +545,7 @@ export function buildMerchantItems(input: MerchantFeedInput): MerchantItem[] {
       gtin: isBundle ? undefined : gtinFor(gtinKey(p.slug)),
       itemGroupId: volumeGroup && volume ? groupId(volumeGroup) : undefined,
       title: title.slice(0, MAX.title),
-      size: sizes.length === 1 ? sizes[0] : volumeGroup ? volume : undefined,
+      size: p.gear?.sizes?.length === 1 ? p.gear.sizes[0] : volumeGroup ? volume : undefined,
     });
   }
   return items;

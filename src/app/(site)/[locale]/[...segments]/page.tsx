@@ -47,6 +47,7 @@ import {
   type FacetGroup,
 } from "@/components/catalog/CatalogFilters";
 import { breadcrumbJsonLd, productJsonLd, faqJsonLd, itemListJsonLd } from "@/lib/seo/jsonld";
+import { productVariantsLd, suggestedGenderOf } from "@/lib/seo/variant-ld";
 import {
   getProductReviews,
   getRatingsMap,
@@ -434,8 +435,21 @@ export default async function CatalogPage({
                 .sort()
                 .pop()
             : undefined;
+          // Звʼязки з іншими товарами — рівно ті, на які картка видимо посилається (isSimilarTo /
+          // isRelatedTo у productJsonLd). Списки — тими самими виразами, що у в'юшках нижче.
+          const ldRef = (p: CatalogProduct) => ({
+            name: pickLocalized(p.name, locale),
+            url: `${siteConfig.url}/${locale}/${p.brandSlug}/${p.categorySlug}/${p.slug}`,
+          });
+          const uniqRefs = (list: CatalogProduct[]) =>
+            list
+              .filter((p, i, all) => p.slug !== eroute.product.slug && all.findIndex((o) => o.slug === p.slug) === i)
+              .map(ldRef);
           if (combo) {
             return productJsonLd({
+              // «Інші готові ракетки» (RacketComboView) і «Що всередині» — основа й накладки.
+              similarTo: uniqRefs(getProductsByCategory("rakety").filter((p) => p.slug !== eroute.product.slug).slice(0, 3)),
+              relatedTo: uniqRefs(combo.parts),
               name: pickLocalized(eroute.product.name, locale),
               description: expandTokens(routeDescription(eroute, locale), tctx) ?? "",
               url: `${siteConfig.url}/${locale}/${eroute.product.brandSlug}/${eroute.product.categorySlug}/${eroute.product.slug}`,
@@ -452,7 +466,33 @@ export default async function CatalogPage({
               freeShippingThreshold: deliveryContact.freeShippingThreshold,
             });
           }
+          const productUrl = `${siteConfig.url}/${locale}/${eroute.product.brandSlug}/${eroute.product.categorySlug}/${eroute.product.slug}`;
+          // Варіанти (товщина × колір, розмір, розфарбування) → ProductGroup; ті самі id й адреси,
+          // що у фіді Merchant (lib/catalog/sellable-variants.ts). «Під замовлення» — без варіантів.
+          const variantLd = isOnOrder(eroute.product)
+            ? null
+            : productVariantsLd(eroute.product, {
+                locale,
+                url: productUrl,
+                name: pickLocalized(eroute.product.name, locale),
+                images: productImages,
+              });
+          // «Схожі товари» (4 з крос-селу, як у в'юшках) + моделі з таблиці порівняння експертного блоку.
+          const comparisonProducts = (expertFor(eroute.product.slug)?.comparison ?? [])
+            .map((row) => getProductBySlug(row.slug))
+            .filter((p): p is CatalogProduct => Boolean(p));
+          // До 8: у взуття таблиця порівняння — уся лінійка (16 моделей), і довгий перелік у
+          // розмітці вже не каже, що саме найближча заміна. Спершу «Схожі товари», потім таблиця.
+          const similarTo = uniqRefs([
+            ...filterVisible(getCrossSell(eroute.product), media).slice(0, 4),
+            ...filterVisible(comparisonProducts, media),
+          ]).slice(0, 8);
           return productJsonLd({
+            similarTo,
+            variants: variantLd?.variants,
+            productGroupId: variantLd?.productGroupId,
+            variesBy: variantLd?.variesBy,
+            suggestedGender: suggestedGenderOf(eroute.product),
             name: pickLocalized(eroute.product.name, locale),
             alternateName: cyrillicName(eroute.product, locale) ?? undefined,
             properties: productPropertyRows(eroute.product, locale),
@@ -463,7 +503,7 @@ export default async function CatalogPage({
                 productLdDescription(eroute.product, locale) ?? routeDescription(eroute, locale),
                 tctx,
               ) ?? "",
-            url: `${siteConfig.url}/${locale}/${eroute.product.brandSlug}/${eroute.product.categorySlug}/${eroute.product.slug}`,
+            url: productUrl,
             brand: getBrandBySlug(eroute.product.brandSlug)?.name ?? eroute.product.brandSlug,
             images: productImages,
             sku: productSku,
@@ -1707,7 +1747,12 @@ function GearView({
           {...(gear.sizes?.length
             ? { options: gear.sizes, optionKind: "size" as const }
             : gear.colorways?.length
-              ? { options: gear.colorways.map((c) => c[locale]), optionKind: "color" as const }
+              ? {
+                  options: gear.colorways.map((c) => c[locale]),
+                  // В адресі варіанта колір — українською на обох мовах (lib/catalog/sellable-variants.ts).
+                  optionKeys: gear.colorways.map((c) => c.ua),
+                  optionKind: "color" as const,
+                }
               : {})}
           priceFrom={product.priceFrom}
           inStock={product.inStock}

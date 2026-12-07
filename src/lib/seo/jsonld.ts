@@ -291,6 +291,36 @@ function returnPolicyNode() {
   };
 }
 
+/**
+ * Посилання на товар з іншої сторінки: @id його картки + назва й адреса, щоб звʼязок читався
+ * і без завантаження тієї сторінки. Тип Product — і для груп варіантів (ProductGroup — підтип Product).
+ */
+const productStub = (s: { name: string; url: string }) => ({
+  "@type": "Product",
+  "@id": productId(s.url),
+  name: s.name,
+  url: s.url,
+});
+
+/** Варіант для ProductGroup → hasVariant (будує lib/seo/variant-ld.ts). */
+export type VariantLd = {
+  /** Назва з варіантом: «Dignics 05, 2.1 мм, червона» — Google просить конкретнішу за назву групи. */
+  name: string;
+  /** = id пропозиції у фіді Merchant. */
+  sku: string;
+  gtin?: string;
+  /** Адреса сторінки з уже обраним варіантом (lib/catalog/variant-params.ts). */
+  url: string;
+  image?: string;
+  color?: string;
+  /** Текстом («2.1 мм», «M») або SizeSpecification з системою розмірів (взуття — EU). */
+  size?: string | { "@type": "SizeSpecification"; name: string; sizeSystem: string };
+  price: number;
+  /** Справжня попередня ціна (promos.ts), якщо вона вища за ціну варіанта. */
+  strikethroughPrice?: number;
+  inStock: boolean;
+};
+
 /** Schema.org Product для сторінки товару. Якщо ціни немає — блок offers не додається. */
 export function productJsonLd(opts: {
   name: string;
@@ -371,9 +401,40 @@ export function productJsonLd(opts: {
    * відгуки про сам магазин сюди не йдуть — для Organization це «self-serving» розмітка.
    */
   reviews?: { name: string; date: string; rating: number; body: string; lang: string }[];
+  /**
+   * Варіанти-пропозиції (lib/seo/variant-ld.ts ← lib/catalog/sellable-variants.ts). Два й більше →
+   * замість Product іде ProductGroup з hasVariant: кожен варіант — Product зі своїм sku (= id у
+   * фіді Merchant), ціною, наявністю, фото й адресою, що відкриває сторінку з обраним варіантом.
+   *
+   * НАВІЩО (07.12.2026): з одним Product на 8 варіантів накладки Google бачив «від 2 900 грн» і
+   * не знав, що є 1.9 червона чи розмір 42; з групою він може показати варіант у merchant listings
+   * і звірити кожен рядок фіду зі сторінкою. Ціна й наявність тут — ті, що показує панель покупки
+   * за адресою варіанта.
+   */
+  variants?: VariantLd[];
+  /** productGroupID — той самий рядок, що item_group_id у фіді (groupId у sellable-variants.ts). */
+  productGroupId?: string;
+  /** Чим відрізняються варіанти — лише значення, які підтримує Google. */
+  variesBy?: ("size" | "color")[];
+  /** Для кого (одяг, взуття): gear.gender → audience.suggestedGender, як gender у фіді. */
+  suggestedGender?: "male" | "female" | "unisex";
+  /**
+   * Альтернативи (isSimilarTo) і те, з чим товар іде разом (isRelatedTo) — посиланнями на вузли
+   * карток інших товарів. ⚠️ Лише ті товари, на які сторінка ВИДИМО посилається: «Схожі товари»,
+   * таблиця порівняння, склад готової ракетки. Розмітка не має обіцяти звʼязків, яких немає в тексті.
+   * НАВІЩО: асистенти на запит «чим замінити X» чи «що взяти замість X» беруть пари саме звідси.
+   */
+  similarTo?: { name: string; url: string }[];
+  relatedTo?: { name: string; url: string }[];
 }) {
   const {
+    similarTo,
+    relatedTo,
     reviews,
+    variants,
+    productGroupId,
+    variesBy,
+    suggestedGender,
     name,
     description,
     url,
@@ -402,20 +463,23 @@ export function productJsonLd(opts: {
   // Ціна, за якою вирішуємо, чи дотягує товар до безкоштовної доставки: для діапазону
   // беремо НИЖНЮ межу — інакше дешевший варіант отримав би обіцянку не за своєю ціною.
   const cheapest = typeof price === "number" ? price : lowPrice;
-  const shipsFree =
-    typeof freeShippingThreshold === "number" &&
-    typeof cheapest === "number" &&
-    cheapest >= freeShippingThreshold;
-
-  // Безкоштовна доставка діє для будь-якого перевізника — ставка 0, строки лишаються свої.
-  const rates = Array.from(
-    new Map(
-      (shipping ?? [])
-        .filter((o) => typeof o.fee === "number" && o.fee >= 0)
-        .map((o) => (shipsFree ? { ...o, fee: 0 } : o))
-        .map((o) => [`${o.fee}|${o.transit.min}|${o.transit.max}`, o] as const),
-    ).values(),
-  ).sort((a, b) => a.fee - b.fee || a.transit.max - b.transit.max);
+  // Тарифи для конкретної ціни: варіанти групи можуть стояти по різні боки порогу.
+  const ratesFor = (forPrice: number | undefined) => {
+    const shipsFree =
+      typeof freeShippingThreshold === "number" &&
+      typeof forPrice === "number" &&
+      forPrice >= freeShippingThreshold;
+    // Безкоштовна доставка діє для будь-якого перевізника — ставка 0, строки лишаються свої.
+    return Array.from(
+      new Map(
+        (shipping ?? [])
+          .filter((o) => typeof o.fee === "number" && o.fee >= 0)
+          .map((o) => (shipsFree ? { ...o, fee: 0 } : o))
+          .map((o) => [`${o.fee}|${o.transit.min}|${o.transit.max}`, o] as const),
+      ).values(),
+    ).sort((a, b) => a.fee - b.fee || a.transit.max - b.transit.max);
+  };
+  const rates = ratesFor(cheapest);
   const offerExtras =
     rates.length > 0
       ? {
@@ -441,10 +505,42 @@ export function productJsonLd(opts: {
   const hasReviews = Boolean(reviews && reviews.length > 0);
   if (!hasOffer && !hasReviews) return null;
 
-  const node: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "@id": productId(url),
+  const availability = inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
+  const itemCondition = "https://schema.org/NewCondition";
+  const strikethrough = (p: number, old: number | undefined) =>
+    typeof old === "number" && old > p
+      ? {
+          priceSpecification: {
+            "@type": "UnitPriceSpecification",
+            priceType: "https://schema.org/StrikethroughPrice",
+            price: old,
+            priceCurrency: currency,
+          },
+        }
+      : {};
+  const ratingNodes = () => {
+    if (!reviews || reviews.length === 0) return {};
+    const sum = reviews.reduce((a, r) => a + r.rating, 0);
+    return {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: Math.round((sum / reviews.length) * 10) / 10,
+        reviewCount: reviews.length,
+        bestRating: 5,
+        worstRating: 1,
+      },
+      // Перші 10 — досить для сніпета; усі відгуки й так є на сторінці.
+      review: reviews.slice(0, 10).map((r) => ({
+        "@type": "Review",
+        author: { "@type": "Person", name: r.name },
+        datePublished: r.date,
+        reviewBody: r.body,
+        inLanguage: r.lang,
+        reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+      })),
+    };
+  };
+  const common = {
     name,
     ...(alternateName ? { alternateName } : {}),
     description,
@@ -453,18 +549,77 @@ export function productJsonLd(opts: {
     // у розмітці виглядає виробником інвентарю.
     // Посилання на вузол бренду з графа сайту (sameAs на Wikidata) — brandRef вище.
     brand: brandRef(brand),
-    offers: undefined,
+    ...(images && images.length > 0 ? { image: images } : {}),
+    ...(properties && properties.length > 0
+      ? { additionalProperty: properties.map((r) => ({ "@type": "PropertyValue", name: r.label, value: r.value })) }
+      : {}),
+    ...(suggestedGender ? { audience: { "@type": "PeopleAudience", suggestedGender } } : {}),
+    ...(similarTo && similarTo.length > 0 ? { isSimilarTo: similarTo.map(productStub) } : {}),
+    ...(relatedTo && relatedTo.length > 0 ? { isRelatedTo: relatedTo.map(productStub) } : {}),
   };
-  delete node.offers;
-  if (images && images.length > 0) node.image = images;
-  if (properties && properties.length > 0) {
-    node.additionalProperty = properties.map((r) => ({ "@type": "PropertyValue", name: r.label, value: r.value }));
-  }
-  if (sku) node.sku = sku;
-  if (gtin) node.gtin = gtin;
 
-  const availability = inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
-  const itemCondition = "https://schema.org/NewCondition";
+  // ── Група варіантів (ProductGroup → hasVariant), як у прикладі Google для варіантів на одній
+  // сторінці. Доставка й повернення — окремими вузлами з @id, на які посилаються пропозиції:
+  // ті самі 2–3 блоки на 8–10 варіантах інакше повторювались би в кожному й роздували сторінку.
+  // ⏳ «Під замовлення» групою не буває: там ціна лише «від» (гілка нижче).
+  if (variants && variants.length > 1 && !onOrder) {
+    const shipNodes = new Map<string, Record<string, unknown>>();
+    const shippingRefs = (forPrice: number) => {
+      const refs = ratesFor(forPrice).map((o) => {
+        const id = `${url}#shipping-${o.fee}-${o.transit.min}-${o.transit.max}`;
+        if (!shipNodes.has(id)) shipNodes.set(id, { "@id": id, ...shippingDetailsNode(o, currency) });
+        return ref(id);
+      });
+      return refs.length === 1 ? refs[0] : refs;
+    };
+    const returnId = `${url}#return-policy`;
+    const hasRates = rates.length > 0;
+    const group: Record<string, unknown> = {
+      "@type": "ProductGroup",
+      // Той самий @id, що й у Product до 07.12.2026: на нього посилаються ItemList категорій і
+      // mentions статей. ProductGroup — підтип Product у schema.org, тож посилання лишаються вірними.
+      "@id": productId(url),
+      ...common,
+      ...(productGroupId ? { productGroupID: productGroupId } : {}),
+      ...(variesBy && variesBy.length > 0 ? { variesBy: variesBy.map((p) => `https://schema.org/${p}`) } : {}),
+      hasVariant: variants.map((v) => ({
+        "@type": "Product",
+        name: v.name,
+        sku: v.sku,
+        ...(v.gtin ? { gtin: v.gtin } : {}),
+        ...(v.image ? { image: v.image } : {}),
+        ...(v.color ? { color: v.color } : {}),
+        ...(v.size ? { size: v.size } : {}),
+        offers: {
+          "@type": "Offer",
+          url: v.url,
+          seller: ref(orgId()),
+          price: v.price,
+          priceCurrency: currency,
+          availability: v.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          itemCondition,
+          ...strikethrough(v.price, v.strikethroughPrice),
+          ...(priceValidFrom ? { validFrom: priceValidFrom } : {}),
+          ...(priceValidUntil ? { priceValidUntil } : {}),
+          ...(hasRates ? { shippingDetails: shippingRefs(v.price), hasMerchantReturnPolicy: ref(returnId) } : {}),
+        },
+      })),
+      ...ratingNodes(),
+    };
+    return {
+      "@context": "https://schema.org",
+      "@graph": [group, ...shipNodes.values(), ...(hasRates ? [{ "@id": returnId, ...returnPolicyNode() }] : [])],
+    };
+  }
+
+  const node: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "@id": productId(url),
+    ...common,
+    ...(sku ? { sku } : {}),
+    ...(gtin ? { gtin } : {}),
+  };
 
   if (onOrder && typeof price === "number" && price > 0) {
     // ⏳ ПІД ЗАМОВЛЕННЯ: на сторінці «від 9 000 грн», і розмітка має казати те саме. «Від» у
@@ -508,40 +663,13 @@ export function productJsonLd(opts: {
       priceCurrency: currency,
       availability,
       itemCondition,
-      ...(typeof strikethroughPrice === "number" && strikethroughPrice > price
-        ? {
-            priceSpecification: {
-              "@type": "UnitPriceSpecification",
-              priceType: "https://schema.org/StrikethroughPrice",
-              price: strikethroughPrice,
-              priceCurrency: currency,
-            },
-          }
-        : {}),
+      ...strikethrough(price, strikethroughPrice),
       ...(priceValidFrom ? { validFrom: priceValidFrom } : {}),
       ...(priceValidUntil ? { priceValidUntil } : {}),
       ...offerExtras,
     };
   }
-  if (reviews && reviews.length > 0) {
-    const sum = reviews.reduce((a, r) => a + r.rating, 0);
-    node.aggregateRating = {
-      "@type": "AggregateRating",
-      ratingValue: Math.round((sum / reviews.length) * 10) / 10,
-      reviewCount: reviews.length,
-      bestRating: 5,
-      worstRating: 1,
-    };
-    // Перші 10 — досить для сніпета; усі відгуки й так є на сторінці.
-    node.review = reviews.slice(0, 10).map((r) => ({
-      "@type": "Review",
-      author: { "@type": "Person", name: r.name },
-      datePublished: r.date,
-      reviewBody: r.body,
-      inLanguage: r.lang,
-      reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
-    }));
-  }
+  Object.assign(node, ratingNodes());
   return node;
 }
 
