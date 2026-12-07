@@ -21,6 +21,7 @@ import {
   PRICE_LIST_EFFECTIVE_DATE,
 } from "@/data/catalog";
 import { getExpert } from "@/data/catalog/expert";
+import { catalogBrands } from "@/data/catalog/brands";
 import { getAllPosts } from "@/data/blog";
 import { GLOSSARY, GLOSSARY_CATEGORIES, glossaryByCategory, glossaryTermPath } from "@/data/glossary";
 import { allProfiles } from "@/data/playerProfiles";
@@ -137,6 +138,17 @@ function company(contact: ContactInfo): string[] {
       ` Укрпошта ${contact.ukrposhtaFee} грн (${daysLabel(DELIVERY_DAYS.ukrposhta, UA)});` +
       ` безкоштовно від ${contact.freeShippingThreshold} грн; відправка протягом` +
       ` ${daysLabel(DELIVERY_DAYS.handling, UA, true)} (пн–пт)`,
+    // Бренд-виробник — та сама сутність, що вузол Brand у розмітці (brands.ts → entity):
+    // посилання на Wikidata однозначно каже асистенту, про яку Butterfly мова.
+    ...catalogBrands
+      .filter((b) => b.isActive && b.entity)
+      .map((b) => {
+        const wikidata = b.entity!.sameAs.find((u) => u.includes("wikidata.org"));
+        return (
+          `- Бренд ${b.name}: ${b.entity!.description[UA]} Сторінка бренду: ${url(`/ua/${b.slug}`)};` +
+          ` офіційний сайт: ${b.entity!.url}${wikidata ? `; Wikidata: ${wikidata}` : ""}`
+        );
+      }),
     "",
   ];
 }

@@ -87,6 +87,7 @@ import {
   BLADE_CLASS_LABEL,
   BLADE_SURFACE_LABEL,
   baseSpecRows,
+  cardBrandRows,
   gearSpecRows,
   gearTypeLabel,
   genderLabel,
@@ -546,6 +547,7 @@ export default async function CatalogPage({
               // Ціна «від» і BackOrder замість OutOfStock — як у розмітці картки.
               onOrder: isOnOrder(p),
               image: im ? cldUrl(im.publicId, { w: 900, h: 900, wm: true }) : undefined,
+              brand: getBrandBySlug(p.brandSlug)?.name ?? p.brandSlug,
             };
           }),
         })
@@ -1547,7 +1549,7 @@ function RubberView({
   const related = filterVisible(getCrossSell(product), media).slice(0, 4);
   const img = pickPrimary(media, "product", product.slug);
 
-  const rows = rubberSpecRows(product, locale);
+  const rows = [...rubberSpecRows(product, locale), ...cardBrandRows(product, locale)];
 
   const cartCategory = CART_CATEGORY[product.categorySlug] ?? "rubber";
   const expertEntry = getExpert(product.slug);
@@ -1628,7 +1630,7 @@ function GearView({
   const img = pickPrimary(media, "product", product.slug);
   const L = (ua: string, ru: string) => (locale === "ru" ? ru : ua);
 
-  const rows = gearSpecRows(product, locale);
+  const rows = [...gearSpecRows(product, locale), ...cardBrandRows(product, locale)];
 
   const cartCategory = CART_CATEGORY[product.categorySlug] ?? "accessory";
   const gearExpertEntry = expertFor(product.slug);
@@ -1749,7 +1751,7 @@ function BaseView({
   const related = filterVisible(getCrossSell(product), media).slice(0, 4);
   const img = pickPrimary(media, "product", product.slug);
 
-  const rows = baseSpecRows(product, locale);
+  const rows = [...baseSpecRows(product, locale), ...cardBrandRows(product, locale)];
 
   const cartCategory = CART_CATEGORY[product.categorySlug] ?? "base";
   const expertEntry = getExpert(product.slug);

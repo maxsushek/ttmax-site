@@ -138,6 +138,24 @@ export interface CatalogBrand {
   intro?: Localized;
   logo?: string;
   isActive: boolean;
+  /** Країна бренду — рядок «Країна бренду» в характеристиках картки, у фіді Merchant і в розмітці. */
+  country?: Localized;
+  /**
+   * Бренд як сутність у розмітці: вузол Brand з постійним @id у графі сайту (lib/seo/jsonld.ts).
+   * Без нього бренд у розмітці — голе імʼя, яке машина не відрізнить від інших «Butterfly».
+   */
+  entity?: {
+    /** Офіційний сайт бренду. */
+    url: string;
+    /** Логотип бренду (абсолютний URL). */
+    logo?: string;
+    /** Інші написання, зокрема кирилицею. */
+    alternateName?: string[];
+    /** Одна фраза: що це за бренд. Факти — лише з офіційного сайту чи Вікіпедії. */
+    description: Localized;
+    /** Ті самі сутності деінде: Wikidata, Вікіпедія, сайти виробника. */
+    sameAs: string[];
+  };
 }
 
 export interface CatalogSeries {

@@ -2,7 +2,8 @@ import { DELIVERY_DAYS, HANDLING_WEEKDAYS, type DayRange } from "@/config/delive
 import { siteConfig, socialProfiles } from "@/config/site";
 import { localeToLang, type Locale } from "@/i18n/config";
 import type { ContactInfo } from "@/lib/contact/get";
-import { orgId, businessId, websiteId, logoId, productId, itemListId, ref } from "@/lib/seo/ids";
+import { orgId, businessId, websiteId, logoId, productId, itemListId, brandId, ref } from "@/lib/seo/ids";
+import { catalogBrands } from "@/data/catalog/brands";
 
 /**
  * Адреса магазину для Organization і Store — одна функція на обидва вузли.
@@ -135,7 +136,41 @@ export function logoJsonLd() {
 }
 
 /**
- * Єдиний граф сайту: компанія + точка + сайт + логотип в одному <script>.
+ * Бренд-виробник для полів brand / about. Якщо для бренду в data/catalog/brands.ts описано
+ * entity — посилання на ПОВНИЙ вузол у графі сайту (@id) разом з імʼям. Імʼя лишаємо й тут:
+ * Google читає Product окремим блоком і має бачити бренд, навіть не розвʼязавши посилання.
+ */
+export function brandRef(name: string) {
+  const b = catalogBrands.find((x) => x.name === name);
+  return b?.entity
+    ? { "@type": "Brand", "@id": brandId(b.slug), name: b.name }
+    : { "@type": "Brand", name };
+}
+
+/**
+ * Повні вузли брендів (офіційний сайт, логотип, sameAs на Wikidata й Вікіпедію) — у графі
+ * сайту на кожній сторінці, як і компанія: товари, списки й статті лише посилаються на @id.
+ */
+export function brandEntitiesJsonLd(locale: Locale) {
+  return catalogBrands
+    .filter((b) => b.isActive && b.entity)
+    .map((b) => {
+      const e = b.entity!;
+      return {
+        "@type": "Brand",
+        "@id": brandId(b.slug),
+        name: b.name,
+        ...(e.alternateName?.length ? { alternateName: e.alternateName } : {}),
+        description: e.description[locale],
+        url: e.url,
+        ...(e.logo ? { logo: e.logo } : {}),
+        sameAs: e.sameAs,
+      };
+    });
+}
+
+/**
+ * Єдиний граф сайту: компанія + точка + сайт + логотип + бренд в одному <script>.
  *
  * ⚠️ Віддається на КОЖНІЙ сторінці свідомо: завдяки постійним @id це не 320 компаній,
  * а 320 згадок ОДНІЄЇ. Сторінкові вузли (Product, BlogPosting, ItemList) не копіюють
@@ -148,7 +183,7 @@ export function siteGraphJsonLd(locale: Locale, contact?: ContactInfo) {
   delete site["@context"];
   return {
     "@context": "https://schema.org",
-    "@graph": [org, storeJsonLd(contact), site, logoJsonLd()],
+    "@graph": [org, storeJsonLd(contact), site, logoJsonLd(), ...brandEntitiesJsonLd(locale)],
   };
 }
 
@@ -416,7 +451,8 @@ export function productJsonLd(opts: {
     url,
     // brand — ВИРОБНИК (Butterfly), продавець — ми. Їх плутають, і тоді магазин
     // у розмітці виглядає виробником інвентарю.
-    brand: { "@type": "Brand", name: brand },
+    // Посилання на вузол бренду з графа сайту (sameAs на Wikidata) — brandRef вище.
+    brand: brandRef(brand),
     offers: undefined,
   };
   delete node.offers;
@@ -610,7 +646,8 @@ export function blogPostingJsonLd(opts: {
     isPartOf: ref(websiteId()),
   };
   if (images && images.length > 0) node.image = images;
-  if (about && about.length > 0) node.about = about.map((a) => ({ "@type": a.type, name: a.name }));
+  if (about && about.length > 0)
+    node.about = about.map((a) => (a.type === "Brand" ? brandRef(a.name) : { "@type": a.type, name: a.name }));
   const mentionNodes: unknown[] = (mentions ?? []).map((u) => ref(productId(u)));
   for (const p of people ?? []) {
     const person: Record<string, unknown> = { "@type": "Person", name: p.name, sameAs: p.sameAs };
@@ -688,6 +725,8 @@ export function itemListJsonLd(opts: {
     /** Під замовлення (lib/catalog/on-order.ts): price — ціна «від», як на картці. */
     onOrder?: boolean;
     image?: string;
+    /** Назва бренду — той самий brand, що в розмітці картки. */
+    brand?: string;
   }[];
   /**
    * ⚠️ Тип елементів. За замовчуванням Product (лістинги каталогу). Для списку гравців —
@@ -729,6 +768,7 @@ export function itemListJsonLd(opts: {
         name: it.name,
         url: it.url,
         ...(it.image ? { image: it.image } : {}),
+        ...(it.brand ? { brand: brandRef(it.brand) } : {}),
         ...(typeof it.price === "number" && it.price > 0
           ? {
               // ⚠️ Під замовлення — те саме, що в productJsonLd картки: ціна «від» — це

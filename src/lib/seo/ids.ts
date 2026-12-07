@@ -23,6 +23,8 @@ export const logoId = () => `${siteConfig.url}/#logo`;
 export const productId = (url: string) => `${url}#product`;
 /** Список товарів категорії. */
 export const itemListId = (url: string) => `${url}#items`;
+/** Бренд-виробник (Brand) — повний вузол у графі сайту, товари посилаються на нього. */
+export const brandId = (slug: string) => `${siteConfig.url}/#brand-${slug}`;
 
 /** Посилання на вузол замість копії його полів. */
 export const ref = (id: string) => ({ "@id": id });

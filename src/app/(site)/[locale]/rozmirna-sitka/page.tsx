@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale, localeToLang, type Locale } from "@/i18n/config";
 import { buildBlogMetadata } from "@/lib/seo/blog-metadata";
-import { breadcrumbJsonLd, faqJsonLd, howToJsonLd } from "@/lib/seo/jsonld";
+import { brandRef, breadcrumbJsonLd, faqJsonLd, howToJsonLd } from "@/lib/seo/jsonld";
 import { orgId, websiteId, ref } from "@/lib/seo/ids";
 import { siteConfig } from "@/config/site";
 import { Container } from "@/components/ui/Section";
@@ -137,7 +137,7 @@ export default async function SizeChartPage({ params }: { params: Promise<{ loca
     dateModified: checked,
     isPartOf: ref(websiteId()),
     publisher: ref(orgId()),
-    about: { "@type": "Brand", name: "Butterfly" },
+    about: brandRef("Butterfly"),
     citation: sources.filter((s) => s.official).map((s) => s.url),
   };
   const faq = page.faq.length > 0 ? faqJsonLd(page.faq.map((f) => ({ q: f.q[locale], a: f.a[locale] }))) : null;

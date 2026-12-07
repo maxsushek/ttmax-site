@@ -26,6 +26,28 @@ export const catalogBrands: CatalogBrand[] = [
       ru: "Butterfly (Баттерфляй) — японский бренд инвентаря для настольного тенниса: его выпускает компания Tamasu, основанная в 1950 году. У нас — накладки Dignics, Tenergy, Zyre, Glayzer и Rozena, основания Viscaria, Timo Boll ALC и Apolonia ZLC, готовые ракетки, мячи, одежда и аксессуары Butterfly. Всё — оригинал с гарантией, доставка по Украине, оплата при получении.",
     },
     isActive: true,
+    country: { ua: "Японія", ru: "Япония" },
+    // ⚠️ НАВІЩО. «Butterfly» — багатозначне слово (метелик, інші марки). До 07.12.2026 у розмітці
+    // кожного товару був лише {"@type":"Brand","name":"Butterfly"}, і пошуковик чи ШІ-асистент
+    // мусив здогадуватись, про який бренд мова. sameAs однозначно звʼязує його з японською
+    // Butterfly: Wikidata Q1473163 (Tamasu, аліаси «BUTTERFLY», «Butterfly (brand)», країна —
+    // Японія) і статті Вікіпедії з того самого запису. Перевірено 07.12.2026; укр/рос статей немає.
+    entity: {
+      url: "https://www.butterfly-global.com/",
+      // Логотип із Wikimedia Commons — той самий, що в записі Wikidata (P154).
+      logo: "https://upload.wikimedia.org/wikipedia/commons/4/48/Butterfly_brand_logo.svg",
+      alternateName: ["BUTTERFLY", "Батерфляй", "Баттерфляй"],
+      description: {
+        ua: "Японський бренд інвентарю для настільного тенісу; його випускає компанія Tamasu, заснована 1950 року.",
+        ru: "Японский бренд инвентаря для настольного тенниса; его выпускает компания Tamasu, основанная в 1950 году.",
+      },
+      sameAs: [
+        "https://www.wikidata.org/wiki/Q1473163",
+        "https://en.wikipedia.org/wiki/Butterfly_(brand)",
+        "https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%9E%E3%82%B9",
+        "https://www.butterfly.co.jp/",
+      ],
+    },
   },
   // Заглушки под расширение (фильтр «бренд» + бренд-хабы). Активируются при добавлении товаров.
   { slug: "donic", name: "Donic", title: { ua: "Donic — настільний теніс", ru: "Donic — настольный теннис" }, description: { ua: "", ru: "" }, isActive: false },

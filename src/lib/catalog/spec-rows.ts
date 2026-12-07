@@ -7,6 +7,7 @@
 import type { Locale } from "@/i18n/config";
 import type { BladeClass, BladeSurface, CatalogProduct, Handle } from "@/types/catalog";
 import { catalogUi, labelFor } from "@/lib/catalog/routing";
+import { catalogBrands } from "@/data/catalog/brands";
 
 export type SpecRow = { label: string; value: string };
 
@@ -173,12 +174,45 @@ export function gearSpecRows(product: CatalogProduct, locale: Locale): SpecRow[]
   return rows;
 }
 
-/** Рядки характеристик за видом товару (накладка / основа / екіпірування). Ракетки — окремо. */
-export function productSpecRows(product: CatalogProduct, locale: Locale): SpecRow[] {
+/**
+ * Бренд і країна бренду (data/catalog/brands.ts) — останні рядки характеристик.
+ *
+ * ⚠️ НАВІЩО (07.12.2026). Пошук і ШІ-асистенти ріжуть сторінку на фрагменти, і таблиця
+ * характеристик потрапляє у відповідь окремо від H1: без бренду в самій таблиці фрагмент
+ * «Швидкість 13,5 · Обертання 11,25» нічий. «Країна бренду» — ще й факт, про який питають покупці.
+ * Рядок «Бренд» іде ЛИШЕ в таблицю картки (cardBrandRows): у фіді бренд уже є полем g:brand,
+ * у розмітці — Product.brand, і дублювати його в product_detail / additionalProperty нема сенсу.
+ */
+function brandRows(product: CatalogProduct, locale: Locale, withName: boolean): SpecRow[] {
+  const brand = catalogBrands.find((b) => b.slug === product.brandSlug);
+  if (!brand) return [];
+  const L = (ua: string, ru: string) => (locale === "ru" ? ru : ua);
+  const rows: SpecRow[] = [];
+  if (withName) rows.push({ label: L("Бренд", "Бренд"), value: brand.name });
+  if (brand.country) rows.push({ label: L("Країна бренду", "Страна бренда"), value: brand.country[locale] });
+  return rows;
+}
+
+/** Хвіст таблиці «Характеристики» на картці: «Бренд» і «Країна бренду». */
+export function cardBrandRows(product: CatalogProduct, locale: Locale): SpecRow[] {
+  return brandRows(product, locale, true);
+}
+
+/** Рядки характеристик за видом товару (накладка / основа / екіпірування), без бренду. */
+function kindSpecRows(product: CatalogProduct, locale: Locale): SpecRow[] {
   if (product.base) return baseSpecRows(product, locale);
   if (product.gear) return gearSpecRows(product, locale);
   if (product.kind === "racket" || product.combo) return [];
   return rubberSpecRows(product, locale);
+}
+
+/**
+ * Характеристики для фіду Merchant: рядки виду товару + «Країна бренду» (як на картці).
+ * Ракетки — окремо: у фіді їх описують компоненти.
+ */
+export function productSpecRows(product: CatalogProduct, locale: Locale): SpecRow[] {
+  const rows = kindSpecRows(product, locale);
+  return rows.length > 0 ? [...rows, ...brandRows(product, locale, false)] : rows;
 }
 
 /** Підписи ручок — одні для картки, фіду й розмітки. */
@@ -200,7 +234,7 @@ export const HANDLE_LABEL: Record<Handle, Record<Locale, string>> = {
  * Ракетки-збірки не розмічаємо: їхні сторінки закриті від індексу.
  */
 export function productPropertyRows(product: CatalogProduct, locale: Locale): SpecRow[] {
-  const rows = [...productSpecRows(product, locale)];
+  const rows = [...kindSpecRows(product, locale)];
   if (rows.length === 0) return rows;
   const L = (ua: string, ru: string) => (locale === "ru" ? ru : ua);
   const isRubber = !product.base && !product.gear;
@@ -214,5 +248,7 @@ export function productPropertyRows(product: CatalogProduct, locale: Locale): Sp
       label: L("Ручки", "Ручки"),
       value: product.base.handles.map((h) => HANDLE_LABEL[h][locale]).join(", "),
     });
+  // Країна бренду — останньою, як у таблиці картки. Сам бренд — полем Product.brand.
+  rows.push(...brandRows(product, locale, false));
   return rows;
 }
