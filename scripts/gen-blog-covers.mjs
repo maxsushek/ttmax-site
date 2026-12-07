@@ -647,7 +647,33 @@ function reityng() {
   return wrap(b.join("\n"));
 }
 
+/* ─── 21. Rozena чи Tenergy 05: той самий темп, різна дуга ─── */
+function rozenaTenergy() {
+  // ⚠️ ТЕЗА СТАТТІ: у Rozena і Tenergy 05 однакова швидкість — обидві дуги приземляються в ту саму
+  // точку, але Tenergy 05 (акцент, з обертанням) іде вище. Tenergy 05 FX — нижча й коротша
+  // пунктирна дуга: мʼякша й повільніша. БЕЗ ЧИСЕЛ.
+  const table = 780;
+  const x0 = 820;
+  const y0 = 640;
+  const land = 1250;
+  return wrap(
+    [
+      `<circle cx="1080" cy="470" r="250" fill="url(#halo)"/>`,
+      `<line x1="770" y1="${table}" x2="${SAFE.x1}" y2="${table}" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="3"/>`,
+      `<line x1="1030" y1="${table}" x2="1030" y2="${table - 56}" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="3"/>`,
+      `<path d="M${x0} ${y0} Q 1010 ${y0 - 170} 1150 ${table - 14}" fill="none" stroke="${DOT_CORE}" stroke-opacity="0.4" stroke-width="2.4" stroke-dasharray="9 10"/>`,
+      dot(1150, table - 14, 16, 0.5),
+      `<path d="M${x0} ${y0} Q 1040 ${y0 - 330} ${land} ${table - 16}" fill="none" stroke="${DOT_CORE}" stroke-opacity="0.6" stroke-width="2.6"/>`,
+      `<path d="M${x0} ${y0} Q 1030 ${y0 - 470} ${land} ${table - 16}" fill="none" stroke="${ACCENT}" stroke-opacity="0.7" stroke-width="3"/>`,
+      dotAccent(land, table - 16, 20),
+      spinArrow(land, table - 16, 42, -1, ACCENT, 0.85),
+      dot(x0, y0, 24, 0.55),
+    ].join("\n"),
+  );
+}
+
 const FILES = {
+  "rozena-chy-tenergy-05-cover.svg": rozenaTenergy(),
   "reityng-fntu-cover.svg": reityng(),
   "udary-v-nastilnomu-tenisi-cover.svg": udary(),
   "yak-hraty-shypamy-cover.svg": hratyShypamy(),
