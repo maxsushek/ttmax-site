@@ -2,7 +2,7 @@
 // → public/blog/profi-nakladky-{ua,ru}.svg
 //
 // Дані — блок «使用用具» (інвентар) на сторінках гравців butterfly.co.jp/players/detail/<slug>.html,
-// звірено 27.10.2026; дата «станом на» — як на сторінці. Порядок на сторінці: основа → форхенд → бекхенд
+// звірено 27.10.2026, повторно — 07.12.2026; дата «станом на» — як на сторінці. Порядок на сторінці: основа → форхенд → бекхенд
 // (підтверджено «Pro-Line» ракеткою Лінь Юньжу в shop.butterflyonline.com: Zyre 03 FH + Dignics 05 BH).
 // Фань Чженьдун і Лінь Шидун: Butterfly вказує лише одну накладку — у підрахунок FH/BH не йдуть.
 // Ті самі дані — у таблицях статті в blog.ts: міняєш тут — міняй і там.
@@ -36,7 +36,7 @@ export const PLAYERS = [
   ["polcanova-sofia", "Dignics 05", "Dignics 05"],
   ["jha-kanak", "Zyre 03", "Zyre 03"],
   ["diaz-adriana", "Dignics 05", "Dignics 05"],
-  ["assar-omar", "Dignics 09C", "Dignics 05"],
+  ["assar-omar", "Zyre 03", "Dignics 05"],
 ];
 
 // Офіційна жорсткість губки (butterfly.co.jp, картки товарів; збігається з expert.ts).
@@ -63,7 +63,7 @@ const T = {
     fh: "Форхенд",
     bh: "Бекхенд",
     hard: "жорсткість",
-    source: "Дані: сторінки гравців butterfly.co.jp, звірено 27.10.2026",
+    source: "Дані: сторінки гравців butterfly.co.jp, звірено 07.12.2026",
   },
   ru: {
     title: "ЧЕМ КЛЕЯТ ПРОФИ BUTTERFLY",
@@ -71,7 +71,7 @@ const T = {
     fh: "Форхенд",
     bh: "Бэкхенд",
     hard: "жёсткость",
-    source: "Данные: страницы игроков butterfly.co.jp, сверено 27.10.2026",
+    source: "Данные: страницы игроков butterfly.co.jp, сверено 07.12.2026",
   },
 };
 

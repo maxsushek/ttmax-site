@@ -1,8 +1,8 @@
 {
-  "checked": "2026-11-20",
+  "checked": "2026-12-07",
   "source": "https://www.butterfly.co.jp/players/",
-  "pagesTotal": 172,
-  "withoutEquipment": 65,
+  "pagesTotal": 173,
+  "withoutEquipment": 66,
   "players": [
     {
       "page": "afanador-brian.html",
@@ -154,15 +154,15 @@
       "nameLatin": "ASSAR Omar",
       "country": "EGY",
       "style": "右シェーク攻撃型",
-      "asOf": "2026-05-22",
+      "asOf": "2026-11-03",
       "items": [
         {
           "code": null,
           "name": "Omar Assar Innerforce ZLC"
         },
         {
-          "code": "06070",
-          "name": "ディグニクス09C"
+          "code": "06140",
+          "name": "ザイア03"
         },
         {
           "code": "06040",
@@ -394,7 +394,7 @@
       "nameLatin": "DIAZ Adriana",
       "country": "PUR",
       "style": "右シェーク攻撃型",
-      "asOf": "2025-09-17",
+      "asOf": "2026-10-25",
       "items": [
         {
           "code": null,
@@ -409,7 +409,7 @@
           "name": "ディグニクス05"
         }
       ],
-      "footnote": "スーパー アリレート カーボンシェーク（G-FLESS仕様）",
+      "footnote": "アリレート カーボンシェーク（G-FLESS仕様）",
       "section": "int_women"
     },
     {
@@ -630,19 +630,19 @@
       "nameLatin": "GERASSIMENKO Kirill",
       "country": "KAZ",
       "style": "右シェーク攻撃型",
-      "asOf": "2026-05-22",
+      "asOf": "2026-11-11",
       "items": [
         {
           "code": "37131",
           "name": "林昀儒 SUPER ZLC"
         },
         {
-          "code": "06140",
-          "name": "ザイア03"
+          "code": "06070",
+          "name": "ディグニクス09C"
         },
         {
-          "code": "06140",
-          "name": "ザイア03"
+          "code": "06070",
+          "name": "ディグニクス09C"
         }
       ],
       "footnote": null,
@@ -1558,11 +1558,11 @@
       "nameLatin": "MATSUYAMA Yuki",
       "country": "JPN",
       "style": "右シェーク攻撃型",
-      "asOf": "2026-07-28",
+      "asOf": "2026-11-17",
       "items": [
         {
-          "code": "37241",
-          "name": "樊振東 SUPER ALC"
+          "code": null,
+          "name": "特注シェーク ※"
         },
         {
           "code": "06070",
@@ -1573,7 +1573,7 @@
           "name": "ディグニクス09C"
         }
       ],
-      "footnote": null,
+      "footnote": "アリレート カーボンシェーク",
       "section": "jpn_men"
     },
     {
@@ -2394,11 +2394,11 @@
       "nameLatin": "YOSHIDA Masaki",
       "country": "JPN",
       "style": "右シェーク攻撃型",
-      "asOf": "2026-07-28",
+      "asOf": "2026-11-11",
       "items": [
         {
-          "code": null,
-          "name": "特注シェーク ※"
+          "code": "30041",
+          "name": "ビスカリア"
         },
         {
           "code": "06070",
@@ -2409,7 +2409,7 @@
           "name": "ディグニクス05"
         }
       ],
-      "footnote": "スーパー アリレート カーボンシェーク",
+      "footnote": null,
       "section": "jpn_men"
     },
     {

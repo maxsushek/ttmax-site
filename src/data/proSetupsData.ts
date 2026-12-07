@@ -2,7 +2,7 @@
 import type { ProSetupsData } from "@/data/proSetups";
 
 export const PRO_SETUPS_DATA: ProSetupsData = {
-  "checked": "2026-11-20",
+  "checked": "2026-12-07",
   "source": "https://www.butterfly.co.jp/players/",
   "setups": [
     {
@@ -176,7 +176,7 @@ export const PRO_SETUPS_DATA: ProSetupsData = {
         "ua": "правша, європейська хватка, атака",
         "ru": "правша, европейская хватка, атака"
       },
-      "asOf": "2026-05-22",
+      "asOf": "2026-11-03",
       "blade": {
         "product": "omar-assar-zlc",
         "name": "Omar Assar Innerforce ZLC",
@@ -184,8 +184,8 @@ export const PRO_SETUPS_DATA: ProSetupsData = {
         "note": null
       },
       "fh": {
-        "product": "dignics-09c",
-        "name": "Dignics 09C",
+        "product": "zyre-03",
+        "name": "Zyre 03",
         "custom": null,
         "note": null
       },
@@ -519,7 +519,7 @@ export const PRO_SETUPS_DATA: ProSetupsData = {
         "ua": "правша, європейська хватка, атака",
         "ru": "правша, европейская хватка, атака"
       },
-      "asOf": "2025-09-17",
+      "asOf": "2026-10-25",
       "blade": {
         "product": null,
         "name": null,
@@ -529,10 +529,10 @@ export const PRO_SETUPS_DATA: ProSetupsData = {
             "ru": "Основание на заказ"
           },
           "spec": {
-            "ua": "Super ALC, ручка G-Fless",
-            "ru": "Super ALC, ручка G-Fless"
+            "ua": "ALC, ручка G-Fless",
+            "ru": "ALC, ручка G-Fless"
           },
-          "surface": "super-alc"
+          "surface": "alc"
         },
         "note": null
       },
@@ -854,7 +854,7 @@ export const PRO_SETUPS_DATA: ProSetupsData = {
         "ua": "правша, європейська хватка, атака",
         "ru": "правша, европейская хватка, атака"
       },
-      "asOf": "2026-05-22",
+      "asOf": "2026-11-11",
       "blade": {
         "product": "lin-yun-ju-super-zlc",
         "name": "Lin Yun-Ju Super ZLC",
@@ -862,14 +862,14 @@ export const PRO_SETUPS_DATA: ProSetupsData = {
         "note": null
       },
       "fh": {
-        "product": "zyre-03",
-        "name": "Zyre 03",
+        "product": "dignics-09c",
+        "name": "Dignics 09C",
         "custom": null,
         "note": null
       },
       "bh": {
-        "product": "zyre-03",
-        "name": "Zyre 03",
+        "product": "dignics-09c",
+        "name": "Dignics 09C",
         "custom": null,
         "note": null
       },
@@ -2002,11 +2002,21 @@ export const PRO_SETUPS_DATA: ProSetupsData = {
         "ua": "правша, європейська хватка, атака",
         "ru": "правша, европейская хватка, атака"
       },
-      "asOf": "2026-07-28",
+      "asOf": "2026-11-17",
       "blade": {
-        "product": "fan-zhendong-super-alc",
-        "name": "Fan Zhendong Super ALC",
-        "custom": null,
+        "product": null,
+        "name": null,
+        "custom": {
+          "label": {
+            "ua": "Основа на замовлення",
+            "ru": "Основание на заказ"
+          },
+          "spec": {
+            "ua": "арилат-карбон (ALC)",
+            "ru": "арилат-карбон (ALC)"
+          },
+          "surface": "alc"
+        },
         "note": null
       },
       "fh": {
@@ -3234,21 +3244,11 @@ export const PRO_SETUPS_DATA: ProSetupsData = {
         "ua": "правша, європейська хватка, атака",
         "ru": "правша, европейская хватка, атака"
       },
-      "asOf": "2026-07-28",
+      "asOf": "2026-11-11",
       "blade": {
-        "product": null,
-        "name": null,
-        "custom": {
-          "label": {
-            "ua": "Основа на замовлення",
-            "ru": "Основание на заказ"
-          },
-          "spec": {
-            "ua": "Super ALC",
-            "ru": "Super ALC"
-          },
-          "surface": "super-alc"
-        },
+        "product": "viscaria",
+        "name": "Viscaria",
+        "custom": null,
         "note": null
       },
       "fh": {
