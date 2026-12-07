@@ -125,6 +125,12 @@ export function ProductPurchasePanel({
   const selected = variants.find((v) => v.thickness === thickness && v.color === color);
   const hasPrice = typeof selected?.price === "number" && selected.price > 0;
   const soldOut = selected?.inStock === false;
+  // Товщина й колір у «Швидкому замовленні» — той самий запис, що в кошику («2.1 мм · Чорна»):
+  // без них менеджер у Telegram не бачив, що обрав покупець (власник, 07.12.2026).
+  const quickOrderName = cartModel(
+    `${brandLabel} ${model}`,
+    selected ? `${thickness} мм · ${COLOR_LABELS[locale][color]}` : null,
+  );
   // Закреслюємо лише якщо стара ціна справді вища за ціну обраного варіанта.
   const showOld =
     hasPrice && typeof oldPrice === "number" && oldPrice > (selected!.price as number);
@@ -294,7 +300,7 @@ export function ProductPurchasePanel({
             <QuickOrder
               locale={locale}
               productSlug={slug}
-              productName={`${brandLabel} ${model}`}
+              productName={quickOrderName}
               variant="secondary"
             />
           </>
@@ -303,7 +309,7 @@ export function ProductPurchasePanel({
             <QuickOrder
               locale={locale}
               productSlug={slug}
-              productName={`${brandLabel} ${model}`}
+              productName={quickOrderName}
               variant="primary"
             />
             <a

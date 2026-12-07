@@ -83,7 +83,6 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
   const methodLabelId = useId();
   const [done, setDone] = useState<Array<1 | 2>>([]);
   const [ordered, setOrdered] = useState(false);
-  const [orderId, setOrderId] = useState<string>("");
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -548,12 +547,10 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
         orderNumber?: string;
       };
 
-      // Префикс # для отображения; fallback на локальный ID если backend без Supabase
-      const displayId = data.orderNumber
-        ? `#${data.orderNumber}`
-        : "#TT" + Math.floor(Math.random() * 90000 + 10000);
+      // Номер замовлення покупцеві не показуємо (див. екран «Дякуємо»): він потрібен лише
+      // аналітиці. Запасний ідентифікатор — коли бекенд не повернув номер (без Supabase).
+      const transactionId = data.orderNumber ?? "TT" + Math.floor(Math.random() * 90000 + 10000);
 
-      setOrderId(displayId);
       setOrdered(true);
       // Чернетку прибираємо одразу, а не лише в ефекті: якщо вікно закрили, доки запит летів,
       // ефект уже не спрацює — і наступне замовлення почалося б зі старим коментарем.
@@ -564,7 +561,7 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
         params: {
           currency: CURRENCY,
           value: total,
-          transactionId: data.orderNumber ?? displayId,
+          transactionId,
           shipping,
           coupon: promo?.code,
           items: toAnalyticsItems(cart.items),
@@ -653,9 +650,9 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
           🎉
         </div>
         <h2 className="mb-3 font-display text-3xl font-black uppercase">{m.success.title}</h2>
-        <p className="mb-2 font-body text-base text-ink-muted">
-          {m.success.orderNumber} <strong className="text-accent">{orderId}</strong>
-        </p>
+        {/* ⚠️ НАВІЩО (07.12.2026, власник): номер замовлення «TT-…» покупцеві більше не показуємо —
+            його сприймали за номер накладної (ТТН) Нової Пошти. Номер лишається в базі, у картці
+            Telegram і в аналітиці (transactionId). */}
         {/* ph-mask ховає текст у записі сеансу, ph-no-capture — в автозахопленні кліків
             (інакше дотик до абзацу слав би номер у PostHog як текст елемента).
             ⚠️ Замовлення підтверджують дзвінком — тому тут номер, на який зателефонують (покупець

@@ -114,6 +114,12 @@ export function BasePurchasePanel({
 
   const hasPrice = typeof priceFrom === "number" && priceFrom > 0;
   const onOrder = Boolean(onOrderSource);
+  // Ручка в «Швидкому замовленні» — обрана на картці, як у кошику: без неї менеджер у Telegram
+  // не знає, яку ручку везти (власник, 07.12.2026). Основа без даних про ручки — без рядка.
+  const quickOrderName = cartModel(
+    `${brandLabel} ${model}`,
+    handles.length ? `${t.handleShort} ${HANDLE_LABELS[locale][handle].code}` : null,
+  );
   // Під замовлення товару теж немає на складі, але його можна замовити — це не «немає в наявності».
   const soldOut = inStock === false && !onOrder;
   const cartId = `${slug}__${handle}`;
@@ -246,22 +252,18 @@ export function BasePurchasePanel({
             <QuickOrder
               locale={locale}
               productSlug={slug}
-              productName={`${brandLabel} ${model}`}
+              productName={quickOrderName}
               variant="secondary"
             />
           </>
         ) : (
           <>
             {/* Без ціни або під замовлення — заявка: менеджер передзвонить і назве ціну.
-                Для onOrder у заявку йде й обрана ручка — інакше менеджер її не знатиме. */}
+                Обрана ручка йде в заявку (quickOrderName) — інакше менеджер її не знатиме. */}
             <QuickOrder
               locale={locale}
               productSlug={slug}
-              productName={
-                onOrder
-                  ? cartModel(`${brandLabel} ${model}`, `${t.handleShort} ${HANDLE_LABELS[locale][handle].code}`)
-                  : `${brandLabel} ${model}`
-              }
+              productName={quickOrderName}
               variant="primary"
             />
             <a

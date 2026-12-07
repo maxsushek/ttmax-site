@@ -243,11 +243,10 @@ export function GearPurchasePanel({
     });
     trackEvent({ name: "info_expand", params: { block: "size_chart" } });
   };
-  // Розмір у швидкому замовленні — лише обраний покупцем: менеджеру не треба вгадувати.
-  const quickOrderName = cartModel(
-    `${brandLabel} ${model}`,
-    optionKind === "size" ? variantLabel : null,
-  );
+  // Розмір і колір у «Швидкому замовленні» — обрані на картці, як у кошику: менеджер бачить їх
+  // у Telegram (власник, 07.12.2026; раніше колір сюди не йшов). Розмір, поки покупець його не
+  // обрав, — null (mustPick), тож менеджеру не треба вгадувати; колір обраний завжди.
+  const quickOrderName = cartModel(`${brandLabel} ${model}`, variantLabel);
 
   const telHref = `tel:${phone.replace(/[^\d+]/g, "")}`;
 
