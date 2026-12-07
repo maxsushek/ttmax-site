@@ -672,7 +672,58 @@ function rozenaTenergy() {
   );
 }
 
+/* ─── 22. ALC чи Super ALC: та сама основа, щільніше волокно — вищий відскок ─── */
+function alcSuperAlc() {
+  // ⚠️ ТЕЗА СТАТТІ: конструкція однакова (дерево + 2 шари волокна), але в Super ALC волокна
+  // більше — щільніше плетіння (акцентне, часта штриховка) і вищий відскок мʼяча (дуга вища).
+  // Ліворуч ALC (тьмяне, рідка штриховка), праворуч Super ALC. Усе нижче y≈400: угорі праворуч
+  // ArticleCover малює логотип. БЕЗ ЧИСЕЛ.
+  const w = 170;
+  const top = 620;
+  const layers = ["w", "f", "w", "core", "w", "f", "w"];
+  const blades = [
+    { x: 830, accent: false, step: 18 },
+    { x: 1110, accent: true, step: 7 },
+  ];
+  const b = [`<circle cx="1080" cy="590" r="270" fill="url(#halo)"/>`];
+  for (const bl of blades) {
+    let y = top;
+    for (const l of layers) {
+      const h = l === "f" ? 16 : l === "core" ? 56 : 28;
+      if (l === "f") {
+        const fill = bl.accent ? ACCENT : DOT_CORE;
+        b.push(`<rect x="${bl.x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${fill}" fill-opacity="${bl.accent ? 0.9 : 0.5}"/>`);
+        // штриховка плетіння: у Super ALC — удвічі-втричі частіша
+        for (let x = bl.x + 4; x < bl.x + w - 4; x += bl.step) {
+          b.push(
+            `<line x1="${x}" y1="${y + h}" x2="${x + 8}" y2="${y}" stroke="${bl.accent ? "#0B0E13" : "#FFFFFF"}" stroke-opacity="${bl.accent ? 0.38 : 0.22}" stroke-width="1.6"/>`,
+          );
+        }
+      } else {
+        b.push(
+          `<rect x="${bl.x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${DOT_RING}" fill-opacity="${bl.accent ? 0.6 : 0.38}" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1"/>`,
+        );
+      }
+      y += h + 4;
+    }
+  }
+  // однаковий політ до основи (пунктир), різний відскок: Super ALC — вища дуга
+  const hitL = 915;
+  const hitR = 1195;
+  const hy = top - 18;
+  b.push(
+    `<path d="M${hitL - 70} ${hy - 150} L ${hitL} ${hy}" stroke="${DOT_CORE}" stroke-opacity="0.35" stroke-width="2.2" stroke-dasharray="9 10"/>`,
+    `<path d="M${hitR - 70} ${hy - 150} L ${hitR} ${hy}" stroke="${DOT_CORE}" stroke-opacity="0.35" stroke-width="2.2" stroke-dasharray="9 10"/>`,
+    `<path d="M${hitL} ${hy} Q ${hitL + 45} ${hy - 190} ${hitL + 95} ${hy - 110}" fill="none" stroke="${DOT_CORE}" stroke-opacity="0.55" stroke-width="2.6"/>`,
+    dot(hitL + 95, hy - 110, 16, 0.5),
+    `<path d="M${hitR} ${hy} Q ${hitR + 50} ${hy - 330} ${hitR + 105} ${hy - 190}" fill="none" stroke="${ACCENT}" stroke-opacity="0.75" stroke-width="3"/>`,
+    dotAccent(hitR + 105, hy - 190, 20),
+  );
+  return wrap(b.join("\n"));
+}
+
 const FILES = {
+  "alc-chy-super-alc-cover.svg": alcSuperAlc(),
   "rozena-chy-tenergy-05-cover.svg": rozenaTenergy(),
   "reityng-fntu-cover.svg": reityng(),
   "udary-v-nastilnomu-tenisi-cover.svg": udary(),

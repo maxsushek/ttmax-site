@@ -3708,7 +3708,7 @@ const POSTS: Record<string, BlogPost> = {
       { label: { ua: "основи з ALC", ru: "основания с ALC" }, href: "/osnovaniya/alc" },
       { label: { ua: "основи з ZLC", ru: "основания с ZLC" }, href: "/osnovaniya/zlc" },
     ],
-    relatedPosts: ["viscaria-timo-boll-alc-fan-zhendong-alc", "tablytsia-osnov-butterfly", "apolonia-zlc-oglyad", "versii-osnov-butterfly"],
+    relatedPosts: ["alc-chy-super-alc", "viscaria-timo-boll-alc-fan-zhendong-alc", "tablytsia-osnov-butterfly", "apolonia-zlc-oglyad"],
   },
 
   "doglyad-za-nakladkamy": {
@@ -10255,7 +10255,7 @@ const POSTS: Record<string, BlogPost> = {
       { label: { ua: "універсальні основи", ru: "универсальные основания" }, href: "/osnovaniya/universalni" },
     ],
     products: ["viscaria", "viscaria-super-alc", "innerforce-layer-alc", "innerforce-layer-zlc", "primorac-carbon", "timo-boll-allround"],
-    relatedPosts: ["viscaria-timo-boll-alc-fan-zhendong-alc", "alc-chy-zlc", "apolonia-zlc-oglyad", "inventar-profi-butterfly"],
+    relatedPosts: ["viscaria-timo-boll-alc-fan-zhendong-alc", "alc-chy-super-alc", "alc-chy-zlc", "apolonia-zlc-oglyad"],
     consultAfter: "yak-obraty",
   },
 
@@ -11717,7 +11717,7 @@ const POSTS: Record<string, BlogPost> = {
       { label: { ua: "Butterfly Fan Zhendong ALC", ru: "Butterfly Fan Zhendong ALC" }, href: "/butterfly/osnovaniya/fan-zhendong-alc" },
       { label: { ua: "основи з ALC", ru: "основания с ALC" }, href: "/osnovaniya/alc" },
     ],
-    relatedPosts: ["alc-chy-zlc", "versii-osnov-butterfly", "tablytsia-osnov-butterfly", "inventar-profi-butterfly"],
+    relatedPosts: ["alc-chy-super-alc", "alc-chy-zlc", "tablytsia-osnov-butterfly", "inventar-profi-butterfly"],
   },
   "udary-v-nastilnomu-tenisi": {
     slug: "udary-v-nastilnomu-tenisi",
@@ -14641,6 +14641,470 @@ const POSTS: Record<string, BlogPost> = {
       { label: { ua: "накладки Dignics", ru: "накладки Dignics" }, href: "/nakladki/dignics" },
     ],
     relatedPosts: ["tenergy-chy-dignics", "naykrashchi-nakladki-butterfly", "nakladka-dlya-pochatkivtsya", "tablytsia-nakladok-butterfly"],
+  },
+  // ЦІЛЬОВІ ЗАПИТИ (GSC, 28 днів до 02.12.2026): «harimoto alc vs super alc», «viscaria super alc»,
+  // «fan zhendong super alc». UA: «alc чи super alc», RU: «alc или super alc», «супер алк».
+  // Інтент — порівняння пар ALC ↔ Super ALC (не категорія): комерція — за /osnovaniya/alc і картками;
+  // ALC ↔ ZLC і outer ↔ inner загалом — alc-chy-zlc; Viscaria ↔ Timo Boll ALC ↔ Fan Zhendong ALC
+  // (ручки, вага, історія) — viscaria-timo-boll-alc-fan-zhendong-alc.
+  // ЧИСЛА — сторінки butterfly-global.com, звірено 07.12.2026 (реакція / вібрація — шкала Butterfly):
+  //   Viscaria 30041 — 5+2 ALC, 5,8 мм, лопать 157×150, R 11,8 / V 10,3.
+  //   Viscaria Super ALC 37191 — 5+2 Super ALC, 5,7 мм, 157×150, R 12,1 / V 10,1;
+  //     «first blade equipped with Super Arylate-Carbon».
+  //   Fan Zhendong ALC 37221 — 5,8 мм, 157×150, R 11,8 / V 10,3.
+  //   Fan Zhendong Super ALC 37241 — 5,7 мм, 157×150, R 12,1 / V 10,1; реакцію підвищено «without
+  //     increasing the vibration» порівняно з Fan Zhendong ALC.
+  //   Harimoto Tomokazu Innerforce ALC 36991 — inner, 6,0 мм, 158×152, R 10,7 / V 9,2.
+  //   Harimoto Tomokazu Innerforce Super ALC 37331 — inner, 5,9 мм, 158×152, R 11,4 / V 9,5; трохи
+  //     більша лопать і Innerfiber збільшують час контакту (dwell time).
+  //   Усі шість — Offensive shakehand, Японія. Ті самі числа в bases.ts.
+  //   blade/fiber.html — Super ALC: більше волокна в плетінні → вищий відскок; співвідношення
+  //     арилату й карбону підібране, щоб зберегти гнучкість. outer_inner_fiber.html — outer «faster
+  //     shots», inner «a touch of longer dwell time». matrix.html — reaction = базова швидкість,
+  //     vibration = відчуття.
+  //   ⚠️ Ручки й вагу в тексті НЕ наводимо: у bases.ts для Super ALC і Harimoto є AN, на сторінках
+  //     Butterfly Global — лише FL і ST; ваги на сторінках моделей немає (розбіжність — власнику).
+  // ГРАВЦІ — src/data/proSetupsData.ts (butterfly.co.jp/players, 106 гравців, перевірено 07.12.2026):
+  //   Viscaria 11, Fan Zhendong ALC 11, Timo Boll ALC 10, Viscaria Super ALC 8,
+  //   Harimoto Tomokazu Innerforce Super ALC 5, Fan Zhendong Super ALC 1, Harimoto Innerforce ALC 0;
+  //   ще 3 — основи Super ALC на замовлення (Matsushita Taisei, Park Gahyeon, Lee Sangsu).
+  "alc-chy-super-alc": {
+    slug: "alc-chy-super-alc",
+    consultAfter: "komu",
+    products: ["viscaria", "viscaria-super-alc", "fan-zhendong-alc", "fan-zhendong-super-alc", "harimoto-tomokazu-alc", "harimoto-tomokazu-super-alc"],
+    h1: {
+      ua: "ALC чи Super ALC: у чому різниця і яку основу Butterfly обрати",
+      ru: "ALC или Super ALC: в чём разница и какое основание Butterfly выбрать",
+    },
+    metaTitle: {
+      ua: "ALC чи Super ALC: Viscaria, Fan Zhendong, Harimoto | TTMAX",
+      ru: "ALC или Super ALC: Viscaria, Fan Zhendong, Harimoto | TTMAX",
+    },
+    metaDescription: {
+      ua: "⚖️ ALC чи Super ALC: реакція 11,8 і 12,1 у Viscaria та Fan Zhendong, 10,7 і 11,4 у Harimoto. Що дає більше волокна і кому яка основа Butterfly.",
+      ru: "⚖️ ALC или Super ALC: реакция 11,8 и 12,1 у Viscaria и Fan Zhendong, 10,7 и 11,4 у Harimoto. Что даёт больше волокна и кому какое основание.",
+    },
+    excerpt: {
+      ua: "Три пари основ Butterfly — Viscaria, Fan Zhendong і Harimoto Innerforce — у версіях ALC і Super ALC: реакція, вібрація, товщина за офіційними сторінками і хто з профі чим грає.",
+      ru: "Три пары оснований Butterfly — Viscaria, Fan Zhendong и Harimoto Innerforce — в версиях ALC и Super ALC: реакция, вибрация, толщина по официальным страницам и кто из профи чем играет.",
+    },
+    datePublished: "2026-12-07",
+    dateModified: "2026-12-07",
+    author: "artem-maksymchuk",
+    coverSrc: "/blog/alc-chy-super-alc-cover.svg",
+    heroAlt: {
+      ua: "Розрізи двох основ: ALC і Super ALC зі щільнішим шаром волокна та вищим відскоком мʼяча",
+      ru: "Разрезы двух оснований: ALC и Super ALC с более плотным слоем волокна и более высоким отскоком мяча",
+    },
+    intro: {
+      ua: [
+        "ALC чи Super ALC — вибір, який Butterfly пропонує у трьох парах основ: Viscaria і Viscaria Super ALC, Fan Zhendong ALC і Fan Zhendong Super ALC, Harimoto Tomokazu Innerforce ALC і Innerforce Super ALC. Super ALC — тканина з більшою кількістю волокна, і в кожній парі вона додає реакції. Але в основах із волокном під шпоном (outer) і біля ядра (inner) — по-різному.",
+        "Нижче — порівняння шести основ за офіційними сторінками butterfly-global.com: реакція й вібрація за шкалою Butterfly, товщина й розмір лопаті, а також хто з професіоналів грає кожною моделлю за даними Butterfly Japan.",
+      ],
+      ru: [
+        "ALC или Super ALC — выбор, который Butterfly предлагает в трёх парах оснований: Viscaria и Viscaria Super ALC, Fan Zhendong ALC и Fan Zhendong Super ALC, Harimoto Tomokazu Innerforce ALC и Innerforce Super ALC. Super ALC — ткань с большим количеством волокна, и в каждой паре она добавляет реакции. Но у оснований с волокном под шпоном (outer) и у ядра (inner) — по-разному.",
+        "Ниже — сравнение шести оснований по официальным страницам butterfly-global.com: реакция и вибрация по шкале Butterfly, толщина и размер лопасти, а также кто из профессионалов играет каждой моделью по данным Butterfly Japan.",
+      ],
+    },
+    sections: [
+      {
+        id: "korotko",
+        h: { ua: "Коротко: ALC чи Super ALC — у чому різниця", ru: "Коротко: ALC или Super ALC — в чём разница" },
+        p: {
+          ua: [
+            "Super ALC — швидша версія ALC: у кожній з трьох пар Butterfly реакція вища. У Viscaria і Fan Zhendong перехід на Super ALC дає +0,3 реакції (12,1 проти 11,8) і на 0,2 меншу вібрацію (10,1 проти 10,3), а основа тоншає на 0,1 мм — до 5,7 мм. У пари Харімото крок більший: реакція 11,4 проти 10,7, але й вібрація росте — 9,5 проти 9,2.",
+            "Головне, що видно з таблиці: розташування волокна важить більше, ніж «Super». Harimoto Tomokazu Innerforce Super ALC з реакцією 11,4 повільніша за звичайні Viscaria і Fan Zhendong ALC (11,8). Тож вибір починається з питання outer чи inner, а вже потім — ALC чи Super ALC.",
+          ],
+          ru: [
+            "Super ALC — более быстрая версия ALC: в каждой из трёх пар Butterfly реакция выше. У Viscaria и Fan Zhendong переход на Super ALC даёт +0,3 реакции (12,1 против 11,8) и на 0,2 меньшую вибрацию (10,1 против 10,3), а основание становится на 0,1 мм тоньше — 5,7 мм. У пары Харимото шаг больше: реакция 11,4 против 10,7, но и вибрация растёт — 9,5 против 9,2.",
+            "Главное, что видно из таблицы: расположение волокна значит больше, чем «Super». Harimoto Tomokazu Innerforce Super ALC с реакцией 11,4 медленнее обычных Viscaria и Fan Zhendong ALC (11,8). Поэтому выбор начинается с вопроса outer или inner, а уже потом — ALC или Super ALC.",
+          ],
+        },
+        table: {
+          columns: [
+            { ua: "Основа", ru: "Основание" },
+            { ua: "Волокно", ru: "Волокно" },
+            { ua: "Реакція", ru: "Реакция" },
+            { ua: "Вібрація", ru: "Вибрация" },
+            { ua: "Товщина", ru: "Толщина" },
+          ],
+          rows: [
+            [{ ua: "Viscaria", ru: "Viscaria", href: "/butterfly/osnovaniya/viscaria" }, { ua: "ALC, outer", ru: "ALC, outer" }, { ua: "11,8", ru: "11,8" }, { ua: "10,3", ru: "10,3" }, { ua: "5,8 мм", ru: "5,8 мм" }],
+            [{ ua: "Viscaria Super ALC", ru: "Viscaria Super ALC", href: "/butterfly/osnovaniya/viscaria-super-alc" }, { ua: "Super ALC, outer", ru: "Super ALC, outer" }, { ua: "12,1", ru: "12,1" }, { ua: "10,1", ru: "10,1" }, { ua: "5,7 мм", ru: "5,7 мм" }],
+            [{ ua: "Fan Zhendong ALC", ru: "Fan Zhendong ALC", href: "/butterfly/osnovaniya/fan-zhendong-alc" }, { ua: "ALC, outer", ru: "ALC, outer" }, { ua: "11,8", ru: "11,8" }, { ua: "10,3", ru: "10,3" }, { ua: "5,8 мм", ru: "5,8 мм" }],
+            [{ ua: "Fan Zhendong Super ALC", ru: "Fan Zhendong Super ALC", href: "/butterfly/osnovaniya/fan-zhendong-super-alc" }, { ua: "Super ALC, outer", ru: "Super ALC, outer" }, { ua: "12,1", ru: "12,1" }, { ua: "10,1", ru: "10,1" }, { ua: "5,7 мм", ru: "5,7 мм" }],
+            [{ ua: "Harimoto Innerforce ALC", ru: "Harimoto Innerforce ALC", href: "/butterfly/osnovaniya/harimoto-tomokazu-alc" }, { ua: "ALC, inner", ru: "ALC, inner" }, { ua: "10,7", ru: "10,7" }, { ua: "9,2", ru: "9,2" }, { ua: "6,0 мм", ru: "6,0 мм" }],
+            [{ ua: "Harimoto Innerforce Super ALC", ru: "Harimoto Innerforce Super ALC", href: "/butterfly/osnovaniya/harimoto-tomokazu-super-alc" }, { ua: "Super ALC, inner", ru: "Super ALC, inner" }, { ua: "11,4", ru: "11,4" }, { ua: "9,5", ru: "9,5" }, { ua: "5,9 мм", ru: "5,9 мм" }],
+          ],
+        },
+        rec: {
+          publicId: "ttmax/product/viscaria-super-alc/00",
+          name: { ua: "Основа Butterfly Viscaria Super ALC", ru: "Основание Butterfly Viscaria Super ALC" },
+          verdict: {
+            ua: "Перша основа Butterfly із Super ALC: реакція 12,1 проти 11,8 у Viscaria за меншої вібрації — 10,1.",
+            ru: "Первое основание Butterfly с Super ALC: реакция 12,1 против 11,8 у Viscaria при меньшей вибрации — 10,1.",
+          },
+          alt: {
+            ua: "Основа для настільного тенісу Butterfly Viscaria Super ALC",
+            ru: "Основание для настольного тенниса Butterfly Viscaria Super ALC",
+          },
+          href: "/butterfly/osnovaniya/viscaria-super-alc",
+        },
+      },
+      {
+        id: "shcho-take-super-alc",
+        h: { ua: "Що таке Super ALC і чим воно відрізняється від ALC", ru: "Что такое Super ALC и чем оно отличается от ALC" },
+        p: {
+          ua: [
+            "Super ALC — це ALC (арилат-карбон) з більшою кількістю волокна в плетінні. За описом Butterfly, додаткове волокно дає вищий відскок, а співвідношення арилату й карбону підібране так, щоб основа зберегла гнучкість.",
+            "Решта конструкції в кожній парі однакова: 5 шарів дерева й 2 шари волокна, тип за Butterfly — атакувальна основа для європейської хватки (Offensive shakehand), виробництво — Японія. Лопать у Viscaria і Fan Zhendong — 157×150 мм, в обох основ Харімото — трохи більша, 158×152 мм.",
+            "Реакція й вібрація — власна шкала Butterfly. Реакція описує базову швидкість основи, вібрація — відчуття від удару в руці. З основами інших брендів ці числа не порівнюють: вони мають сенс лише всередині каталогу Butterfly.",
+          ],
+          ru: [
+            "Super ALC — это ALC (арилат-карбон) с большим количеством волокна в плетении. По описанию Butterfly, дополнительное волокно даёт более высокий отскок, а соотношение арилата и карбона подобрано так, чтобы основание сохранило гибкость.",
+            "Остальная конструкция в каждой паре одинаковая: 5 слоёв дерева и 2 слоя волокна, тип по Butterfly — атакующее основание для европейской хватки (Offensive shakehand), производство — Япония. Лопасть у Viscaria и Fan Zhendong — 157×150 мм, у обоих оснований Харимото — чуть больше, 158×152 мм.",
+            "Реакция и вибрация — собственная шкала Butterfly. Реакция описывает базовую скорость основания, вибрация — ощущение от удара в руке. С основаниями других брендов эти числа не сравнивают: они имеют смысл только внутри каталога Butterfly.",
+          ],
+        },
+        links: [
+          { label: { ua: "ALC, ZLC, Super ZLC: усі волокна Butterfly", ru: "ALC, ZLC, Super ZLC: все волокна Butterfly" }, href: "/blog/alc-chy-zlc" },
+          { label: { ua: "основи з ALC і Super ALC", ru: "основания с ALC и Super ALC" }, href: "/osnovaniya/alc" },
+        ],
+      },
+      {
+        id: "viscaria",
+        h: { ua: "Viscaria чи Viscaria Super ALC", ru: "Viscaria или Viscaria Super ALC" },
+        p: {
+          ua: [
+            "Viscaria Super ALC швидша за Viscaria на 0,3 пункту реакції (12,1 проти 11,8) і має нижчу вібрацію — 10,1 проти 10,3. Товщина — 5,7 мм проти 5,8 мм, розмір лопаті однаковий — 157×150 мм. Butterfly називає Viscaria Super ALC першою основою з волокном Super ALC.",
+            "Тобто Super ALC тут додає швидкості, не роблячи відчуття жорсткішим: вібрація навіть трохи нижча. Якщо Viscaria вам подобається, але бракує темпу, Viscaria Super ALC — найменша зміна з можливих: та сама схема шарів і той самий розмір лопаті.",
+          ],
+          ru: [
+            "Viscaria Super ALC быстрее Viscaria на 0,3 пункта реакции (12,1 против 11,8) и имеет более низкую вибрацию — 10,1 против 10,3. Толщина — 5,7 мм против 5,8 мм, размер лопасти одинаковый — 157×150 мм. Butterfly называет Viscaria Super ALC первым основанием с волокном Super ALC.",
+            "То есть Super ALC здесь добавляет скорости, не делая ощущение жёстче: вибрация даже чуть ниже. Если Viscaria вам нравится, но не хватает темпа, Viscaria Super ALC — минимальное из возможных изменений: та же схема слоёв и тот же размер лопасти.",
+          ],
+        },
+        links: [
+          { label: { ua: "основа Butterfly Viscaria", ru: "основание Butterfly Viscaria" }, href: "/butterfly/osnovaniya/viscaria" },
+          { label: { ua: "основа Butterfly Viscaria Super ALC", ru: "основание Butterfly Viscaria Super ALC" }, href: "/butterfly/osnovaniya/viscaria-super-alc" },
+        ],
+      },
+      {
+        id: "fan-zhendong",
+        h: { ua: "Fan Zhendong ALC чи Fan Zhendong Super ALC", ru: "Fan Zhendong ALC или Fan Zhendong Super ALC" },
+        p: {
+          ua: [
+            "Пара Fan Zhendong повторює пару Viscaria цифра в цифру: 11,8 / 10,3 і 5,8 мм у Fan Zhendong ALC, 12,1 / 10,1 і 5,7 мм у Fan Zhendong Super ALC, лопать 157×150 мм в обох. Butterfly прямо пише про Super ALC-версію, що реакцію підвищено без збільшення вібрації порівняно з Fan Zhendong ALC.",
+            "Чим тоді пара Fan Zhendong відрізняється від пари Viscaria? За офіційним індексом і розмірами — нічим. Різниця між Viscaria і Fan Zhendong ALC — у ручці, оформленні й історії моделей, і її ми розібрали в окремій статті.",
+          ],
+          ru: [
+            "Пара Fan Zhendong повторяет пару Viscaria цифра в цифру: 11,8 / 10,3 и 5,8 мм у Fan Zhendong ALC, 12,1 / 10,1 и 5,7 мм у Fan Zhendong Super ALC, лопасть 157×150 мм у обоих. Butterfly прямо пишет о Super ALC-версии, что реакция повышена без увеличения вибрации по сравнению с Fan Zhendong ALC.",
+            "Чем тогда пара Fan Zhendong отличается от пары Viscaria? По официальному индексу и размерам — ничем. Разница между Viscaria и Fan Zhendong ALC — в ручке, оформлении и истории моделей, и её мы разобрали в отдельной статье.",
+          ],
+        },
+        rec: {
+          publicId: "ttmax/product/fan-zhendong-super-alc/02",
+          name: { ua: "Основа Butterfly Fan Zhendong Super ALC", ru: "Основание Butterfly Fan Zhendong Super ALC" },
+          verdict: {
+            ua: "Реакція 12,1 проти 11,8 у Fan Zhendong ALC, вібрація 10,1 проти 10,3: за Butterfly — швидше без додаткової вібрації.",
+            ru: "Реакция 12,1 против 11,8 у Fan Zhendong ALC, вибрация 10,1 против 10,3: по Butterfly — быстрее без дополнительной вибрации.",
+          },
+          alt: {
+            ua: "Основа для настільного тенісу Butterfly Fan Zhendong Super ALC",
+            ru: "Основание для настольного тенниса Butterfly Fan Zhendong Super ALC",
+          },
+          href: "/butterfly/osnovaniya/fan-zhendong-super-alc",
+        },
+        links: [
+          { label: { ua: "Viscaria, Timo Boll ALC чи Fan Zhendong ALC", ru: "Viscaria, Timo Boll ALC или Fan Zhendong ALC" }, href: "/blog/viscaria-timo-boll-alc-fan-zhendong-alc" },
+        ],
+      },
+      {
+        id: "harimoto",
+        h: { ua: "Harimoto ALC чи Super ALC: inner-пара", ru: "Harimoto ALC или Super ALC: inner-пара" },
+        p: {
+          ua: [
+            "У Харімото різниця між ALC і Super ALC найбільша з трьох пар: реакція 11,4 проти 10,7 (+0,7), вібрація 9,5 проти 9,2 (+0,3), товщина 5,9 мм проти 6,0 мм. Обидві основи — Innerforce: волокно лежить біля ядра, а не під верхнім шпоном.",
+            "Inner-конструкція, за Butterfly, дає трохи довший контакт мʼяча з ракеткою, тоді як outer — швидші удари. Про Harimoto Tomokazu Innerforce Super ALC Butterfly окремо пише, що час контакту збільшують трохи більша лопать і внутрішнє розташування волокна; лопать у обох основ Харімото — 158×152 мм.",
+            "Навіть із Super ALC inner-основа повільніша за outer-ALC: 11,4 проти 11,8 у Viscaria, а вібрація нижча — 9,5 проти 10,3. Тому Harimoto Innerforce Super ALC — не «Viscaria плюс», а проміжний варіант між inner-ALC і outer-ALC. Таблиця нижче показує, що змінює Super ALC у кожній парі.",
+          ],
+          ru: [
+            "У Харимото разница между ALC и Super ALC самая большая из трёх пар: реакция 11,4 против 10,7 (+0,7), вибрация 9,5 против 9,2 (+0,3), толщина 5,9 мм против 6,0 мм. Оба основания — Innerforce: волокно лежит у ядра, а не под верхним шпоном.",
+            "Inner-конструкция, по Butterfly, даёт чуть более долгий контакт мяча с ракеткой, тогда как outer — более быстрые удары. О Harimoto Tomokazu Innerforce Super ALC Butterfly отдельно пишет, что время контакта увеличивают чуть большая лопасть и внутреннее расположение волокна; лопасть у обоих оснований Харимото — 158×152 мм.",
+            "Даже с Super ALC inner-основание медленнее outer-ALC: 11,4 против 11,8 у Viscaria, а вибрация ниже — 9,5 против 10,3. Поэтому Harimoto Innerforce Super ALC — не «Viscaria плюс», а промежуточный вариант между inner-ALC и outer-ALC. Таблица ниже показывает, что меняет Super ALC в каждой паре.",
+          ],
+        },
+        table: {
+          columns: [
+            { ua: "Пара: Super ALC проти ALC", ru: "Пара: Super ALC против ALC" },
+            { ua: "Реакція", ru: "Реакция" },
+            { ua: "Вібрація", ru: "Вибрация" },
+            { ua: "Товщина", ru: "Толщина" },
+          ],
+          rows: [
+            [{ ua: "Viscaria", ru: "Viscaria" }, { ua: "+0,3", ru: "+0,3" }, { ua: "−0,2", ru: "−0,2" }, { ua: "−0,1 мм", ru: "−0,1 мм" }],
+            [{ ua: "Fan Zhendong", ru: "Fan Zhendong" }, { ua: "+0,3", ru: "+0,3" }, { ua: "−0,2", ru: "−0,2" }, { ua: "−0,1 мм", ru: "−0,1 мм" }],
+            [{ ua: "Harimoto Innerforce", ru: "Harimoto Innerforce" }, { ua: "+0,7", ru: "+0,7" }, { ua: "+0,3", ru: "+0,3" }, { ua: "−0,1 мм", ru: "−0,1 мм" }],
+          ],
+        },
+        rec: {
+          publicId: "ttmax/product/harimoto-tomokazu-super-alc/02",
+          name: { ua: "Основа Butterfly Harimoto Tomokazu Innerforce Super ALC", ru: "Основание Butterfly Harimoto Tomokazu Innerforce Super ALC" },
+          verdict: {
+            ua: "Inner Super ALC: реакція 11,4 — більше, ніж 10,7 у Harimoto ALC, і менше, ніж 11,8 у outer-ALC; вібрація 9,5.",
+            ru: "Inner Super ALC: реакция 11,4 — больше, чем 10,7 у Harimoto ALC, и меньше, чем 11,8 у outer-ALC; вибрация 9,5.",
+          },
+          alt: {
+            ua: "Основа для настільного тенісу Butterfly Harimoto Tomokazu Innerforce Super ALC",
+            ru: "Основание для настольного тенниса Butterfly Harimoto Tomokazu Innerforce Super ALC",
+          },
+          href: "/butterfly/osnovaniya/harimoto-tomokazu-super-alc",
+        },
+      },
+      {
+        id: "komu",
+        h: { ua: "Кому ALC, а кому Super ALC", ru: "Кому ALC, а кому Super ALC" },
+        p: {
+          ua: [
+            "Вибір між шістьма основами зручно робити у два кроки: спершу outer чи inner, потім ALC чи Super ALC. Реакція в цьому ряду росте так: 10,7 у Harimoto Innerforce ALC, 11,4 у Harimoto Innerforce Super ALC, 11,8 у Viscaria й Fan Zhendong ALC і 12,1 у їхніх Super ALC-версій.",
+            "Outer ALC — Viscaria або Fan Zhendong ALC — коли потрібна перевірена класика: це найпоширеніші основи серед професіоналів Butterfly. Outer Super ALC — коли швидкості класики бракує, а відчуття хочеться зберегти: +0,3 реакції без зростання вібрації.",
+            "Inner ALC — Harimoto Tomokazu Innerforce ALC — найповільніша з шести основ (10,7) і з найнижчою вібрацією (9,2): варіант для тих, хто переходить з дерева чи іншої inner-основи. Inner Super ALC — коли inner-основі бракує швидкості, а до outer переходити зарано: реакція 11,4 — посередині між ними.",
+          ],
+          ru: [
+            "Выбор между шестью основаниями удобно делать в два шага: сначала outer или inner, потом ALC или Super ALC. Реакция в этом ряду растёт так: 10,7 у Harimoto Innerforce ALC, 11,4 у Harimoto Innerforce Super ALC, 11,8 у Viscaria и Fan Zhendong ALC и 12,1 у их Super ALC-версий.",
+            "Outer ALC — Viscaria или Fan Zhendong ALC — когда нужна проверенная классика: это самые распространённые основания среди профессионалов Butterfly. Outer Super ALC — когда скорости классики не хватает, а ощущение хочется сохранить: +0,3 реакции без роста вибрации.",
+            "Inner ALC — Harimoto Tomokazu Innerforce ALC — самое медленное из шести оснований (10,7) и с самой низкой вибрацией (9,2): вариант для тех, кто переходит с дерева или другого inner-основания. Inner Super ALC — когда inner-основанию не хватает скорости, а переходить на outer рано: реакция 11,4 — посередине между ними.",
+          ],
+        },
+        table: {
+          columns: [
+            { ua: "Основа", ru: "Основание" },
+            { ua: "Кому", ru: "Кому" },
+            { ua: "Чого не чекати", ru: "Чего не ждать" },
+          ],
+          rows: [
+            [
+              { ua: "Viscaria, Fan Zhendong ALC", ru: "Viscaria, Fan Zhendong ALC", href: "/butterfly/osnovaniya/viscaria" },
+              { ua: "Класичний outer-ALC; найчастіший вибір профі", ru: "Классический outer-ALC; самый частый выбор профи" },
+              { ua: "Довшого контакту inner-основи", ru: "Более долгого контакта inner-основания" },
+            ],
+            [
+              { ua: "Viscaria Super ALC, Fan Zhendong Super ALC", ru: "Viscaria Super ALC, Fan Zhendong Super ALC", href: "/butterfly/osnovaniya/viscaria-super-alc" },
+              { ua: "Більше швидкості, ніж у Viscaria, без зростання вібрації", ru: "Больше скорости, чем у Viscaria, без роста вибрации" },
+              { ua: "Контролю inner-основи", ru: "Контроля inner-основания" },
+            ],
+            [
+              { ua: "Harimoto Innerforce ALC", ru: "Harimoto Innerforce ALC", href: "/butterfly/osnovaniya/harimoto-tomokazu-alc" },
+              { ua: "Перехід з дерева чи inner-основи; найповільніша з шести", ru: "Переход с дерева или inner-основания; самое медленное из шести" },
+              { ua: "Темпу outer-ALC", ru: "Темпа outer-ALC" },
+            ],
+            [
+              { ua: "Harimoto Innerforce Super ALC", ru: "Harimoto Innerforce Super ALC", href: "/butterfly/osnovaniya/harimoto-tomokazu-super-alc" },
+              { ua: "Inner зі швидкістю ближче до outer", ru: "Inner со скоростью ближе к outer" },
+              { ua: "Швидкості Viscaria", ru: "Скорости Viscaria" },
+            ],
+          ],
+        },
+        links: [
+          { label: { ua: "таблиця всіх основ Butterfly", ru: "таблица всех оснований Butterfly" }, href: "/blog/tablytsia-osnov-butterfly" },
+          { label: { ua: "основи ALC у каталозі", ru: "основания ALC в каталоге" }, href: "/osnovaniya/alc" },
+        ],
+      },
+      {
+        id: "profi",
+        h: { ua: "Хто з професіоналів грає ALC і Super ALC", ru: "Кто из профессионалов играет ALC и Super ALC" },
+        p: {
+          ua: [
+            "Серед 106 гравців на сторінці спорядження Butterfly Japan (перевірено 07.12.2026) звичайні outer-ALC переважають: Viscaria — в 11 гравців, Fan Zhendong ALC — в 11, Timo Boll ALC — в 10. Super ALC обрали менше: Viscaria Super ALC — 8, Harimoto Tomokazu Innerforce Super ALC — 5, Fan Zhendong Super ALC — 1. Harimoto Tomokazu Innerforce ALC немає в жодного.",
+            "Ще троє гравців грають основами Super ALC, зробленими на замовлення. Сам Томокадзу Харімото, за записом Butterfly від 11.10.2025, грає іменною Innerforce Super ALC, а у Фань Чженьдуна (запис від 19.07.2022) — Fan Zhendong ALC, не Super ALC.",
+          ],
+          ru: [
+            "Среди 106 игроков на странице экипировки Butterfly Japan (проверено 07.12.2026) обычные outer-ALC преобладают: Viscaria — у 11 игроков, Fan Zhendong ALC — у 11, Timo Boll ALC — у 10. Super ALC выбрали меньше: Viscaria Super ALC — 8, Harimoto Tomokazu Innerforce Super ALC — 5, Fan Zhendong Super ALC — 1. Harimoto Tomokazu Innerforce ALC нет ни у кого.",
+            "Ещё трое игроков играют основаниями Super ALC, сделанными на заказ. Сам Томокадзу Харимото, по записи Butterfly от 11.10.2025, играет именным Innerforce Super ALC, а у Фань Чжэньдуна (запись от 19.07.2022) — Fan Zhendong ALC, не Super ALC.",
+          ],
+        },
+        table: {
+          columns: [
+            { ua: "Основа", ru: "Основание" },
+            { ua: "Гравців", ru: "Игроков" },
+            { ua: "Приклади (дата запису Butterfly)", ru: "Примеры (дата записи Butterfly)" },
+          ],
+          rows: [
+            [{ ua: "Viscaria", ru: "Viscaria" }, { ua: "11", ru: "11" }, { ua: "Dang Qiu (20.09.2026), Masaki Yoshida (11.11.2026)", ru: "Dang Qiu (20.09.2026), Masaki Yoshida (11.11.2026)" }],
+            [{ ua: "Fan Zhendong ALC", ru: "Fan Zhendong ALC" }, { ua: "11", ru: "11" }, { ua: "Wang Manyu (09.11.2026), Shunsuke Togami (21.05.2026)", ru: "Wang Manyu (09.11.2026), Shunsuke Togami (21.05.2026)" }],
+            [{ ua: "Viscaria Super ALC", ru: "Viscaria Super ALC" }, { ua: "8", ru: "8" }, { ua: "Lin Yun-Ju (05.01.2026), Cheng I-Ching (16.03.2026)", ru: "Lin Yun-Ju (05.01.2026), Cheng I-Ching (16.03.2026)" }],
+            [{ ua: "Harimoto Innerforce Super ALC", ru: "Harimoto Innerforce Super ALC" }, { ua: "5", ru: "5" }, { ua: "Tomokazu Harimoto (11.10.2025), Miwa Harimoto (18.12.2025)", ru: "Tomokazu Harimoto (11.10.2025), Miwa Harimoto (18.12.2025)" }],
+            [{ ua: "Fan Zhendong Super ALC", ru: "Fan Zhendong Super ALC" }, { ua: "1", ru: "1" }, { ua: "Suthasini Sawettabut (25.12.2023)", ru: "Suthasini Sawettabut (25.12.2023)" }],
+            [{ ua: "Harimoto Innerforce ALC", ru: "Harimoto Innerforce ALC" }, { ua: "0", ru: "0" }, { ua: "—", ru: "—" }],
+          ],
+        },
+        links: [
+          { label: { ua: "чим грають професіонали Butterfly", ru: "чем играют профессионалы Butterfly" }, href: "/blog/inventar-profi-butterfly" },
+          { label: { ua: "гравці Butterfly та їхній інвентар", ru: "игроки Butterfly и их инвентарь" }, href: "/igroki" },
+        ],
+      },
+      {
+        id: "yak-obraty",
+        h: { ua: "Як обрати між ALC і Super ALC: чотири кроки", ru: "Как выбрать между ALC и Super ALC: четыре шага" },
+        p: {
+          ua: ["Рішення зводиться до чотирьох перевірок — від того, де має лежати волокно, до конкретного екземпляра."],
+          ru: ["Решение сводится к четырём проверкам — от того, где должно лежать волокно, до конкретного экземпляра."],
+        },
+        steps: [
+          {
+            name: { ua: "Оберіть outer чи inner", ru: "Выберите outer или inner" },
+            text: {
+              ua: "Outer — Viscaria і Fan Zhendong — це реакція 11,8–12,1; inner — Harimoto Innerforce — 10,7–11,4. Якщо ви переходите з дерева або з inner-основи, почніть з inner.",
+              ru: "Outer — Viscaria и Fan Zhendong — это реакция 11,8–12,1; inner — Harimoto Innerforce — 10,7–11,4. Если вы переходите с дерева или с inner-основания, начните с inner.",
+            },
+          },
+          {
+            name: { ua: "Перевірте, чи бракує швидкості", ru: "Проверьте, не хватает ли скорости" },
+            text: {
+              ua: "Super ALC додає 0,3 реакції в outer-парах і 0,7 — у парі Харімото. Якщо швидкості вистачає, звичайна ALC — не компроміс: нею грає більшість профі Butterfly.",
+              ru: "Super ALC добавляет 0,3 реакции в outer-парах и 0,7 — в паре Харимото. Если скорости хватает, обычная ALC — не компромисс: ею играет большинство профи Butterfly.",
+            },
+          },
+          {
+            name: { ua: "Подивіться на вібрацію", ru: "Посмотрите на вибрацию" },
+            text: {
+              ua: "В outer-парах Super ALC має меншу вібрацію (10,1 проти 10,3), у пари Харімото — більшу (9,5 проти 9,2). Найнижча вібрація серед шести — 9,2 у Harimoto Innerforce ALC.",
+              ru: "В outer-парах у Super ALC вибрация меньше (10,1 против 10,3), в паре Харимото — больше (9,5 против 9,2). Самая низкая вибрация среди шести — 9,2 у Harimoto Innerforce ALC.",
+            },
+          },
+          {
+            name: { ua: "Оберіть ручку й екземпляр", ru: "Выберите ручку и экземпляр" },
+            text: {
+              ua: "Ручку обирайте за хватом: FL розширюється до торця, ST — пряма. Вага основи, за Butterfly, залежить від вологості й температури, тож орієнтуйтеся на конкретний екземпляр, а не на модель.",
+              ru: "Ручку выбирайте по хвату: FL расширяется к торцу, ST — прямая. Вес основания, по Butterfly, зависит от влажности и температуры, поэтому ориентируйтесь на конкретный экземпляр, а не на модель.",
+            },
+          },
+        ],
+        links: [
+          { label: { ua: "основи з волокном біля ядра (inner)", ru: "основания с волокном у ядра (inner)" }, href: "/blog/alc-chy-zlc" },
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: { ua: "Super ALC швидша за ALC?", ru: "Super ALC быстрее ALC?" },
+        a: {
+          ua: "Так, у кожній з трьох пар Butterfly. У Viscaria і Fan Zhendong реакція зростає з 11,8 до 12,1, у Harimoto Innerforce — з 10,7 до 11,4. Але inner Super ALC (11,4) все одно повільніша за звичайну outer ALC (11,8).",
+          ru: "Да, в каждой из трёх пар Butterfly. У Viscaria и Fan Zhendong реакция растёт с 11,8 до 12,1, у Harimoto Innerforce — с 10,7 до 11,4. Но inner Super ALC (11,4) всё равно медленнее обычной outer ALC (11,8).",
+        },
+      },
+      {
+        q: { ua: "Чим Viscaria Super ALC відрізняється від Fan Zhendong Super ALC?", ru: "Чем Viscaria Super ALC отличается от Fan Zhendong Super ALC?" },
+        a: {
+          ua: "За офіційними характеристиками Butterfly — нічим: реакція 12,1, вібрація 10,1, товщина 5,7 мм, лопать 157×150 мм, 5 шарів дерева й 2 шари Super ALC. Відрізняються оформлення й популярність: серед 106 гравців Butterfly Japan Viscaria Super ALC грають 8, Fan Zhendong Super ALC — 1.",
+          ru: "По официальным характеристикам Butterfly — ничем: реакция 12,1, вибрация 10,1, толщина 5,7 мм, лопасть 157×150 мм, 5 слоёв дерева и 2 слоя Super ALC. Отличаются оформление и популярность: среди 106 игроков Butterfly Japan Viscaria Super ALC играют 8, Fan Zhendong Super ALC — 1.",
+        },
+      },
+      {
+        q: { ua: "Harimoto ALC чи Super ALC — що обрати?", ru: "Harimoto ALC или Super ALC — что выбрать?" },
+        a: {
+          ua: "Harimoto Tomokazu Innerforce ALC повільніша (реакція 10,7) і має найнижчу вібрацію серед шести основ (9,2). Innerforce Super ALC швидша (11,4) з трохи вищою вібрацією (9,5) і все ще повільніша за Viscaria. Сам Харімото, за записом Butterfly від 11.10.2025, грає Super ALC-версією.",
+          ru: "Harimoto Tomokazu Innerforce ALC медленнее (реакция 10,7) и имеет самую низкую вибрацию среди шести оснований (9,2). Innerforce Super ALC быстрее (11,4) с чуть более высокой вибрацией (9,5) и всё ещё медленнее Viscaria. Сам Харимото, по записи Butterfly от 11.10.2025, играет Super ALC-версией.",
+        },
+      },
+      {
+        q: { ua: "Що таке Innerforce?", ru: "Что такое Innerforce?" },
+        a: {
+          ua: "Innerforce — так Butterfly називає основи з волокном біля ядра (inner), а не під верхнім шпоном (outer). За описом Butterfly, inner-розташування дає трохи довший контакт мʼяча з ракеткою. Серед шести основ цієї статті Innerforce — обидві моделі Харімото.",
+          ru: "Innerforce — так Butterfly называет основания с волокном у ядра (inner), а не под верхним шпоном (outer). По описанию Butterfly, inner-расположение даёт чуть более долгий контакт мяча с ракеткой. Среди шести оснований этой статьи Innerforce — обе модели Харимото.",
+        },
+      },
+      {
+        q: { ua: "Чи грає Фань Чженьдун основою Super ALC?", ru: "Играет ли Фань Чжэньдун основанием Super ALC?" },
+        a: {
+          ua: "За записом Butterfly Japan від 19.07.2022 — ні: у його картці гравця Fan Zhendong ALC. Fan Zhendong Super ALC серед 106 гравців Butterfly Japan є лише в Suthasini Sawettabut (запис від 25.12.2023).",
+          ru: "По записи Butterfly Japan от 19.07.2022 — нет: в его карточке игрока Fan Zhendong ALC. Fan Zhendong Super ALC среди 106 игроков Butterfly Japan есть только у Suthasini Sawettabut (запись от 25.12.2023).",
+        },
+      },
+      {
+        q: { ua: "Чому Super ALC-версії тонші?", ru: "Почему Super ALC-версии тоньше?" },
+        a: {
+          ua: "У всіх трьох парах Super ALC-версія тонша на 0,1 мм: 5,7 проти 5,8 мм у Viscaria і Fan Zhendong, 5,9 проти 6,0 мм у Харімото. Причину Butterfly не пояснює, а реакція за її шкалою в Super ALC-версій усе одно вища.",
+          ru: "Во всех трёх парах Super ALC-версия тоньше на 0,1 мм: 5,7 против 5,8 мм у Viscaria и Fan Zhendong, 5,9 против 6,0 мм у Харимото. Причину Butterfly не объясняет, а реакция по её шкале у Super ALC-версий всё равно выше.",
+        },
+      },
+      {
+        q: { ua: "Чи підійде Super ALC аматору?", ru: "Подойдёт ли Super ALC любителю?" },
+        a: {
+          ua: "Super ALC — не окремий клас, а та сама конструкція з вищою реакцією. Якщо звичайна Viscaria для вас уже не надто швидка, Viscaria Super ALC додасть лише 0,3 пункту. Якщо ви тільки переходите з дерева, логічніше почати з inner — Harimoto Innerforce ALC або Super ALC.",
+          ru: "Super ALC — не отдельный класс, а та же конструкция с более высокой реакцией. Если обычная Viscaria для вас уже не слишком быстрая, Viscaria Super ALC добавит всего 0,3 пункта. Если вы только переходите с дерева, логичнее начать с inner — Harimoto Innerforce ALC или Super ALC.",
+        },
+      },
+      {
+        q: { ua: "Чи можна порівнювати реакцію Butterfly з основами інших брендів?", ru: "Можно ли сравнивать реакцию Butterfly с основаниями других брендов?" },
+        a: {
+          ua: "Ні. Реакція й вібрація — власна шкала Butterfly, яка описує основи лише її каталогу. Порівнювати ці числа коректно тільки між основами Butterfly, а не з цифрами на основах інших брендів.",
+          ru: "Нет. Реакция и вибрация — собственная шкала Butterfly, которая описывает основания только её каталога. Сравнивать эти числа корректно только между основаниями Butterfly, а не с цифрами на основаниях других брендов.",
+        },
+      },
+    ],
+    officialSource: {
+      label: { ua: "Butterfly — волокна основ: ALC і Super ALC", ru: "Butterfly — волокна оснований: ALC и Super ALC" },
+      url: "https://www.butterfly-global.com/en/products/blade/fiber.html",
+    },
+    sources: [
+      {
+        label: { ua: "Butterfly — волокна: Super ALC — більше волокна, вищий відскок", ru: "Butterfly — волокна: Super ALC — больше волокна, выше отскок" },
+        url: "https://www.butterfly-global.com/en/products/blade/fiber.html",
+        kind: "official",
+      },
+      {
+        label: { ua: "Butterfly — outer і inner: де лежить волокно", ru: "Butterfly — outer и inner: где лежит волокно" },
+        url: "https://www.butterfly-global.com/en/products/blade/outer_inner_fiber.html",
+        kind: "official",
+      },
+      {
+        label: { ua: "Butterfly — реакція й вібрація основ", ru: "Butterfly — реакция и вибрация оснований" },
+        url: "https://www.butterfly-global.com/en/products/blade/matrix.html",
+        kind: "official",
+      },
+      {
+        label: { ua: "Butterfly — Viscaria (30041)", ru: "Butterfly — Viscaria (30041)" },
+        url: "https://www.butterfly-global.com/en/products/detail/30041.html",
+        kind: "official",
+      },
+      {
+        label: { ua: "Butterfly — Viscaria Super ALC (37191)", ru: "Butterfly — Viscaria Super ALC (37191)" },
+        url: "https://www.butterfly-global.com/en/products/detail/37191.html",
+        kind: "official",
+      },
+      {
+        label: { ua: "Butterfly — Fan Zhendong ALC (37221)", ru: "Butterfly — Fan Zhendong ALC (37221)" },
+        url: "https://www.butterfly-global.com/en/products/detail/37221.html",
+        kind: "official",
+      },
+      {
+        label: { ua: "Butterfly — Fan Zhendong Super ALC (37241)", ru: "Butterfly — Fan Zhendong Super ALC (37241)" },
+        url: "https://www.butterfly-global.com/en/products/detail/37241.html",
+        kind: "official",
+      },
+      {
+        label: { ua: "Butterfly — Harimoto Tomokazu Innerforce ALC (36991)", ru: "Butterfly — Harimoto Tomokazu Innerforce ALC (36991)" },
+        url: "https://www.butterfly-global.com/en/products/detail/36991.html",
+        kind: "official",
+      },
+      {
+        label: { ua: "Butterfly — Harimoto Tomokazu Innerforce Super ALC (37331)", ru: "Butterfly — Harimoto Tomokazu Innerforce Super ALC (37331)" },
+        url: "https://www.butterfly-global.com/en/products/detail/37331.html",
+        kind: "official",
+      },
+      {
+        label: { ua: "Butterfly Japan — гравці та їхнє спорядження", ru: "Butterfly Japan — игроки и их экипировка" },
+        url: "https://www.butterfly.co.jp/players/",
+        kind: "official",
+      },
+    ],
+    relatedProducts: [
+      { label: { ua: "основи ALC і Super ALC", ru: "основания ALC и Super ALC" }, href: "/osnovaniya/alc" },
+      { label: { ua: "Butterfly Viscaria Super ALC", ru: "Butterfly Viscaria Super ALC" }, href: "/butterfly/osnovaniya/viscaria-super-alc" },
+      { label: { ua: "Butterfly Harimoto Tomokazu Innerforce Super ALC", ru: "Butterfly Harimoto Tomokazu Innerforce Super ALC" }, href: "/butterfly/osnovaniya/harimoto-tomokazu-super-alc" },
+    ],
+    relatedPosts: ["alc-chy-zlc", "viscaria-timo-boll-alc-fan-zhendong-alc", "tablytsia-osnov-butterfly", "inventar-profi-butterfly"],
   },
 };
 
