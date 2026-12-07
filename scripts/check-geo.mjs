@@ -203,6 +203,22 @@ if (useBuild) {
   // Розмітка: головна, категорія, картка, стаття.
   const pages = ["/ua", "/ru", "/ua/nakladki", "/ua/butterfly/nakladki/dignics-05", "/ua/blog"];
   let orgId = null;
+  // ⚠️ НАВІЩО (07.12.2026): логотип бренду (вузол Brand) лежить на upload.wikimedia.org і є на
+  // КОЖНІЙ сторінці. П'ять запитів поспіль на ту саму адресу Wikimedia різала відповіддю 429,
+  // і гейт падав на здоровій картинці. Кожну адресу перевіряємо один раз; на 429 — одна повторна
+  // спроба після паузи (обмеження частоти — не бита картинка).
+  const imgStatus = new Map();
+  const imgCheck = async (img) => {
+    if (!imgStatus.has(img)) {
+      let ir = await head(img);
+      if (ir.status === 429) {
+        await new Promise((res) => setTimeout(res, 3000));
+        ir = await head(img);
+      }
+      imgStatus.set(img, ir.status);
+    }
+    return imgStatus.get(img);
+  };
   for (const p of pages) {
     const r = await head(SITE + p);
     if (r.status !== 200) {
@@ -222,8 +238,8 @@ if (useBuild) {
       .map((m) => m[1])
       .slice(0, 5);
     for (const img of imgs) {
-      const ir = await head(img);
-      if (ir.status !== 200) fail(`${p} → ${img.slice(0, 70)}…`, `картинка HTTP ${ir.status}`);
+      const status = await imgCheck(img);
+      if (status !== 200) fail(`${p} → ${img.slice(0, 70)}…`, `картинка HTTP ${status}`);
     }
   }
   if (orgId) ok.push(`єдиний @id організації на всіх сторінках: ${orgId}`);
