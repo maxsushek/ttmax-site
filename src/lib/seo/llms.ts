@@ -31,6 +31,10 @@ import {
   ITTF_TOTALS,
   brandDirFaq,
   brandDirShort,
+  brandProfileText,
+  butterflyPairs,
+  butterflyVsRows,
+  butterflyVsShort,
   fetchedDate,
   profilesRanked,
 } from "@/data/brandDirectory";
@@ -381,7 +385,7 @@ function glossaryLines(): string[] {
 /** «186 брендів, 1724 накладки…» — підпис частини й рядка в llms.txt. */
 function brandDirNote(): string {
   const T = ITTF_TOTALS;
-  return `${plural(T.brands, "бренд", "бренди", "брендів")} з базою ITTF станом на ${fetchedDate()} (${plural(T.coverings, "накладка", "накладки", "накладок")}, ${plural(T.balls, "м'яч", "м'ячі", "м'ячів")}, ${plural(T.tables, "стіл", "столи", "столів")}); країна, рік заснування й штаб-квартира найбільших брендів із джерелами`;
+  return `${plural(T.brands, "бренд", "бренди", "брендів")} з базою ITTF станом на ${fetchedDate()} (${plural(T.coverings, "накладка", "накладки", "накладок")}, ${plural(T.balls, "м'яч", "м'ячі", "м'ячів")}, ${plural(T.tables, "стіл", "столи", "столів")}); країна, рік заснування й штаб-квартира найбільших брендів із джерелами, профілі брендів і порівняння Butterfly з іншими брендами за типами накладок`;
 }
 
 /**
@@ -403,10 +407,21 @@ function brandDirLines(): string[] {
       `| ${p.name} | ${p.country.ua} | ${p.founded ?? "—"} | ${p.city?.ua ?? "—"} | ${s.orgs.join("; ") || "—"} | ${s.coverings} | ${s.balls} | ${s.tables} | ${s.nets} | ${src} |`,
     );
   }
-  out.push("");
-  for (const { p } of profilesRanked()) if (p.note) out.push(`- ${p.name}: ${p.note.ua}`);
+  out.push("", "### Butterfly та інші бренди", "", ...butterflyVsShort("ua").map((x) => `- ${x}`), "");
   out.push(
-    "",
+    "| Бренд | Країна | Рік | Накладки | Гладкі | Короткі шипи | Довгі шипи | Антитопспін | Кольорові версії | М'ячі | Столи |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+  );
+  for (const { p, s } of butterflyVsRows()) {
+    out.push(
+      `| ${p.name} | ${p.country.ua} | ${p.founded ?? "—"} | ${s.coverings} | ${s.inverted} | ${s.pimplesOut} | ${s.longPimples} | ${s.anti} | ${s.colored} | ${s.balls} | ${s.tables} |`,
+    );
+  }
+  out.push("");
+  for (const x of butterflyPairs("ua")) out.push(`**${x.h}.** ${x.text}`, "");
+  out.push("### Профілі брендів", "");
+  for (const { p } of profilesRanked()) out.push(`**${p.name}.** ${brandProfileText(p, "ua").join(" ")}`, "");
+  out.push(
     "### Усі бренди в базі обладнання ITTF",
     "",
     "| Бренд | Компанія (ITTF) | Накладки | з них гладкі / короткі шипи / довгі шипи / анти | М'ячі | Столи | Сітки |",

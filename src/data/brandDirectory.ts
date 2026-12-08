@@ -161,10 +161,256 @@ function topPhrase(field: "coverings" | "balls" | "tables" | "colored", n: numbe
     .join(", ");
 }
 
+const fmt = (n: number, l: Locale) => n.toLocaleString(l === "ua" ? "uk-UA" : "ru-RU");
+/** Крапка в кінці речення — без подвоєння після «Co. Ltd.». */
+const endDot = (s: string) => (s.endsWith(".") ? s : `${s}.`);
+const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
+
+/** Частки типів накладок по всій базі ITTF, % — точка відліку для «у середньому». */
+function ittfAvg() {
+  let c = 0,
+    i = 0,
+    o = 0;
+  for (const b of ITTF_BRANDS) {
+    c += b.coverings;
+    i += b.inverted;
+    o += b.pimplesOut;
+  }
+  return { inverted: pct(i, c), other: 100 - pct(i, c), pimplesOut: pct(o, c) };
+}
+
+/**
+ * Місце бренду за полем серед усіх брендів ITTF: 1 + скільки брендів мають більше.
+ * Профіль із кількома назвами (729 і Friendship) рахується однією одиницею — сумою своїх назв.
+ */
+export function profileRank(p: BrandProfile, field: "coverings" | "tables" | "balls"): number | null {
+  const own = profileStats(p)[field];
+  if (own <= 0) return null;
+  const merged = new Set(BRAND_PROFILES.flatMap((x) => x.ittf));
+  let above = 0;
+  for (const x of BRAND_PROFILES) if (x.slug !== p.slug && profileStats(x)[field] > own) above++;
+  for (const b of ITTF_BRANDS) if (!merged.has(b.name) && b[field] > own) above++;
+  return above + 1;
+}
+
+/** «з Японії» / «из Японии» — для речень «бренд з …». */
+const COUNTRY_FROM: Record<string, L> = {
+  JP: { ua: "Японії", ru: "Японии" },
+  CN: { ua: "Китаю", ru: "Китая" },
+  DE: { ua: "Німеччини", ru: "Германии" },
+  SE: { ua: "Швеції", ru: "Швеции" },
+  FR: { ua: "Франції", ru: "Франции" },
+  KR: { ua: "Південної Кореї", ru: "Южной Кореи" },
+};
+
+/** Шипи й антитопспін — більшість накладок бренду (від 60 %). */
+const isPimpleBrand = (s: BrandStats) => s.coverings >= 5 && pct(s.coverings - s.inverted, s.coverings) >= 60;
+
+/**
+ * Міні-профіль бренду: 2–4 речення з тих самих даних, що й таблиці. Окремий абзац на бренд —
+ * бо ШІ-асистент цитує абзац «що за фірма X» охочіше, ніж рядок таблиці.
+ */
+export function brandProfileText(p: BrandProfile, l: Locale): string[] {
+  const s = profileStats(p);
+  const avg = ittfAvg();
+  const ua = l === "ua";
+  const from = COUNTRY_FROM[p.country.code]?.[l];
+  const orgs = s.orgs.join(", ");
+  const city = p.city?.[l];
+  const id = endDot(
+    ua
+      ? `${p.name} — бренд ${from ? `з ${from}` : `(${p.country.ua})`}.${orgs ? ` Компанія в базі ITTF — ${orgs}` : ""}${p.founded ? `; рік заснування — ${p.founded}` : ""}${city ? `; штаб-квартира — ${city}` : ""}`
+      : `${p.name} — бренд ${from ? `из ${from}` : `(${p.country.ru})`}.${orgs ? ` Компания в базе ITTF — ${orgs}` : ""}${p.founded ? `; год основания — ${p.founded}` : ""}${city ? `; штаб-квартира — ${city}` : ""}`,
+  );
+  const kit = [coveringsWord(s.coverings, l), ballsWord(s.balls, l), tablesWord(s.tables, l), netsWord(s.nets, l)]
+    .filter((x) => !x.startsWith("0 "))
+    .join(", ");
+  const ranks: string[] = [];
+  const rc = profileRank(p, "coverings");
+  const rt = profileRank(p, "tables");
+  const rb = profileRank(p, "balls");
+  if (rc) ranks.push(ua ? `№ ${rc} за кількістю накладок` : `№ ${rc} по числу накладок`);
+  if (rt && rt <= 3) ranks.push(ua ? `№ ${rt} за столами` : `№ ${rt} по столам`);
+  if (rb && rb <= 3) ranks.push(ua ? `№ ${rb} за м'ячами` : `№ ${rb} по мячам`);
+  const kitLine = ua
+    ? `У базі ITTF — ${kit}${ranks.length ? ` (${ranks.join(", ")})` : ""}.`
+    : `В базе ITTF — ${kit}${ranks.length ? ` (${ranks.join(", ")})` : ""}.`;
+  const out = [id, kitLine];
+  if (s.coverings > 0) {
+    const colored = s.colored > 0 ? (ua ? `; з кольоровими версіями — ${s.colored}` : `; с цветными версиями — ${s.colored}`) : "";
+    let types = ua
+      ? `Накладки за типом: гладкі — ${s.inverted}, короткі шипи — ${s.pimplesOut}, довгі шипи — ${s.longPimples}, антитопспін — ${s.anti}${colored}.`
+      : `Накладки по типу: гладкие — ${s.inverted}, короткие шипы — ${s.pimplesOut}, длинные шипы — ${s.longPimples}, антитопспин — ${s.anti}${colored}.`;
+    const inv = pct(s.inverted, s.coverings);
+    const out_ = pct(s.pimplesOut, s.coverings);
+    if (isPimpleBrand(s))
+      types += ua
+        ? ` Шипи й антитопспін — ${100 - inv} % накладок бренду (у середньому по базі ITTF — ${avg.other} %).`
+        : ` Шипы и антитопспин — ${100 - inv} % накладок бренда (в среднем по базе ITTF — ${avg.other} %).`;
+    else if (inv >= 90 && s.coverings >= 5)
+      types += ua
+        ? ` Гладкі — ${inv} % накладок (у середньому по базі ITTF — ${avg.inverted} %).`
+        : ` Гладкие — ${inv} % накладок (в среднем по базе ITTF — ${avg.inverted} %).`;
+    else if (out_ >= 20)
+      types += ua
+        ? ` Короткі шипи — ${out_} % накладок (у середньому по базі ITTF — ${avg.pimplesOut} %).`
+        : ` Короткие шипы — ${out_} % накладок (в среднем по базе ITTF — ${avg.pimplesOut} %).`;
+    out.push(types);
+  }
+  if (p.note) out.push(p.note[l]);
+  return out;
+}
+
+/** Японські бренди з таблиці проти решти бази ITTF: частка коротких шипів, %. */
+function japanShortPimples() {
+  const jp = BRAND_PROFILES.filter((p) => p.country.code === "JP");
+  const jpNames = new Set(jp.flatMap((p) => p.ittf));
+  let jc = 0,
+    jo = 0,
+    rc = 0,
+    ro = 0;
+  for (const b of ITTF_BRANDS) {
+    if (jpNames.has(b.name)) {
+      jc += b.coverings;
+      jo += b.pimplesOut;
+    } else {
+      rc += b.coverings;
+      ro += b.pimplesOut;
+    }
+  }
+  return { names: jp.map((p) => p.name), jp: pct(jo, jc), rest: pct(ro, rc) };
+}
+
+/** З ким порівнюємо Butterfly: найбільші бренди, які найчастіше згадують поруч. */
+const VS_SLUGS = ["dhs", "stiga", "xiom", "donic", "tibhar", "nittaku", "victas", "yasaka", "joola", "andro"];
+/** Пари «Butterfly чи X» — окремі підрозділи (запити «Butterfly vs DHS» тощо). */
+const VS_PAIRS = ["dhs", "stiga", "xiom", "donic", "tibhar", "nittaku", "yasaka", "joola"];
+
+const bySlug = (slug: string) => BRAND_PROFILES.find((p) => p.slug === slug);
+
+/** Рядки таблиці порівняння: Butterfly першим, далі — за кількістю накладок. */
+export function butterflyVsRows(): { p: BrandProfile; s: BrandStats }[] {
+  const bf = bySlug("butterfly");
+  const rest = VS_SLUGS.map(bySlug)
+    .filter((p): p is BrandProfile => Boolean(p))
+    .map((p) => ({ p, s: profileStats(p) }))
+    .sort((a, b) => b.s.coverings - a.s.coverings);
+  return bf ? [{ p: bf, s: profileStats(bf) }, ...rest] : rest;
+}
+
+/** Головні відмінності Butterfly від інших брендів — лише те, що видно в даних ITTF. */
+export function butterflyVsShort(l: Locale): string[] {
+  const bf = bySlug("butterfly");
+  if (!bf) return [];
+  const s = profileStats(bf);
+  const ua = l === "ua";
+  const avg = ittfAvg();
+  const rc = profileRank(bf, "coverings");
+  const rt = profileRank(bf, "tables");
+  const nextTables = ittfTop("tables", 3)
+    .filter((b) => !bf.ittf.includes(b.name))
+    .slice(0, 2)
+    .map((b) => `${b.name} — ${b.tables}`)
+    .join(", ");
+  const mostlyInverted = butterflyVsRows()
+    .filter(({ p, s: x }) => p.slug !== "butterfly" && pct(x.inverted, x.coverings) >= 85)
+    .sort((a, b) => pct(b.s.inverted, b.s.coverings) - pct(a.s.inverted, a.s.coverings))
+    .map(({ p, s: x }) => `${p.name} (${pct(x.inverted, x.coverings)} %)`);
+  const jp = japanShortPimples();
+  const out: string[] = [];
+  if (ua) {
+    out.push(
+      `Butterfly — № ${rc} за кількістю накладок у базі ITTF (${s.coverings})${rt === 1 ? ` і № 1 за схваленими столами (${s.tables}; далі — ${nextTables})` : ""}.`,
+    );
+    out.push(
+      `Гладкі накладки — ${pct(s.inverted, s.coverings)} % у Butterfly при ${avg.inverted} % у середньому по базі ITTF.${mostlyInverted.length ? ` Майже лише гладкі — у ${listJoin(mostlyInverted, l)}.` : ""}`,
+    );
+    out.push(
+      `Японські бренди (${listJoin(jp.names, l)}) частіше роблять накладки з короткими шипами: ${jp.jp} % їхніх накладок проти ${jp.rest} % у решти бази ITTF. У Butterfly — ${s.pimplesOut} з ${s.coverings}.`,
+    );
+    out.push(
+      s.colored === 0
+        ? `Кольорових версій накладок (крім червоної й чорної) у Butterfly в базі ITTF немає; найбільше їх у ${topPhrase("colored", 3)}.`
+        : `Кольорових версій накладок у Butterfly — ${s.colored}; найбільше їх у ${topPhrase("colored", 3)}.`,
+    );
+    out.push("Кількість схвалених позицій не означає якість: порівнювати варто конкретні накладки й основи, а не бренди загалом.");
+    return out;
+  }
+  out.push(
+    `Butterfly — № ${rc} по числу накладок в базе ITTF (${s.coverings})${rt === 1 ? ` и № 1 по одобренным столам (${s.tables}; дальше — ${nextTables})` : ""}.`,
+  );
+  out.push(
+    `Гладкие накладки — ${pct(s.inverted, s.coverings)} % у Butterfly при ${avg.inverted} % в среднем по базе ITTF.${mostlyInverted.length ? ` Почти только гладкие — у ${listJoin(mostlyInverted, l)}.` : ""}`,
+  );
+  out.push(
+    `Японские бренды (${listJoin(jp.names, l)}) чаще делают накладки с короткими шипами: ${jp.jp} % их накладок против ${jp.rest} % у остальной базы ITTF. У Butterfly — ${s.pimplesOut} из ${s.coverings}.`,
+  );
+  out.push(
+    s.colored === 0
+      ? `Цветных версий накладок (кроме красной и чёрной) у Butterfly в базе ITTF нет; больше всего их у ${topPhrase("colored", 3)}.`
+      : `Цветных версий накладок у Butterfly — ${s.colored}; больше всего их у ${topPhrase("colored", 3)}.`,
+  );
+  out.push("Количество одобренных позиций не говорит о качестве: сравнивать стоит конкретные накладки и основания, а не бренды в целом.");
+  return out;
+}
+
+export type BrandPair = { slug: string; h: string; text: string };
+
+/** «Butterfly чи DHS»: країна, рік, цифри ITTF і помітні відмінності пари. */
+export function butterflyPairs(l: Locale): BrandPair[] {
+  const a = bySlug("butterfly");
+  if (!a) return [];
+  const sa = profileStats(a);
+  const ua = l === "ua";
+  const out: BrandPair[] = [];
+  for (const slug of VS_PAIRS) {
+    const b = bySlug(slug);
+    if (!b) continue;
+    const sb = profileStats(b);
+    // «DHS», а не «DHS (Double Happiness)»: у заголовку пари уточнення в дужках лише заважає.
+    const A = a.name.replace(/\s*\(.*\)$/, "");
+    const B = b.name.replace(/\s*\(.*\)$/, "");
+    const sameFrom = a.country.code === b.country.code ? COUNTRY_FROM[a.country.code]?.[l] : undefined;
+    let t = sameFrom
+      ? ua
+        ? `Обидва бренди — з ${sameFrom}.`
+        : `Оба бренда — из ${sameFrom}.`
+      : ua
+        ? `Країна: ${A} — ${a.country.ua}, ${B} — ${b.country.ua}.`
+        : `Страна: ${A} — ${a.country.ru}, ${B} — ${b.country.ru}.`;
+    if (a.founded && b.founded) t += ua ? ` Рік заснування — ${a.founded} і ${b.founded}.` : ` Год основания — ${a.founded} и ${b.founded}.`;
+    else if (a.founded) t += ua ? ` Рік заснування ${A} — ${a.founded}.` : ` Год основания ${A} — ${a.founded}.`;
+    t += ua
+      ? ` У базі ITTF накладок — ${sa.coverings} і ${sb.coverings} (гладких — ${pct(sa.inverted, sa.coverings)} % і ${pct(sb.inverted, sb.coverings)} %), м'ячів — ${sa.balls} і ${sb.balls}, столів — ${sa.tables} і ${sb.tables}.`
+      : ` В базе ITTF накладок — ${sa.coverings} и ${sb.coverings} (гладких — ${pct(sa.inverted, sa.coverings)} % и ${pct(sb.inverted, sb.coverings)} %), мячей — ${sa.balls} и ${sb.balls}, столов — ${sa.tables} и ${sb.tables}.`;
+    const ib = pct(sb.inverted, sb.coverings);
+    if (ib >= 90)
+      t += ua ? ` ${B} — майже лише гладкі накладки (${sb.inverted} з ${sb.coverings}).` : ` ${B} — почти только гладкие накладки (${sb.inverted} из ${sb.coverings}).`;
+    else if (sb.pimplesOut >= sa.pimplesOut * 1.5 && sb.pimplesOut - sa.pimplesOut >= 5)
+      t += ua ? ` Коротких шипів більше в ${B}: ${sb.pimplesOut} проти ${sa.pimplesOut}.` : ` Коротких шипов больше у ${B}: ${sb.pimplesOut} против ${sa.pimplesOut}.`;
+    else if (sa.pimplesOut >= sb.pimplesOut * 1.5 && sa.pimplesOut - sb.pimplesOut >= 5)
+      t += ua ? ` Коротких шипів більше в ${A}: ${sa.pimplesOut} проти ${sb.pimplesOut}.` : ` Коротких шипов больше у ${A}: ${sa.pimplesOut} против ${sb.pimplesOut}.`;
+    if (sb.colored >= 5 && sa.colored === 0)
+      t += ua ? ` Кольорові версії накладок є в ${B} (${sb.colored}), у ${A} — немає.` : ` Цветные версии накладок есть у ${B} (${sb.colored}), у ${A} — нет.`;
+    out.push({ slug, h: ua ? `${A} чи ${B}` : `${A} или ${B}`, text: t });
+  }
+  return out;
+}
+
+/** Бренди, де шипи й антитопспін — більшість накладок: «Dr Neubauer (55 з 65)». */
+function pimpleBrands(l: Locale): string[] {
+  return profilesRanked()
+    .filter(({ s }) => isPimpleBrand(s))
+    .sort((a, b) => b.s.coverings - b.s.inverted - (a.s.coverings - a.s.inverted))
+    .map(({ p, s }) => `${p.name} (${fmt(s.coverings - s.inverted, l)} ${l === "ua" ? "з" : "из"} ${fmt(s.coverings, l)})`);
+}
+
 /** Пункти «Коротко»: усі числа — з даних ITTF на дату знімка. */
 export function brandDirShort(l: Locale): string[] {
   const T = ITTF_TOTALS;
   const ct = ittfCoveringTypes(l);
+  const jp = japanShortPimples();
+  const pim = pimpleBrands(l);
   const bf = BRAND_PROFILES.find((p) => p.slug === "butterfly");
   const bfs = bf ? profileStats(bf) : null;
   const tablesLeader = ittfTop("tables", 1)[0];
@@ -181,6 +427,7 @@ export function brandDirShort(l: Locale): string[] {
           ]
         : []),
       `Накладки за типом поверхні: гладкі — ${ct.inverted}, з короткими шипами — ${ct.pimplesOut}, з довгими шипами — ${ct.longPimples}, антитопспін — ${ct.anti}; з кольоровими версіями (крім червоної й чорної) — ${ct.colored}.`,
+      `Японські бренди частіше роблять накладки з короткими шипами: ${jp.jp} % їхніх накладок проти ${jp.rest} % у решти бази ITTF.${pim.length ? ` Шипи й антитопспін — більшість накладок у ${listJoin(pim, l)}.` : ""}`,
       `Найбільші бренди в таблиці за країнами: ${countries}.`,
       "TTMAX продає лише Butterfly. Таблиця — довідка з джерелами, без оцінок «кращий» чи «гірший».",
     ];
@@ -194,6 +441,7 @@ export function brandDirShort(l: Locale): string[] {
         ]
       : []),
     `Накладки по типу поверхности: гладкие — ${ct.inverted}, с короткими шипами — ${ct.pimplesOut}, с длинными шипами — ${ct.longPimples}, антитопспин — ${ct.anti}; с цветными версиями (кроме красной и чёрной) — ${ct.colored}.`,
+    `Японские бренды чаще делают накладки с короткими шипами: ${jp.jp} % их накладок против ${jp.rest} % у остальной базы ITTF.${pim.length ? ` Шипы и антитопспин — большинство накладок у ${listJoin(pim, l)}.` : ""}`,
     `Крупнейшие бренды в таблице по странам: ${countries}.`,
     "TTMAX продаёт только Butterfly. Таблица — справка с источниками, без оценок «лучше» или «хуже».",
   ];
@@ -218,6 +466,8 @@ export function brandDirFaq(l: Locale): BrandFaq[] {
     [coveringsWord(s.coverings, l), ballsWord(s.balls, l), tablesWord(s.tables, l), netsWord(s.nets, l)]
       .filter((x) => !x.startsWith("0 "))
       .join(", ");
+  const pim = pimpleBrands(l);
+  const vs = butterflyVsShort(l);
   const out: BrandFaq[] = [];
   if (l === "ua") {
     out.push({
@@ -243,15 +493,25 @@ export function brandDirFaq(l: Locale): BrandFaq[] {
         q: "Які бренди настільного тенісу європейські?",
         a: `Серед найбільших брендів: ${eu.map((g) => `${g.country} — ${g.brands.map((p) => p.name).join(", ")}`).join("; ")}.`,
       });
+    if (pim.length)
+      out.push({
+        q: "Які бренди спеціалізуються на шипах і антитопспіні?",
+        a: `За базою ITTF шипи (короткі й довгі) та антитопспін — більшість накладок у ${listJoin(pim, l)}. У середньому по базі ITTF на них припадає ${ittfAvg().other} % накладок.`,
+      });
     if (bf && bfs)
       out.push({
         q: "Butterfly — це яка країна?",
         a: `Butterfly — японський бренд компанії Tamasu (у базі ITTF — ${bfs.orgs[0] ?? "Tamasu"}), заснованої ${bf.founded} року в місті Янаї; штаб-квартира — у Токіо. У базі ITTF у Butterfly ${kit(bfs)}.`,
       });
+    if (vs.length)
+      out.push({
+        q: "Чим Butterfly відрізняється від інших брендів?",
+        a: vs.slice(0, 4).join(" "),
+      });
     if (dhs && dhss)
       out.push({
         q: "DHS — чия це фірма?",
-        a: `DHS (Double Happiness, «Червоне подвійне щастя») — китайський бренд шанхайської компанії ${dhss.orgs[0] ?? "Shanghai Double Happiness"}. Назву бренд отримав ${dhs.founded} року. У базі ITTF у DHS ${kit(dhss)}.`,
+        a: `DHS (Double Happiness, «Червоне подвійне щастя») — китайський бренд шанхайської компанії ${endDot(dhss.orgs[0] ?? "Shanghai Double Happiness")} Назву бренд отримав ${dhs.founded} року. У базі ITTF у DHS ${kit(dhss)}.`,
       });
     out.push({
       q: "Що означає «схвалено ITTF»?",
@@ -286,15 +546,25 @@ export function brandDirFaq(l: Locale): BrandFaq[] {
       q: "Какие бренды настольного тенниса европейские?",
       a: `Среди крупнейших брендов: ${eu.map((g) => `${g.country} — ${g.brands.map((p) => p.name).join(", ")}`).join("; ")}.`,
     });
+  if (pim.length)
+    out.push({
+      q: "Какие бренды специализируются на шипах и антитопспине?",
+      a: `По базе ITTF шипы (короткие и длинные) и антитопспин — большинство накладок у ${listJoin(pim, l)}. В среднем по базе ITTF на них приходится ${ittfAvg().other} % накладок.`,
+    });
   if (bf && bfs)
     out.push({
       q: "Butterfly — какая страна?",
       a: `Butterfly — японский бренд компании Tamasu (в базе ITTF — ${bfs.orgs[0] ?? "Tamasu"}), основанной в ${bf.founded} году в городе Янаи; штаб-квартира — в Токио. В базе ITTF у Butterfly ${kit(bfs)}.`,
     });
+  if (vs.length)
+    out.push({
+      q: "Чем Butterfly отличается от других брендов?",
+      a: vs.slice(0, 4).join(" "),
+    });
   if (dhs && dhss)
     out.push({
       q: "DHS — чья это фирма?",
-      a: `DHS (Double Happiness, «Красное двойное счастье») — китайский бренд шанхайской компании ${dhss.orgs[0] ?? "Shanghai Double Happiness"}. Название бренд получил в ${dhs.founded} году. В базе ITTF у DHS ${kit(dhss)}.`,
+      a: `DHS (Double Happiness, «Красное двойное счастье») — китайский бренд шанхайской компании ${endDot(dhss.orgs[0] ?? "Shanghai Double Happiness")} Название бренд получил в ${dhs.founded} году. В базе ITTF у DHS ${kit(dhss)}.`,
     });
   out.push({
     q: "Что значит «одобрено ITTF»?",
@@ -320,6 +590,10 @@ export const BRAND_DIR_TEXT = {
     top: "Найбільші бренди",
     topNote: "Цифри — позиції в базі обладнання ITTF; країна, рік і місто — з джерел, посилання на які — в останній колонці.",
     byCountry: "Бренди за країнами",
+    vs: "Butterfly та інші бренди",
+    vsNote: "Порівняння за даними ITTF: скільки накладок кожного типу, м'ячів і столів схвалено в кожного бренду. Без оцінок «кращий» чи «гірший».",
+    profiles: "Профілі брендів",
+    profilesNote: "Коротко про кожен бренд з таблиці: компанія, країна й що саме бренд має в базі ITTF.",
     all: "Усі бренди в базі ITTF",
     allNote: "Кожен бренд, у якого в базі обладнання ITTF є хоча б одна схвалена позиція. Компанія — юрособа, на яку бренд зареєстровано в ITTF.",
     faq: "Питання й відповіді",
@@ -335,6 +609,11 @@ export const BRAND_DIR_TEXT = {
       tables: "Столи",
       nets: "Сітки",
       source: "Джерело",
+      inverted: "Гладкі",
+      pimplesOut: "Короткі шипи",
+      longPimples: "Довгі шипи",
+      anti: "Анти",
+      colored: "Кольорові",
     },
     site: "сайт",
     updated: "Дані ITTF станом на",
@@ -353,6 +632,10 @@ export const BRAND_DIR_TEXT = {
     top: "Крупнейшие бренды",
     topNote: "Цифры — позиции в базе оборудования ITTF; страна, год и город — из источников, ссылки на которые — в последней колонке.",
     byCountry: "Бренды по странам",
+    vs: "Butterfly и другие бренды",
+    vsNote: "Сравнение по данным ITTF: сколько накладок каждого типа, мячей и столов одобрено у каждого бренда. Без оценок «лучше» или «хуже».",
+    profiles: "Профили брендов",
+    profilesNote: "Коротко о каждом бренде из таблицы: компания, страна и что именно у бренда есть в базе ITTF.",
     all: "Все бренды в базе ITTF",
     allNote: "Каждый бренд, у которого в базе оборудования ITTF есть хотя бы одна одобренная позиция. Компания — юрлицо, на которое бренд зарегистрирован в ITTF.",
     faq: "Вопросы и ответы",
@@ -368,6 +651,11 @@ export const BRAND_DIR_TEXT = {
       tables: "Столы",
       nets: "Сетки",
       source: "Источник",
+      inverted: "Гладкие",
+      pimplesOut: "Короткие шипы",
+      longPimples: "Длинные шипы",
+      anti: "Анти",
+      colored: "Цветные",
     },
     site: "сайт",
     updated: "Данные ITTF на",

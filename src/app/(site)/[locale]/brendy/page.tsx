@@ -17,7 +17,11 @@ import {
   ITTF_TOTALS,
   brandDirFaq,
   brandDirShort,
+  brandProfileText,
   brandsWord,
+  butterflyPairs,
+  butterflyVsRows,
+  butterflyVsShort,
   fetchedDate,
   profilesByCountry,
   profilesRanked,
@@ -34,6 +38,12 @@ const bigTable = [
   "w-full min-w-[640px] border-collapse font-body text-[13px]",
   "[&_td]:border-b [&_td]:border-border-subtle [&_td]:px-3 [&_td]:py-1.5 [&_td]:text-right [&_td]:tabular-nums",
   "[&_tbody_th]:border-b [&_tbody_th]:border-border-subtle [&_tbody_th]:px-3 [&_tbody_th]:py-1.5 [&_tbody_th]:text-left [&_tbody_th]:font-semibold [&_tbody_th]:text-ink",
+].join(" ");
+// Таблиця порівняння: ті самі стилі клітинок, що й у великій, але трохи просторіша.
+const vsTable = [
+  "w-full min-w-[760px] border-collapse font-body text-[14px]",
+  "[&_td]:border-b [&_td]:border-border-subtle [&_td]:px-3 [&_td]:py-2 [&_td]:text-right [&_td]:tabular-nums",
+  "[&_tbody_th]:border-b [&_tbody_th]:border-border-subtle [&_tbody_th]:px-3 [&_tbody_th]:py-2 [&_tbody_th]:text-left [&_tbody_th]:font-display [&_tbody_th]:font-bold [&_tbody_th]:text-ink",
 ].join(" ");
 const h2 = "font-display text-xl font-black uppercase sm:text-2xl";
 const lead = "mt-2 max-w-3xl font-body text-[14px] leading-relaxed text-ink-muted";
@@ -72,6 +82,9 @@ export default async function BrandDirectoryPage({ params }: { params: Promise<{
   const groups = profilesByCountry(locale);
   const short = brandDirShort(locale);
   const qa = brandDirFaq(locale);
+  const vsRows = butterflyVsRows();
+  const vsShort = butterflyVsShort(locale);
+  const pairs = butterflyPairs(locale);
 
   const breadcrumb = breadcrumbJsonLd(
     [
@@ -91,7 +104,8 @@ export default async function BrandDirectoryPage({ params }: { params: Promise<{
     brands: ranked.map(({ p, s }) => ({
       slug: p.slug,
       name: p.name,
-      description: p.note?.[locale] ?? `${p.name} — ${p.country[locale]}`,
+      // Перші два речення профілю: країна, компанія, рік, цифри ITTF — те саме, що видно в картці.
+      description: brandProfileText(p, locale).slice(0, 2).join(" "),
       url: p.url,
       sameAs: p.sameAs,
       company: s.orgs[0] ?? null,
@@ -166,8 +180,9 @@ export default async function BrandDirectoryPage({ params }: { params: Promise<{
                 </tr>
               </thead>
               <tbody>
+                {/* Якорі #slug — на картках профілів нижче: там бренд описано повніше. */}
                 {ranked.map(({ p, s }) => (
-                  <tr key={p.slug} id={p.slug} className="scroll-mt-24">
+                  <tr key={p.slug}>
                     <th scope="row" className={`${td} text-left`}>
                       <span className="font-display text-[15px] font-bold text-ink">
                         {p.slug === "butterfly" ? (
@@ -207,6 +222,86 @@ export default async function BrandDirectoryPage({ params }: { params: Promise<{
           </div>
         </section>
 
+        <section id="porivnyannya" className="mt-10 scroll-mt-24">
+          <h2 className={h2}>{t.vs}</h2>
+          <p className={lead}>{t.vsNote}</p>
+          <ul className="mt-4 max-w-3xl list-disc space-y-2 pl-5 font-body text-[15px] leading-relaxed text-ink">
+            {vsShort.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+          <div className="mt-5 overflow-x-auto">
+            <table className={vsTable}>
+              <thead>
+                <tr>
+                  <th scope="col" className={th}>
+                    {t.th.brand}
+                  </th>
+                  <th scope="col" className={th}>
+                    {t.th.country}
+                  </th>
+                  <th scope="col" className={thNum}>
+                    {t.th.founded}
+                  </th>
+                  <th scope="col" className={thNum}>
+                    {t.th.coverings}
+                  </th>
+                  <th scope="col" className={thNum}>
+                    {t.th.inverted}
+                  </th>
+                  <th scope="col" className={thNum}>
+                    {t.th.pimplesOut}
+                  </th>
+                  <th scope="col" className={thNum}>
+                    {t.th.longPimples}
+                  </th>
+                  <th scope="col" className={thNum}>
+                    {t.th.anti}
+                  </th>
+                  <th scope="col" className={thNum}>
+                    {t.th.colored}
+                  </th>
+                  <th scope="col" className={thNum}>
+                    {t.th.balls}
+                  </th>
+                  <th scope="col" className={thNum}>
+                    {t.th.tables}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {vsRows.map(({ p, s }) => (
+                  <tr key={p.slug} className={p.slug === "butterfly" ? "bg-white/[0.04]" : undefined}>
+                    <th scope="row">
+                      <a href={`#${p.slug}`} className="hover:text-accent hover:underline">
+                        {p.name.replace(/\s*\(.*\)$/, "")}
+                      </a>
+                    </th>
+                    <td className="!text-left">{p.country[locale]}</td>
+                    <td>{p.founded ?? "—"}</td>
+                    <td className="font-semibold text-ink">{s.coverings}</td>
+                    <td>{s.inverted}</td>
+                    <td>{s.pimplesOut}</td>
+                    <td>{s.longPimples}</td>
+                    <td>{s.anti}</td>
+                    <td>{s.colored}</td>
+                    <td>{s.balls}</td>
+                    <td>{s.tables}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            {pairs.map((x) => (
+              <div key={x.slug}>
+                <h3 className="mb-1 font-body text-[15px] font-bold text-ink">{x.h}</h3>
+                <p className="font-body text-[14px] leading-relaxed text-ink-muted">{x.text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section id="krainy" className="mt-10 scroll-mt-24">
           <h2 className={h2}>{t.byCountry}</h2>
           <dl className="mt-4 divide-y divide-border-subtle border-y border-border-subtle">
@@ -228,6 +323,30 @@ export default async function BrandDirectoryPage({ params }: { params: Promise<{
               </div>
             ))}
           </dl>
+        </section>
+
+        <section id="profili" className="mt-10 scroll-mt-24">
+          <h2 className={h2}>{t.profiles}</h2>
+          <p className={lead}>{t.profilesNote}</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {ranked.map(({ p }) => (
+              <article key={p.slug} id={p.slug} className="scroll-mt-24 rounded-xl border border-border-subtle p-4">
+                <h3 className="font-display text-[17px] font-bold text-ink">{p.name}</h3>
+                <div className="mt-2 space-y-2 font-body text-[14px] leading-relaxed text-ink-muted">
+                  {brandProfileText(p, locale).map((x, i) => (
+                    <p key={i} className={i === 0 ? "text-ink" : undefined}>
+                      {x}
+                    </p>
+                  ))}
+                </div>
+                {p.slug === "butterfly" && (
+                  <Link href={`/${locale}/butterfly`} prefetch={false} className="mt-3 inline-block font-body text-[13px] font-semibold text-accent hover:underline">
+                    {t.shop} →
+                  </Link>
+                )}
+              </article>
+            ))}
+          </div>
         </section>
 
         <section id="ittf" className="mt-10 scroll-mt-24">
@@ -308,8 +427,8 @@ export default async function BrandDirectoryPage({ params }: { params: Promise<{
           <h2 className="font-display text-[12px] font-bold uppercase tracking-[0.1em] text-ink-muted">{t.method}</h2>
           <p className="mt-2 max-w-3xl font-body text-[13px] leading-relaxed text-ink-muted">
             {locale === "ua"
-              ? `Кількість позицій — з бази обладнання ITTF станом на ${fetchedDate()}: рахуємо активні записи кожного бренду в розділах «накладки», «м'ячі», «столи» й «сітки». Список накладок ITTF діє до 31 грудня поточного року, тому цифри оновлюємо щороку. Компанія — юрособа, на яку бренд зареєстровано в ITTF. Країна, рік заснування й штаб-квартира — з Вікіпедії, офіційних сайтів брендів або з назви компанії в базі ITTF; джерело кожного рядка — в останній колонці таблиці. Якщо надійного джерела немає, стоїть «—».`
-              : `Количество позиций — из базы оборудования ITTF на ${fetchedDate()}: считаем активные записи каждого бренда в разделах «накладки», «мячи», «столы» и «сетки». Список накладок ITTF действует до 31 декабря текущего года, поэтому цифры обновляем ежегодно. Компания — юрлицо, на которое бренд зарегистрирован в ITTF. Страна, год основания и штаб-квартира — из Википедии, официальных сайтов брендов или из названия компании в базе ITTF; источник каждой строки — в последней колонке таблицы. Если надёжного источника нет, стоит «—».`}
+              ? `Кількість позицій — з бази обладнання ITTF станом на ${fetchedDate()}: рахуємо активні записи кожного бренду в розділах «накладки», «м'ячі», «столи» й «сітки». Список накладок ITTF діє до 31 грудня поточного року, тому цифри оновлюємо щороку. Компанія — юрособа, на яку бренд зареєстровано в ITTF. Тип накладки — як його вказує ITTF: гладкі (шипи всередину), короткі шипи назовні, довгі шипи, антитопспін. Країна, рік заснування й штаб-квартира — з Вікіпедії, офіційних сайтів брендів, реєстру торгових марок Німеччини (DPMA) або з назви компанії в базі ITTF; джерело кожного рядка — в останній колонці таблиці. Якщо надійного джерела немає, стоїть «—», а бренд лишається лише в повному списку ITTF.`
+              : `Количество позиций — из базы оборудования ITTF на ${fetchedDate()}: считаем активные записи каждого бренда в разделах «накладки», «мячи», «столы» и «сетки». Список накладок ITTF действует до 31 декабря текущего года, поэтому цифры обновляем ежегодно. Компания — юрлицо, на которое бренд зарегистрирован в ITTF. Тип накладки — как его указывает ITTF: гладкие (шипы внутрь), короткие шипы наружу, длинные шипы, антитопспин. Страна, год основания и штаб-квартира — из Википедии, официальных сайтов брендов, реестра товарных знаков Германии (DPMA) или из названия компании в базе ITTF; источник каждой строки — в последней колонке таблицы. Если надёжного источника нет, стоит «—», а бренд остаётся только в полном списке ITTF.`}
           </p>
           <a href={ITTF_SOURCE} target="_blank" rel="noopener" className="mt-2 inline-block font-body text-[13px] text-ink-muted hover:text-ink hover:underline">
             equipment.ittf.com

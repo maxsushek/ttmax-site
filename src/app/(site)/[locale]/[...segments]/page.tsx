@@ -961,6 +961,20 @@ function BrandHubLinks({
             ))}
         </ul>
       </section>
+
+      {/* Довідник брендів (/brendy, data/brandDirectory.ts): бренд серед інших за даними ITTF.
+          Шлях рядком, без імпорту модуля — інакше дані довідника потрапили б у цю велику сторінку. */}
+      <section>
+        <h2 className="mb-3 font-display text-[12px] font-bold uppercase tracking-[0.12em] text-ink-muted">
+          {locale === "ua" ? "Бренд серед інших" : "Бренд среди других"}
+        </h2>
+        <ul className="flex flex-wrap gap-2.5">
+          <HubTile
+            href={`/${locale}/brendy#porivnyannya`}
+            label={locale === "ua" ? `${brand.name} та інші бренди: дані ITTF` : `${brand.name} и другие бренды: данные ITTF`}
+          />
+        </ul>
+      </section>
     </div>
   );
 }

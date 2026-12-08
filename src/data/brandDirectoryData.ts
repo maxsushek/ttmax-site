@@ -3014,5 +3014,195 @@ export const BRAND_PROFILES: BrandProfile[] = [
       "ua": "Виробник тенісних столів і ракеток.",
       "ru": "Производитель теннисных столов и ракеток."
     }
+  },
+  {
+    "slug": "dr-neubauer",
+    "name": "Dr Neubauer",
+    "ittf": [
+      "Dr Neubauer"
+    ],
+    "country": {
+      "code": "DE",
+      "ua": "Німеччина",
+      "ru": "Германия"
+    },
+    "founded": null,
+    "city": null,
+    "url": "https://www.dr-neubauer.com/",
+    "sameAs": [],
+    "sources": {
+      "country": "https://de.wikipedia.org/wiki/Herbert_Neubauer"
+    },
+    "note": {
+      "ua": "Компанію Dr. Neubauer GmbH на початку 2000-х заснував Герберт Нойбауер — дипломат і багаторазовий чемпіон світу серед ветеранів. Спеціалізація — накладки й основи для гри шипами й антитопспіном.",
+      "ru": "Компанию Dr. Neubauer GmbH в начале 2000-х основал Герберт Нойбауэр — дипломат и многократный чемпион мира среди ветеранов. Специализация — накладки и основания для игры шипами и антитопспином."
+    }
+  },
+  {
+    "slug": "der-materialspezialist",
+    "name": "Der Materialspezialist",
+    "ittf": [
+      "Der Materialspezialist",
+      "Barna Original"
+    ],
+    "country": {
+      "code": "DE",
+      "ua": "Німеччина",
+      "ru": "Германия"
+    },
+    "founded": 2010,
+    "city": {
+      "ua": "Мюльгаузен-Ейінген",
+      "ru": "Мюльхаузен-Эинген"
+    },
+    "url": "https://www.der-materialspezialist.com/",
+    "sameAs": [],
+    "sources": {
+      "country": "https://www.der-materialspezialist.com/Impressum:_:4.html",
+      "founded": "https://www.der-materialspezialist.com/Ueber-uns:_:23.html",
+      "city": "https://www.der-materialspezialist.com/Impressum:_:4.html"
+    },
+    "note": {
+      "ua": "Компанію 2010 року заснував Гвідо Гойн; 2019-го до неї приєдналася марка Barna Original (у таблиці цифри обох марок разом).",
+      "ru": "Компанию в 2010 году основал Гвидо Хойн; в 2019-м к ней присоединилась марка Barna Original (в таблице цифры обеих марок вместе)."
+    }
+  },
+  {
+    "slug": "gewo",
+    "name": "Gewo",
+    "ittf": [
+      "Gewo"
+    ],
+    "country": {
+      "code": "DE",
+      "ua": "Німеччина",
+      "ru": "Германия"
+    },
+    "founded": null,
+    "city": {
+      "ua": "Генштедт-Ульцбург",
+      "ru": "Хенштедт-Ульцбург"
+    },
+    "url": "https://gewo.de/",
+    "sameAs": [],
+    "sources": {
+      "country": "https://register.dpma.de/DPMAregister/marke/register/1063921/DE",
+      "city": "https://register.dpma.de/DPMAregister/marke/register/1063921/DE"
+    },
+    "note": {
+      "ua": "Торгова марка GEWO в німецькому реєстрі (DPMA) належить компанії Contra-Sport Tischtennis Service.",
+      "ru": "Торговая марка GEWO в немецком реестре (DPMA) принадлежит компании Contra-Sport Tischtennis Service."
+    }
+  },
+  {
+    "slug": "spinlord",
+    "name": "SpinLord",
+    "ittf": [
+      "Spinlord"
+    ],
+    "country": {
+      "code": "DE",
+      "ua": "Німеччина",
+      "ru": "Германия"
+    },
+    "founded": null,
+    "city": {
+      "ua": "Борнгайм",
+      "ru": "Борнхайм"
+    },
+    "url": null,
+    "sameAs": [],
+    "sources": {
+      "country": "https://ttdd.eu/impressum",
+      "city": "https://ttdd.eu/impressum"
+    },
+    "note": {
+      "ua": "У базі ITTF бренд зареєстровано на німецький інтернет-магазин TTDD.",
+      "ru": "В базе ITTF бренд зарегистрирован на немецкий интернет-магазин TTDD."
+    }
+  },
+  {
+    "slug": "sauer-troeger",
+    "name": "Sauer & Tröger",
+    "ittf": [
+      "Sauer & Troeger"
+    ],
+    "country": {
+      "code": "DE",
+      "ua": "Німеччина",
+      "ru": "Германия"
+    },
+    "founded": null,
+    "city": {
+      "ua": "Гросмайшайд",
+      "ru": "Гросмайшайд"
+    },
+    "url": "https://www.sauer-troeger.com/",
+    "sameAs": [],
+    "sources": {
+      "country": "https://www.sauer-troeger.com/pages/impressum",
+      "city": "https://www.sauer-troeger.com/pages/impressum"
+    },
+    "note": {
+      "ua": "Засновник бренду — Себастьян Зауер.",
+      "ru": "Основатель бренда — Себастьян Зауэр."
+    }
+  },
+  {
+    "slug": "decathlon",
+    "name": "Decathlon (Pongori)",
+    "ittf": [
+      "Decathlon Pongori",
+      "Decathlon Kuikma"
+    ],
+    "country": {
+      "code": "FR",
+      "ua": "Франція",
+      "ru": "Франция"
+    },
+    "founded": 1976,
+    "city": {
+      "ua": "Вільнев-д'Аск",
+      "ru": "Вильнёв-д'Аск"
+    },
+    "url": null,
+    "sameAs": [],
+    "sources": {
+      "country": "https://fr.wikipedia.org/wiki/Decathlon_(entreprise)",
+      "founded": "https://fr.wikipedia.org/wiki/Decathlon_(entreprise)",
+      "city": "https://fr.wikipedia.org/wiki/Decathlon_(entreprise)"
+    },
+    "note": {
+      "ua": "Pongori і Kuikma — власні марки французької мережі Decathlon; рік і місто — мережі.",
+      "ru": "Pongori и Kuikma — собственные марки французской сети Decathlon; год и город — сети."
+    }
+  },
+  {
+    "slug": "tuttle",
+    "name": "Tuttle",
+    "ittf": [
+      "Tuttle",
+      "Blütenkirsche"
+    ],
+    "country": {
+      "code": "CN",
+      "ua": "Китай",
+      "ru": "Китай"
+    },
+    "founded": null,
+    "city": {
+      "ua": "Тяньцзінь",
+      "ru": "Тяньцзинь"
+    },
+    "url": null,
+    "sameAs": [],
+    "sources": {
+      "country": "https://equipment.ittf.com/#/equipment/racket_coverings",
+      "city": "https://equipment.ittf.com/#/equipment/racket_coverings"
+    },
+    "note": {
+      "ua": "У базі ITTF марки Tuttle і Blütenkirsche належать одній компанії — Tianjin Tuttle International Trade.",
+      "ru": "В базе ITTF марки Tuttle и Blütenkirsche принадлежат одной компании — Tianjin Tuttle International Trade."
+    }
   }
 ];
