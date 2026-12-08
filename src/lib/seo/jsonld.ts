@@ -887,43 +887,51 @@ export function itemListJsonLd(opts: {
     name,
     url,
     numberOfItems: items.length,
-    itemListElement: items.map((it, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      item: {
-        "@type": "Product",
-        "@id": productId(it.url),
-        name: it.name,
-        url: it.url,
-        ...(it.image ? { image: it.image } : {}),
-        ...(it.brand ? { brand: brandRef(it.brand) } : {}),
-        ...(typeof it.price === "number" && it.price > 0
-          ? {
-              // ⚠️ Під замовлення — те саме, що в productJsonLd картки: ціна «від» — це
-              // AggregateOffer з lowPrice, а BackOrder — «на складі немає, але замовити можна».
-              // До 02.12.2026 тут для них ішов Offer з OutOfStock: основи, які на картці можна
-              // замовити (заявка), у переліку категорії виглядали недоступними, а «від» — точною ціною.
-              offers: it.onOrder
-                ? {
-                    "@type": "AggregateOffer",
-                    lowPrice: it.price,
-                    priceCurrency: "UAH",
-                    availability: "https://schema.org/BackOrder",
-                    seller: ref(orgId()),
-                  }
-                : {
-                    "@type": "Offer",
-                    price: it.price,
-                    priceCurrency: "UAH",
-                    availability: it.inStock
-                      ? "https://schema.org/InStock"
-                      : "https://schema.org/OutOfStock",
-                    seller: ref(orgId()),
-                  },
-            }
-          : {}),
-      },
-    })),
+    itemListElement: items.map((it, i) => {
+      /**
+       * ⚠️ НАВІЩО: товар без ціни («Ціна за запитом») НЕ подаємо як Product. Google вимагає
+       * в Product одне з offers / review / aggregateRating, інакше елемент недійсний: 08.12.2026
+       * звіт «Описи товару» в Search Console показав 30 недійсних — усі з ItemList
+       * /ua/odyag/futbolky. Такий товар лишається в переліку звичайним ListItem з назвою й
+       * адресою: ШІ далі бачать повний асортимент, а Google не рахує його товаром без ціни.
+       */
+      if (!(typeof it.price === "number" && it.price > 0)) {
+        return { "@type": "ListItem", position: i + 1, name: it.name, url: it.url };
+      }
+      return {
+        "@type": "ListItem",
+        position: i + 1,
+        item: {
+          "@type": "Product",
+          "@id": productId(it.url),
+          name: it.name,
+          url: it.url,
+          ...(it.image ? { image: it.image } : {}),
+          ...(it.brand ? { brand: brandRef(it.brand) } : {}),
+          // ⚠️ Під замовлення — те саме, що в productJsonLd картки: ціна «від» — це
+          // AggregateOffer з lowPrice, а BackOrder — «на складі немає, але замовити можна».
+          // До 02.12.2026 тут для них ішов Offer з OutOfStock: основи, які на картці можна
+          // замовити (заявка), у переліку категорії виглядали недоступними, а «від» — точною ціною.
+          offers: it.onOrder
+            ? {
+                "@type": "AggregateOffer",
+                lowPrice: it.price,
+                priceCurrency: "UAH",
+                availability: "https://schema.org/BackOrder",
+                seller: ref(orgId()),
+              }
+            : {
+                "@type": "Offer",
+                price: it.price,
+                priceCurrency: "UAH",
+                availability: it.inStock
+                  ? "https://schema.org/InStock"
+                  : "https://schema.org/OutOfStock",
+                seller: ref(orgId()),
+              },
+        },
+      };
+    }),
   };
 }
 

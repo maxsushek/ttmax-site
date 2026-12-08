@@ -48,7 +48,6 @@ export default function robots(): MetadataRoute.Robots {
     return {
       rules: [{ userAgent: "*", disallow: "/" }],
       sitemap: `${siteConfig.url}/sitemap.xml`,
-      host: siteConfig.url,
     };
   }
 
@@ -58,9 +57,13 @@ export default function robots(): MetadataRoute.Robots {
     disallow: DISALLOW,
   });
 
+  /**
+   * ⚠️ Без `host`: директиву Host розуміє лише Yandex, а Google на неї дає попередження
+   * у звіті robots.txt Search Console (08.12.2026). Головне дзеркало задають 308-редиректи
+   * www → ttmax.com.ua і canonical, а Yandex ми свідомо нічого не надсилаємо.
+   */
   return {
     rules: [group("*"), group(SEARCH), group(AI_SEARCH), group(AI_TRAINING)],
     sitemap: `${siteConfig.url}/sitemap.xml`,
-    host: siteConfig.url,
   };
 }
