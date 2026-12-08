@@ -19,6 +19,7 @@ import { SIZE_CHARTS, SIZE_CHART_PATH, hasSizeCharts } from "@/data/sizeCharts";
 import { PRO_SETUPS, PRO_STATS_PATH } from "@/data/proSetups";
 import { BRAND_DIR_PATH, ITTF_FETCHED } from "@/data/brandDirectory";
 import { BF_HISTORY_PATH, BF_HISTORY_UPDATED } from "@/data/butterflyHistory";
+import { RANKS_PATH, RANKS_UPDATED } from "@/data/rankGuide";
 import { PLAYERS } from "@/data/players";
 import { getMediaMap, pickAll } from "@/lib/media/get";
 import { isHidden } from "@/lib/catalog/hidden";
@@ -95,6 +96,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Довідник брендів: lastMod — дата знімка бази обладнання ITTF.
   paths.push({ path: BRAND_DIR_PATH, priority: 0.6, freq: "monthly", lastMod: new Date(ITTF_FETCHED) });
   paths.push({ path: BF_HISTORY_PATH, priority: 0.5, freq: "monthly", lastMod: new Date(BF_HISTORY_UPDATED) });
+
+  // Розряди й рейтинги: lastMod — дата звірки з чинною редакцією норм ЄСКУ.
+  paths.push({ path: RANKS_PATH, priority: 0.6, freq: "monthly", lastMod: new Date(RANKS_UPDATED) });
 
   // Розмірна сітка Butterfly: lastMod — дата звірки таблиць з офіційними джерелами.
   if (hasSizeCharts()) {

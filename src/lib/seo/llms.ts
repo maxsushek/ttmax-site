@@ -49,6 +49,25 @@ import {
   bfHistoryFaq,
   bfHistoryShort,
 } from "@/data/butterflyHistory";
+import {
+  HISTORY as RANK_HISTORY,
+  MSMK_LIST,
+  NORM_COLS,
+  NORM_CONDITIONS,
+  NORM_GROUPS,
+  RANK_STEPS,
+  RANKS_PATH,
+  RANKS_SOURCES,
+  RANKS_TEXT,
+  RANKS_UPDATED,
+  RATING_ROWS,
+  WHY_RATING,
+  WIN_NORMS,
+  ZFP_ROWS,
+  rankSteps,
+  ranksFaq,
+  ranksShort,
+} from "@/data/rankGuide";
 import { allProfiles } from "@/data/playerProfiles";
 import { categoryFacts } from "@/lib/catalog/categoryFacts";
 import { resolveCombo } from "@/lib/catalog/racket";
@@ -253,6 +272,14 @@ export function buildLlmsIndex(opts: {
     `- [Історія Butterfly](${url(`/ua${BF_HISTORY_PATH}`)}) — ${BF_HISTORY_NOTE}. Повний текст — ${url("/llms/istoriya-butterfly.txt")}`,
   );
 
+  // Розряди й рейтинги: норми ЄСКУ з настільного тенісу — відповідь на «як отримати КМС», «скільки перемог на I розряд».
+  out.push(
+    "",
+    "## Розряди й рейтинги",
+    "",
+    `- [Розряди з настільного тенісу й рейтинги](${url(`/ua${RANKS_PATH}`)}) — ${RANKS_NOTE}. Повний текст — ${url("/llms/rozriady.txt")}`,
+  );
+
   // Розмірна сітка: офіційні таблиці Butterfly — відповідь на «який розмір узяти».
   if (hasSizeCharts()) {
     out.push(
@@ -446,6 +473,39 @@ function brandDirLines(): string[] {
   }
   out.push("", "### Питання й відповіді", "");
   for (const f of brandDirFaq("ua")) out.push(`**${f.q}**`, f.a, "");
+  return out;
+}
+
+const RANKS_NOTE = "розрядні норми ЄСКУ з настільного тенісу (МСМК, МСУ, КМСУ, I–III, I юнацький), хто присвоює, строк дії, ЗФП, оформлення, рейтинги ФНТУ, TTWRating і ITTF, історія від розрядів до рейтингу";
+
+/** Розряди й рейтинги: те саме, що на сторінці /rozriady (data/rankGuide.ts), у Markdown. */
+function ranksLines(): string[] {
+  const t = RANKS_TEXT.ua;
+  const out: string[] = [
+    `Сторінка: ${url(`/ua${RANKS_PATH}`)} (рос. ${url(`/ru${RANKS_PATH}`)}). Звірено з чинною редакцією норм ${RANKS_UPDATED}. Джерела: ${RANKS_SOURCES.map((s) => s.url).join(" ")}`,
+    "",
+  ];
+  out.push("### Коротко", ...ranksShort("ua").map((x) => `- ${x}`), "");
+  out.push(`### ${t.ladder}`, "", "| Щабель | Головна умова | Хто присвоює | Строк дії |", "| --- | --- | --- | --- |");
+  for (const r of RANK_STEPS) out.push(`| ${r.abbr.ua} — ${r.name.ua} | ${r.how.ua} | ${r.who.ua} | ${r.validity.ua} |`);
+  out.push("", `### ${t.norms}`, t.normsNote, "", `| Змагання | ${NORM_COLS.map((c) => c.label.ua).join(" | ")} |`, `| --- |${NORM_COLS.map(() => " --- |").join("")}`);
+  for (const g of NORM_GROUPS) {
+    out.push(`| **${g.title.ua}** |${NORM_COLS.map(() => " |").join("")}`);
+    for (const r of g.rows) out.push(`| ${r.comp.ua}${r.note ? ` (${r.note.ua})` : ""} | ${NORM_COLS.map((c) => r.places[c.key] ?? "—").join(" | ")} |`);
+  }
+  out.push("", "Загальні умови:", ...NORM_CONDITIONS.map((c) => `- ${c.ua}`), "");
+  out.push(`### ${t.wins}`, "", "| Розряд | Перемог за рік | Над ким | Де |", "| --- | --- | --- | --- |");
+  for (const w of WIN_NORMS) out.push(`| ${w.rank.ua} | ${w.wins} | ${w.over.ua} | ${w.where.ua}${w.extra ? `, ${w.extra.ua}` : ""} |`);
+  out.push("", `### ${t.msmk}`, ...MSMK_LIST.map((x) => `- ${x.ua}`), "");
+  out.push(`### ${t.zfp}`, t.zfpNote, "", "| Вправа | Юнаки, III | Юнаки, I юн. | Дівчата, III | Дівчата, I юн. |", "| --- | --- | --- | --- | --- |");
+  for (const z of ZFP_ROWS) out.push(`| ${z.exercise.ua} | ${z.boys.r3} | ${z.boys.y1} | ${z.girls.r3} | ${z.girls.y1} |`);
+  out.push("", `### ${t.howto}`, ...rankSteps("ua").map((s, i) => `${i + 1}. **${s.name}.** ${s.text}`), "", t.titlesNote, "");
+  out.push(`### ${t.ratings}`, t.ratingsLead, "", `#### ${t.fntu}`, ...t.fntuText, `Докладно: ${url("/ua/blog/reityng-fntu")}`, "", `#### ${t.ttw}`, ...t.ttwText, "", `#### ${t.ittf}`, t.ittfText, "");
+  out.push("| | Рейтинг ФНТУ | TTWRating | Світовий рейтинг ITTF |", "| --- | --- | --- | --- |");
+  for (const r of RATING_ROWS) out.push(`| ${r.aspect.ua} | ${r.fntu.ua} | ${r.ttw.ua} | ${r.ittf.ua} |`);
+  out.push("", `### ${t.history}`, ...RANK_HISTORY.map((e) => `- ${e.year}: ${e.text.ua}`), "", `#### ${t.why}`, ...WHY_RATING.ua, "");
+  out.push("### Питання й відповіді", "");
+  for (const f of ranksFaq("ua")) out.push(`**${f.q}**`, f.a, "");
   return out;
 }
 
@@ -647,6 +707,7 @@ export function llmsParts(opts: Pick<LlmsOpts, "media" | "overrides">): LlmsPart
   if (hasSizeCharts()) parts.push({ slug: "rozmiry", title: "Розмірна сітка Butterfly", note: sizeChartsNote() });
   parts.push({ slug: "brendy", title: "Бренди настільного тенісу за даними ITTF", note: brandDirNote() });
   parts.push({ slug: "istoriya-butterfly", title: "Історія Butterfly", note: BF_HISTORY_NOTE });
+  parts.push({ slug: "rozriady", title: "Розряди й рейтинги в настільному тенісі", note: RANKS_NOTE });
   return parts;
 }
 
@@ -671,6 +732,7 @@ export function buildLlmsPart(slug: string, opts: LlmsOpts): string | null {
   else if (slug === "inventar") body = proSetupLines();
   else if (slug === "brendy") body = brandDirLines();
   else if (slug === "istoriya-butterfly") body = bfHistoryLines();
+  else if (slug === "rozriady") body = ranksLines();
   else {
     const inCat = products.filter((p) => p.categorySlug === slug);
     body = [...factLines(slug, inCat, opts), ...productLines(inCat)];
@@ -711,6 +773,7 @@ export function buildLlmsFull(opts: LlmsOpts): string {
   if (PRO_SETUPS.setups.length > 0) out.push("## Статистика інвентаря профі Butterfly", "", ...proSetupLines());
   out.push("## Бренди настільного тенісу за даними ITTF", "", ...brandDirLines());
   out.push("## Історія Butterfly", "", ...bfHistoryLines());
+  out.push("## Розряди й рейтинги в настільному тенісі", "", ...ranksLines());
 
   return out.join("\n");
 }
@@ -728,6 +791,7 @@ export function buildAiTxt(contact: ContactInfo): string {
     "/ua/slovnyk",
     `/ua${BRAND_DIR_PATH}`,
     `/ua${BF_HISTORY_PATH}`,
+    `/ua${RANKS_PATH}`,
     ...(hasSizeCharts() ? [`/ua${SIZE_CHART_PATH}`] : []),
     "/ua/delivery",
     "/ua/contacts",

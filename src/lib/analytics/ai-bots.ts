@@ -87,6 +87,7 @@ export function pageType(pathname: string): string {
   if (first === "slovnyk") return "glossary";
   if (first === "brendy") return second ? "brand_history" : "brands_dir";
   if (first === "rozmirna-sitka") return "size_chart";
+  if (first === "rozriady") return "rank_guide";
   if (["delivery", "payment", "returns", "contacts", "about", "vidguky", "privacy", "terms"].includes(first!)) return "info";
   if (first === "butterfly" && third) return "product";
   if (first === "butterfly") return "brand";

@@ -150,6 +150,8 @@ export function Footer({
     { label: locale === "ua" ? "Словник настільного тенісу" : "Словарь настольного тенниса", href: `/${locale}/slovnyk` },
     // Довідник брендів за даними ITTF (data/brandDirectory.ts) — шлях рядком з тієї ж причини, що нижче.
     { label: locale === "ua" ? "Бренди настільного тенісу" : "Бренды настольного тенниса", href: `/${locale}/brendy` },
+    // Розряди й рейтинги (data/rankGuide.ts): норми ЄСКУ, рейтинги ФНТУ / TTW / ITTF.
+    { label: locale === "ua" ? "Розряди й рейтинги" : "Разряды и рейтинги", href: `/${locale}/rozriady` },
     // Розмірна сітка одягу й взуття (data/sizeCharts.ts). Шлях рядком, без імпорту даних:
     // футер — клієнтський компонент, таблиці не мають потрапити в його бандл.
     { label: locale === "ua" ? "Розмірна сітка Butterfly" : "Размерная сетка Butterfly", href: `/${locale}/rozmirna-sitka` },

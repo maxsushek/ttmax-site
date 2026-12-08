@@ -1091,6 +1091,60 @@ export function brandHistoryJsonLd(opts: {
 }
 
 /**
+ * Розряди й рейтинги (/rozriady): Article + DefinedTermSet щаблів ЄСКУ (звання й розряди).
+ * @id щабля — URL сторінки з якорем рядка таблиці (#kmsu, #rozriad-1…), тож асистент може
+ * послатися саме на «КМСУ з настільного тенісу». Описи — ті самі, що в таблиці на сторінці.
+ */
+export function rankGuideJsonLd(opts: {
+  url: string;
+  headline: string;
+  description: string;
+  inLanguage: string;
+  datePublished: string;
+  dateModified: string;
+  citation: string[];
+  setName: string;
+  terms: { id: string; name: string; alternateName: string; description: string }[];
+}) {
+  const { url } = opts;
+  const setId = `${url}#ranks`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "@id": `${url}#article`,
+        headline: opts.headline,
+        description: opts.description,
+        inLanguage: opts.inLanguage,
+        datePublished: opts.datePublished,
+        dateModified: opts.dateModified,
+        mainEntityOfPage: url,
+        author: ref(orgId()),
+        publisher: ref(orgId()),
+        about: [{ "@type": "Thing", name: "Table tennis" }, ref(setId)],
+        citation: opts.citation,
+      },
+      {
+        "@type": "DefinedTermSet",
+        "@id": setId,
+        name: opts.setName,
+        inLanguage: opts.inLanguage,
+        url,
+        hasDefinedTerm: opts.terms.map((t) => ({
+          "@type": "DefinedTerm",
+          "@id": `${url}#${t.id}`,
+          name: t.name,
+          alternateName: t.alternateName,
+          description: t.description,
+          inDefinedTermSet: ref(setId),
+        })),
+      },
+    ],
+  };
+}
+
+/**
  * Словник (/slovnyk): DefinedTermSet + DefinedTerm на кожен термін. @id терміна — URL сторінки
  * з якорем (#slug), тож на нього посилаються статті й асистенти, а розмітка збігається з видимим
  * текстом (визначення на сторінці те саме, що в description).
