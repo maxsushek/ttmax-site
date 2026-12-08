@@ -1013,6 +1013,76 @@ export function brandDirectoryJsonLd(opts: {
 }
 
 /**
+ * Історія бренду (/brendy/butterfly): Article про бренд + Organization компанії-власника із
+ * засновником, датою, адресою й дочірніми компаніями. Бренд — посиланням на вузол із графа сайту
+ * (brandId), щоб не дублювати його опис. Усі значення — ті самі, що видно на сторінці.
+ */
+export function brandHistoryJsonLd(opts: {
+  url: string;
+  headline: string;
+  description: string;
+  inLanguage: string;
+  datePublished: string;
+  dateModified: string;
+  brandSlug: string;
+  citation: string[];
+  company: {
+    name: string;
+    alternateName: string;
+    url: string;
+    sameAs: string[];
+    foundingDate: string;
+    foundingLocation: string;
+    founder: { name: string; birthDate: string; deathDate: string };
+    address: { streetAddress: string; addressLocality: string; postalCode: string; addressCountry: string };
+    slogan: string;
+    subOrganizations: { name: string; addressLocality: string; addressCountry: string; url?: string }[];
+  };
+}) {
+  const { url, company: c } = opts;
+  const companyId = `${url}#company`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "@id": `${url}#article`,
+        headline: opts.headline,
+        description: opts.description,
+        inLanguage: opts.inLanguage,
+        datePublished: opts.datePublished,
+        dateModified: opts.dateModified,
+        mainEntityOfPage: url,
+        author: ref(orgId()),
+        publisher: ref(orgId()),
+        about: [ref(brandId(opts.brandSlug)), ref(companyId)],
+        citation: opts.citation,
+      },
+      {
+        "@type": "Organization",
+        "@id": companyId,
+        name: c.name,
+        alternateName: c.alternateName,
+        url: c.url,
+        sameAs: c.sameAs,
+        foundingDate: c.foundingDate,
+        foundingLocation: { "@type": "Place", name: c.foundingLocation },
+        founder: { "@type": "Person", name: c.founder.name, birthDate: c.founder.birthDate, deathDate: c.founder.deathDate },
+        address: { "@type": "PostalAddress", ...c.address },
+        slogan: c.slogan,
+        brand: ref(brandId(opts.brandSlug)),
+        subOrganization: c.subOrganizations.map((s) => ({
+          "@type": "Organization",
+          name: s.name,
+          address: { "@type": "PostalAddress", addressLocality: s.addressLocality, addressCountry: s.addressCountry },
+          ...(s.url ? { url: s.url } : {}),
+        })),
+      },
+    ],
+  };
+}
+
+/**
  * Словник (/slovnyk): DefinedTermSet + DefinedTerm на кожен термін. @id терміна — URL сторінки
  * з якорем (#slug), тож на нього посилаються статті й асистенти, а розмітка збігається з видимим
  * текстом (визначення на сторінці те саме, що в description).

@@ -542,6 +542,8 @@ const BRAND_CONTENT: Record<string, RichContent> = {
       { label: { ua: "Японська, європейська чи китайська версія основи", ru: "Японская, европейская или китайская версия основания" }, href: "/blog/versii-osnov-butterfly" },
       { label: { ua: "Інвентар профі Butterfly", ru: "Инвентарь профи Butterfly" }, href: "/blog/inventar-profi-butterfly" },
       { label: { ua: "Гравці Butterfly", ru: "Игроки Butterfly" }, href: "/igroki" },
+      // Історія бренду за офіційним сайтом (data/butterflyHistory.ts) — відповідь на «історія Butterfly».
+      { label: { ua: "Історія Butterfly", ru: "История Butterfly" }, href: "/brendy/butterfly" },
     ],
   },
 };

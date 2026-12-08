@@ -501,7 +501,7 @@ export function brandDirFaq(l: Locale): BrandFaq[] {
     if (bf && bfs)
       out.push({
         q: "Butterfly — це яка країна?",
-        a: `Butterfly — японський бренд компанії Tamasu (у базі ITTF — ${bfs.orgs[0] ?? "Tamasu"}), заснованої ${bf.founded} року в місті Янаї; штаб-квартира — у Токіо. У базі ITTF у Butterfly ${kit(bfs)}.`,
+        a: `Butterfly — японський бренд компанії Tamasu (у базі ITTF — ${bfs.orgs[0] ?? "Tamasu"}), заснованої ${bf.founded} року в Токіо, де й нині її штаб-квартира (історія почалася 1946-го з магазину в Янаї). У базі ITTF у Butterfly ${kit(bfs)}.`,
       });
     if (vs.length)
       out.push({
@@ -554,7 +554,7 @@ export function brandDirFaq(l: Locale): BrandFaq[] {
   if (bf && bfs)
     out.push({
       q: "Butterfly — какая страна?",
-      a: `Butterfly — японский бренд компании Tamasu (в базе ITTF — ${bfs.orgs[0] ?? "Tamasu"}), основанной в ${bf.founded} году в городе Янаи; штаб-квартира — в Токио. В базе ITTF у Butterfly ${kit(bfs)}.`,
+      a: `Butterfly — японский бренд компании Tamasu (в базе ITTF — ${bfs.orgs[0] ?? "Tamasu"}), основанной в ${bf.founded} году в Токио, где и сейчас её штаб-квартира (история началась в 1946-м с магазина в Янаи). В базе ITTF у Butterfly ${kit(bfs)}.`,
     });
   if (vs.length)
     out.push({
@@ -619,6 +619,7 @@ export const BRAND_DIR_TEXT = {
     updated: "Дані ITTF станом на",
     larc: "Що таке список накладок ITTF (LARC)",
     shop: "Інвентар Butterfly в магазині",
+    history: "Історія Butterfly",
   },
   ru: {
     title: "Бренды настольного тенниса: таблица по данным ITTF | TTMAX",
@@ -661,5 +662,6 @@ export const BRAND_DIR_TEXT = {
     updated: "Данные ITTF на",
     larc: "Что такое список накладок ITTF (LARC)",
     shop: "Инвентарь Butterfly в магазине",
+    history: "История Butterfly",
   },
 } satisfies Record<Locale, unknown>;

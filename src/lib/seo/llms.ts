@@ -38,6 +38,17 @@ import {
   fetchedDate,
   profilesRanked,
 } from "@/data/brandDirectory";
+import {
+  BF_FACTS,
+  BF_HISTORY_PATH,
+  BF_LOGOS,
+  BF_NAME,
+  BF_PERIODS,
+  BF_PRODUCTS,
+  BF_SOURCES,
+  bfHistoryFaq,
+  bfHistoryShort,
+} from "@/data/butterflyHistory";
 import { allProfiles } from "@/data/playerProfiles";
 import { categoryFacts } from "@/lib/catalog/categoryFacts";
 import { resolveCombo } from "@/lib/catalog/racket";
@@ -239,6 +250,7 @@ export function buildLlmsIndex(opts: {
     "## Бренди настільного тенісу",
     "",
     `- [Бренди настільного тенісу: таблиця за даними ITTF](${url(`/ua${BRAND_DIR_PATH}`)}) — ${brandDirNote()}. Повний текст — ${url("/llms/brendy.txt")}`,
+    `- [Історія Butterfly](${url(`/ua${BF_HISTORY_PATH}`)}) — ${BF_HISTORY_NOTE}. Повний текст — ${url("/llms/istoriya-butterfly.txt")}`,
   );
 
   // Розмірна сітка: офіційні таблиці Butterfly — відповідь на «який розмір узяти».
@@ -437,6 +449,28 @@ function brandDirLines(): string[] {
   return out;
 }
 
+const BF_HISTORY_NOTE = "хронологія 1946–2025, засновник, компанія Tamasu Co., Ltd. і роки виходу ключових продуктів — за офіційним сайтом Butterfly";
+
+/** Історія Butterfly: те саме, що на сторінці /brendy/butterfly (data/butterflyHistory.ts), у Markdown. */
+function bfHistoryLines(): string[] {
+  const out: string[] = [
+    `Сторінка: ${url(`/ua${BF_HISTORY_PATH}`)} (рос. ${url(`/ru${BF_HISTORY_PATH}`)}). Джерела — офіційний сайт Butterfly: ${Object.values(BF_SOURCES).join(" ")}`,
+    "",
+  ];
+  out.push("### Коротко", ...bfHistoryShort("ua").map((x) => `- ${x}`), "");
+  out.push("### Компанія", ...BF_FACTS.map((f) => `- ${f.label.ua}: ${f.value.ua}`), "");
+  out.push("### Що означає назва", BF_NAME.ua, "", BF_LOGOS.ua, "");
+  out.push("### Хронологія", "");
+  for (const p of BF_PERIODS) {
+    out.push(`#### ${p.years} — ${p.title.ua}`, p.lead.ua, "", ...p.events.map((e) => `- ${e.year}: ${e.text.ua}`), "");
+  }
+  out.push("### Ключові продукти за роками", "", "| Рік | Продукт | Тип | Що нового |", "| --- | --- | --- | --- |");
+  for (const p of BF_PRODUCTS) out.push(`| ${p.year} | ${p.name} | ${p.kind.ua} | ${p.what.ua} |`);
+  out.push("", "### Питання й відповіді", "");
+  for (const f of bfHistoryFaq("ua")) out.push(`**${f.q}**`, f.a, "");
+  return out;
+}
+
 /**
  * «16 таблиць: одяг…» — підпис частини й рядка в llms.txt.
  * ⚠️ Перелік складено руками (назви розділів містять двокрапки й бренд — у рядок через кому вони
@@ -612,6 +646,7 @@ export function llmsParts(opts: Pick<LlmsOpts, "media" | "overrides">): LlmsPart
   if (GLOSSARY.length > 0) parts.push({ slug: "slovnyk", title: "Словник настільного тенісу", note: `${plural(GLOSSARY.length, "термін", "терміни", "термінів")} із визначеннями` });
   if (hasSizeCharts()) parts.push({ slug: "rozmiry", title: "Розмірна сітка Butterfly", note: sizeChartsNote() });
   parts.push({ slug: "brendy", title: "Бренди настільного тенісу за даними ITTF", note: brandDirNote() });
+  parts.push({ slug: "istoriya-butterfly", title: "Історія Butterfly", note: BF_HISTORY_NOTE });
   return parts;
 }
 
@@ -635,6 +670,7 @@ export function buildLlmsPart(slug: string, opts: LlmsOpts): string | null {
   else if (slug === "rozmiry") body = sizeChartLines();
   else if (slug === "inventar") body = proSetupLines();
   else if (slug === "brendy") body = brandDirLines();
+  else if (slug === "istoriya-butterfly") body = bfHistoryLines();
   else {
     const inCat = products.filter((p) => p.categorySlug === slug);
     body = [...factLines(slug, inCat, opts), ...productLines(inCat)];
@@ -674,6 +710,7 @@ export function buildLlmsFull(opts: LlmsOpts): string {
   if (hasSizeCharts()) out.push("## Розмірна сітка Butterfly", "", ...sizeChartLines());
   if (PRO_SETUPS.setups.length > 0) out.push("## Статистика інвентаря профі Butterfly", "", ...proSetupLines());
   out.push("## Бренди настільного тенісу за даними ITTF", "", ...brandDirLines());
+  out.push("## Історія Butterfly", "", ...bfHistoryLines());
 
   return out.join("\n");
 }
@@ -690,6 +727,7 @@ export function buildAiTxt(contact: ContactInfo): string {
     `/ua${PRO_STATS_PATH}`,
     "/ua/slovnyk",
     `/ua${BRAND_DIR_PATH}`,
+    `/ua${BF_HISTORY_PATH}`,
     ...(hasSizeCharts() ? [`/ua${SIZE_CHART_PATH}`] : []),
     "/ua/delivery",
     "/ua/contacts",

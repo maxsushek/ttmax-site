@@ -973,6 +973,9 @@ function BrandHubLinks({
             href={`/${locale}/brendy#porivnyannya`}
             label={locale === "ua" ? `${brand.name} та інші бренди: дані ITTF` : `${brand.name} и другие бренды: данные ITTF`}
           />
+          {brand.slug === "butterfly" && (
+            <HubTile href={`/${locale}/brendy/butterfly`} label={locale === "ua" ? "Історія Butterfly" : "История Butterfly"} />
+          )}
         </ul>
       </section>
     </div>

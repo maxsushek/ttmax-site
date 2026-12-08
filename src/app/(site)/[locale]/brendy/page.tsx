@@ -27,6 +27,7 @@ import {
   profilesRanked,
   type BrandProfile,
 } from "@/data/brandDirectory";
+import { BF_HISTORY_PATH } from "@/data/butterflyHistory";
 
 export const revalidate = false;
 
@@ -340,9 +341,14 @@ export default async function BrandDirectoryPage({ params }: { params: Promise<{
                   ))}
                 </div>
                 {p.slug === "butterfly" && (
-                  <Link href={`/${locale}/butterfly`} prefetch={false} className="mt-3 inline-block font-body text-[13px] font-semibold text-accent hover:underline">
-                    {t.shop} →
-                  </Link>
+                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+                    <Link href={`/${locale}${BF_HISTORY_PATH}`} prefetch={false} className="font-body text-[13px] font-semibold text-accent hover:underline">
+                      {t.history} →
+                    </Link>
+                    <Link href={`/${locale}/butterfly`} prefetch={false} className="font-body text-[13px] font-semibold text-accent hover:underline">
+                      {t.shop} →
+                    </Link>
+                  </div>
                 )}
               </article>
             ))}

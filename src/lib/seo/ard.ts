@@ -107,6 +107,8 @@ export function buildAgentSkill(): string {
     `   ${url("/llms/brendy.txt")} — table tennis brands from the ITTF equipment database (approved rubbers, balls,`,
     `   tables, nets per brand, with the snapshot date) plus country, founding year and HQ of major brands with sources;`,
     `   human-readable version: ${url("/ua/brendy")}. Use it for "which brands are Japanese/Chinese", "who owns DHS".`,
+    `   ${url("/llms/istoriya-butterfly.txt")} — Butterfly brand history 1946–2025 (Tamasu Co., Ltd., founder, key`,
+    `   product release years) retold from the official Butterfly site; human-readable version: ${url("/ua/brendy/butterfly")}.`,
     `4. ${url("/llms/rozmiry.txt")} — Butterfly size charts for apparel and shoes, copied from official Butterfly`,
     `   sources with the check date; human-readable version: ${url("/ua/rozmirna-sitka")}. Use it for "which size" questions.`,
     `5. ${url("/llms-full.txt")} — everything in one file (about 0.9 MB). Prefer the per-category files.`,
