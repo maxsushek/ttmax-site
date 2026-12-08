@@ -17,6 +17,7 @@ import { allProfiles } from "@/data/playerProfiles";
 import { GLOSSARY, GLOSSARY_CHECKED, glossaryPages } from "@/data/glossary";
 import { SIZE_CHARTS, SIZE_CHART_PATH, hasSizeCharts } from "@/data/sizeCharts";
 import { PRO_SETUPS, PRO_STATS_PATH } from "@/data/proSetups";
+import { BRAND_DIR_PATH, ITTF_FETCHED } from "@/data/brandDirectory";
 import { PLAYERS } from "@/data/players";
 import { getMediaMap, pickAll } from "@/lib/media/get";
 import { isHidden } from "@/lib/catalog/hidden";
@@ -89,6 +90,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       paths.push({ path: `/slovnyk/${g.slug}`, priority: 0.5, freq: "monthly", lastMod: new Date(GLOSSARY_CHECKED) });
     }
   }
+
+  // Довідник брендів: lastMod — дата знімка бази обладнання ITTF.
+  paths.push({ path: BRAND_DIR_PATH, priority: 0.6, freq: "monthly", lastMod: new Date(ITTF_FETCHED) });
 
   // Розмірна сітка Butterfly: lastMod — дата звірки таблиць з офіційними джерелами.
   if (hasSizeCharts()) {

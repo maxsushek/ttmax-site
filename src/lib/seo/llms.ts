@@ -24,6 +24,16 @@ import { getExpert } from "@/data/catalog/expert";
 import { catalogBrands } from "@/data/catalog/brands";
 import { getAllPosts } from "@/data/blog";
 import { GLOSSARY, GLOSSARY_CATEGORIES, glossaryByCategory, glossaryTermPath } from "@/data/glossary";
+import {
+  BRAND_DIR_PATH,
+  ITTF_BRANDS,
+  ITTF_SOURCE,
+  ITTF_TOTALS,
+  brandDirFaq,
+  brandDirShort,
+  fetchedDate,
+  profilesRanked,
+} from "@/data/brandDirectory";
 import { allProfiles } from "@/data/playerProfiles";
 import { categoryFacts } from "@/lib/catalog/categoryFacts";
 import { resolveCombo } from "@/lib/catalog/racket";
@@ -219,6 +229,14 @@ export function buildLlmsIndex(opts: {
     );
   }
 
+  // Довідник брендів: таблиця виробників за даними ITTF — відповідь на «які бренди японські», «чия фірма DHS».
+  out.push(
+    "",
+    "## Бренди настільного тенісу",
+    "",
+    `- [Бренди настільного тенісу: таблиця за даними ITTF](${url(`/ua${BRAND_DIR_PATH}`)}) — ${brandDirNote()}. Повний текст — ${url("/llms/brendy.txt")}`,
+  );
+
   // Розмірна сітка: офіційні таблиці Butterfly — відповідь на «який розмір узяти».
   if (hasSizeCharts()) {
     out.push(
@@ -357,6 +375,50 @@ function glossaryLines(): string[] {
     }
     out.push("");
   }
+  return out;
+}
+
+/** «186 брендів, 1724 накладки…» — підпис частини й рядка в llms.txt. */
+function brandDirNote(): string {
+  const T = ITTF_TOTALS;
+  return `${plural(T.brands, "бренд", "бренди", "брендів")} з базою ITTF станом на ${fetchedDate()} (${plural(T.coverings, "накладка", "накладки", "накладок")}, ${plural(T.balls, "м'яч", "м'ячі", "м'ячів")}, ${plural(T.tables, "стіл", "столи", "столів")}); країна, рік заснування й штаб-квартира найбільших брендів із джерелами`;
+}
+
+/**
+ * Довідник брендів: «Коротко», таблиця найбільших брендів, усі бренди ITTF і FAQ — ті самі дані,
+ * що на сторінці /brendy (data/brandDirectory.ts), у Markdown.
+ */
+function brandDirLines(): string[] {
+  const out: string[] = [`Сторінка: ${url(`/ua${BRAND_DIR_PATH}`)} (рос. ${url(`/ru${BRAND_DIR_PATH}`)}). Джерело цифр: ${ITTF_SOURCE}`, ""];
+  out.push("### Коротко", ...brandDirShort("ua").map((x) => `- ${x}`), "");
+  out.push(
+    "### Найбільші бренди",
+    "",
+    "| Бренд | Країна | Рік заснування | Штаб-квартира | Компанія (ITTF) | Накладки | М'ячі | Столи | Сітки | Джерело |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+  );
+  for (const { p, s } of profilesRanked()) {
+    const src = [...new Set([p.sources.country, p.sources.founded, p.sources.city].filter(Boolean))].join(" ");
+    out.push(
+      `| ${p.name} | ${p.country.ua} | ${p.founded ?? "—"} | ${p.city?.ua ?? "—"} | ${s.orgs.join("; ") || "—"} | ${s.coverings} | ${s.balls} | ${s.tables} | ${s.nets} | ${src} |`,
+    );
+  }
+  out.push("");
+  for (const { p } of profilesRanked()) if (p.note) out.push(`- ${p.name}: ${p.note.ua}`);
+  out.push(
+    "",
+    "### Усі бренди в базі обладнання ITTF",
+    "",
+    "| Бренд | Компанія (ITTF) | Накладки | з них гладкі / короткі шипи / довгі шипи / анти | М'ячі | Столи | Сітки |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+  );
+  for (const b of ITTF_BRANDS) {
+    out.push(
+      `| ${b.name} | ${b.org ?? "—"} | ${b.coverings} | ${b.inverted} / ${b.pimplesOut} / ${b.longPimples} / ${b.anti} | ${b.balls} | ${b.tables} | ${b.nets} |`,
+    );
+  }
+  out.push("", "### Питання й відповіді", "");
+  for (const f of brandDirFaq("ua")) out.push(`**${f.q}**`, f.a, "");
   return out;
 }
 
@@ -534,6 +596,7 @@ export function llmsParts(opts: Pick<LlmsOpts, "media" | "overrides">): LlmsPart
   if (PRO_SETUPS.setups.length > 0) parts.push({ slug: "inventar", title: "Статистика інвентаря профі Butterfly", note: proStatsNote() });
   if (GLOSSARY.length > 0) parts.push({ slug: "slovnyk", title: "Словник настільного тенісу", note: `${plural(GLOSSARY.length, "термін", "терміни", "термінів")} із визначеннями` });
   if (hasSizeCharts()) parts.push({ slug: "rozmiry", title: "Розмірна сітка Butterfly", note: sizeChartsNote() });
+  parts.push({ slug: "brendy", title: "Бренди настільного тенісу за даними ITTF", note: brandDirNote() });
   return parts;
 }
 
@@ -556,6 +619,7 @@ export function buildLlmsPart(slug: string, opts: LlmsOpts): string | null {
   else if (slug === "slovnyk") body = glossaryLines();
   else if (slug === "rozmiry") body = sizeChartLines();
   else if (slug === "inventar") body = proSetupLines();
+  else if (slug === "brendy") body = brandDirLines();
   else {
     const inCat = products.filter((p) => p.categorySlug === slug);
     body = [...factLines(slug, inCat, opts), ...productLines(inCat)];
@@ -594,6 +658,7 @@ export function buildLlmsFull(opts: LlmsOpts): string {
   if (GLOSSARY.length > 0) out.push("## Словник настільного тенісу", "", ...glossaryLines());
   if (hasSizeCharts()) out.push("## Розмірна сітка Butterfly", "", ...sizeChartLines());
   if (PRO_SETUPS.setups.length > 0) out.push("## Статистика інвентаря профі Butterfly", "", ...proSetupLines());
+  out.push("## Бренди настільного тенісу за даними ITTF", "", ...brandDirLines());
 
   return out.join("\n");
 }
@@ -609,6 +674,7 @@ export function buildAiTxt(contact: ContactInfo): string {
     "/ua/igroki",
     `/ua${PRO_STATS_PATH}`,
     "/ua/slovnyk",
+    `/ua${BRAND_DIR_PATH}`,
     ...(hasSizeCharts() ? [`/ua${SIZE_CHART_PATH}`] : []),
     "/ua/delivery",
     "/ua/contacts",

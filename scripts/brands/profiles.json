@@ -1,0 +1,386 @@
+{
+  "_comment": "Звірені факти про бренди для /brendy. Кожен факт (country, founded, city) — з джерелом у sources; без джерела — null. city — нинішня штаб-квартира. Звірено 08.12.2026.",
+  "profiles": [
+    {
+      "slug": "butterfly",
+      "name": "Butterfly",
+      "ittf": ["Butterfly"],
+      "country": { "code": "JP", "ua": "Японія", "ru": "Япония" },
+      "founded": 1950,
+      "city": { "ua": "Токіо", "ru": "Токио" },
+      "url": "https://www.butterfly-global.com/",
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q1473163",
+        "https://en.wikipedia.org/wiki/Butterfly_(brand)",
+        "https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%9E%E3%82%B9"
+      ],
+      "sources": {
+        "country": "https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%9E%E3%82%B9",
+        "founded": "https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%9E%E3%82%B9",
+        "city": "https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%9E%E3%82%B9"
+      },
+      "note": {
+        "ua": "Бренд компанії Tamasu: заснована 1950 року в Янаї (префектура Ямаґуті), штаб-квартира — у Токіо.",
+        "ru": "Бренд компании Tamasu: основана в 1950 году в Янаи (префектура Ямагути), штаб-квартира — в Токио."
+      }
+    },
+    {
+      "slug": "dhs",
+      "name": "DHS (Double Happiness)",
+      "ittf": ["Double Happiness / DHS"],
+      "country": { "code": "CN", "ua": "Китай", "ru": "Китай" },
+      "founded": 1959,
+      "city": { "ua": "Шанхай", "ru": "Шанхай" },
+      "url": null,
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q10868012",
+        "https://zh.wikipedia.org/wiki/%E4%B8%8A%E6%B5%B7%E7%BA%A2%E5%8F%8C%E5%96%9C"
+      ],
+      "sources": {
+        "country": "https://zh.wikipedia.org/wiki/%E4%B8%8A%E6%B5%B7%E7%BA%A2%E5%8F%8C%E5%96%9C",
+        "founded": "https://zh.wikipedia.org/wiki/%E4%B8%8A%E6%B5%B7%E7%BA%A2%E5%8F%8C%E5%96%9C",
+        "city": "https://zh.wikipedia.org/wiki/%E4%B8%8A%E6%B5%B7%E7%BA%A2%E5%8F%8C%E5%96%9C"
+      },
+      "note": {
+        "ua": "Назву «Червоне подвійне щастя» (Hong Shuang Xi) бренд отримав 1959 року; історія шанхайського виробництва — з 1946-го.",
+        "ru": "Название «Красное двойное счастье» (Hong Shuang Xi) бренд получил в 1959 году; история шанхайского производства — с 1946-го."
+      }
+    },
+    {
+      "slug": "stiga",
+      "name": "Stiga",
+      "ittf": ["Stiga"],
+      "country": { "code": "SE", "ua": "Швеція", "ru": "Швеция" },
+      "founded": 1944,
+      "city": { "ua": "Ескільстуна", "ru": "Эскильстуна" },
+      "url": null,
+      "sameAs": ["https://www.wikidata.org/wiki/Q31886880", "https://sv.wikipedia.org/wiki/Stiga_Sports"],
+      "sources": {
+        "country": "https://sv.wikipedia.org/wiki/Stiga_Sports",
+        "founded": "https://sv.wikipedia.org/wiki/Stiga_Sports",
+        "city": "https://sv.wikipedia.org/wiki/Stiga_Sports"
+      },
+      "note": {
+        "ua": "1944 — початок виробництва інвентарю для настільного тенісу під маркою Stiga; з 1984 року напрям належить Stiga Sports AB.",
+        "ru": "1944 — начало производства инвентаря для настольного тенниса под маркой Stiga; с 1984 года направление принадлежит Stiga Sports AB."
+      }
+    },
+    {
+      "slug": "donic",
+      "name": "Donic",
+      "ittf": ["Donic"],
+      "country": { "code": "DE", "ua": "Німеччина", "ru": "Германия" },
+      "founded": 1978,
+      "city": { "ua": "Фельклінген", "ru": "Фёльклинген" },
+      "url": "https://www.donic.com/",
+      "sameAs": ["https://www.wikidata.org/wiki/Q322237", "https://de.wikipedia.org/wiki/DONIC"],
+      "sources": {
+        "country": "https://de.wikipedia.org/wiki/DONIC",
+        "founded": "https://de.wikipedia.org/wiki/DONIC",
+        "city": "https://de.wikipedia.org/wiki/DONIC"
+      },
+      "note": {
+        "ua": "Заснована 1978 року в Кельні; з 1984-го належить родині Шрайнер.",
+        "ru": "Основана в 1978 году в Кёльне; с 1984-го принадлежит семье Шрайнер."
+      }
+    },
+    {
+      "slug": "tibhar",
+      "name": "Tibhar",
+      "ittf": ["Tibhar"],
+      "country": { "code": "DE", "ua": "Німеччина", "ru": "Германия" },
+      "founded": 1969,
+      "city": { "ua": "Саарбрюккен", "ru": "Саарбрюккен" },
+      "url": null,
+      "sameAs": ["https://www.wikidata.org/wiki/Q823197", "https://de.wikipedia.org/wiki/Tibhar"],
+      "sources": {
+        "country": "https://de.wikipedia.org/wiki/Tibhar",
+        "founded": "https://de.wikipedia.org/wiki/Tibhar",
+        "city": "https://de.wikipedia.org/wiki/Tibhar"
+      },
+      "note": {
+        "ua": "Назва — від імені засновника, тренера Тібора Харангозо (TIBor HARangozo).",
+        "ru": "Название — от имени основателя, тренера Тибора Харангозо (TIBor HARangozo)."
+      }
+    },
+    {
+      "slug": "joola",
+      "name": "Joola",
+      "ittf": ["Joola"],
+      "country": { "code": "DE", "ua": "Німеччина", "ru": "Германия" },
+      "founded": 1952,
+      "city": { "ua": "Зібельдінген", "ru": "Зибельдинген" },
+      "url": "https://joola.de/",
+      "sameAs": ["https://www.wikidata.org/wiki/Q1558843", "https://de.wikipedia.org/wiki/Joola"],
+      "sources": {
+        "country": "https://de.wikipedia.org/wiki/Joola",
+        "founded": "https://de.wikipedia.org/wiki/Joola",
+        "city": "https://de.wikipedia.org/wiki/Joola"
+      },
+      "note": {
+        "ua": "Перші тенісні столи — 1952 року для універмагу Jooss у Ландау; з 1973-го завод у Зібельдінгені.",
+        "ru": "Первые теннисные столы — в 1952 году для универмага Jooss в Ландау; с 1973-го завод в Зибельдингене."
+      }
+    },
+    {
+      "slug": "andro",
+      "name": "Andro",
+      "ittf": ["Andro"],
+      "country": { "code": "DE", "ua": "Німеччина", "ru": "Германия" },
+      "founded": null,
+      "city": { "ua": "Дортмунд", "ru": "Дортмунд" },
+      "url": "https://www.andro.de/",
+      "sameAs": [],
+      "sources": {
+        "country": "https://www.andro.de/en/impressum",
+        "city": "https://www.andro.de/en/impressum"
+      },
+      "note": {
+        "ua": "Бренд компанії Schöler & Micke з Дортмунда.",
+        "ru": "Бренд компании Schöler & Micke из Дортмунда."
+      }
+    },
+    {
+      "slug": "xiom",
+      "name": "Xiom",
+      "ittf": ["Xiom"],
+      "country": { "code": "KR", "ua": "Південна Корея", "ru": "Южная Корея" },
+      "founded": null,
+      "city": { "ua": "Имсон", "ru": "Ымсон" },
+      "url": "https://www.xiom.co.kr/",
+      "sameAs": [],
+      "sources": {
+        "country": "https://www.xiom.co.kr/",
+        "city": "https://www.xiom.co.kr/"
+      },
+      "note": {
+        "ua": "Штаб-квартира — у повіті Имсон (провінція Чхунчхон-Пукто).",
+        "ru": "Штаб-квартира — в уезде Ымсон (провинция Чхунчхон-Пукто)."
+      }
+    },
+    {
+      "slug": "nittaku",
+      "name": "Nittaku",
+      "ittf": ["Nittaku"],
+      "country": { "code": "JP", "ua": "Японія", "ru": "Япония" },
+      "founded": 1947,
+      "city": null,
+      "url": null,
+      "sameAs": ["https://www.wikidata.org/wiki/Q11507468", "https://ja.wikipedia.org/wiki/%E6%97%A5%E6%9C%AC%E5%8D%93%E7%90%83"],
+      "sources": {
+        "country": "https://ja.wikipedia.org/wiki/%E6%97%A5%E6%9C%AC%E5%8D%93%E7%90%83",
+        "founded": "https://ja.wikipedia.org/wiki/%E6%97%A5%E6%9C%AC%E5%8D%93%E7%90%83"
+      },
+      "note": {
+        "ua": "Компанія Nippon Takkyu заснована 1947 року (попередник — з 1920-го); м'яч Nittaku 3 Star уперше став м'ячем чемпіонату світу 1971 року.",
+        "ru": "Компания Nippon Takkyu основана в 1947 году (предшественник — с 1920-го); мяч Nittaku 3 Star впервые стал мячом чемпионата мира 1971 года."
+      }
+    },
+    {
+      "slug": "victas",
+      "name": "Victas",
+      "ittf": ["Victas"],
+      "country": { "code": "JP", "ua": "Японія", "ru": "Япония" },
+      "founded": 1963,
+      "city": null,
+      "url": null,
+      "sameAs": ["https://www.wikidata.org/wiki/Q11345192", "https://ja.wikipedia.org/wiki/VICTAS"],
+      "sources": {
+        "country": "https://ja.wikipedia.org/wiki/VICTAS",
+        "founded": "https://ja.wikipedia.org/wiki/VICTAS"
+      },
+      "note": {
+        "ua": "Компанія VICTAS Inc. до 2017 року називалася Yamato Takkyu (заснована 1963-го); їй же належить бренд TSP.",
+        "ru": "Компания VICTAS Inc. до 2017 года называлась Yamato Takkyu (основана в 1963-м); ей же принадлежит бренд TSP."
+      }
+    },
+    {
+      "slug": "tsp",
+      "name": "TSP",
+      "ittf": ["TSP"],
+      "country": { "code": "JP", "ua": "Японія", "ru": "Япония" },
+      "founded": 1963,
+      "city": null,
+      "url": null,
+      "sameAs": [],
+      "sources": {
+        "country": "https://ja.wikipedia.org/wiki/VICTAS",
+        "founded": "https://ja.wikipedia.org/wiki/VICTAS"
+      },
+      "note": {
+        "ua": "Бренд компанії Yamato Takkyu (заснована 1963-го), з 2017 року — VICTAS Inc.",
+        "ru": "Бренд компании Yamato Takkyu (основана в 1963-м), с 2017 года — VICTAS Inc."
+      }
+    },
+    {
+      "slug": "yasaka",
+      "name": "Yasaka",
+      "ittf": ["Yasaka"],
+      "country": { "code": "JP", "ua": "Японія", "ru": "Япония" },
+      "founded": 1947,
+      "city": { "ua": "Токіо", "ru": "Токио" },
+      "url": null,
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q11345012",
+        "https://ja.wikipedia.org/wiki/%E3%83%A4%E3%82%B5%E3%82%AB_(%E5%8D%93%E7%90%83%E7%94%A8%E5%93%81)"
+      ],
+      "sources": {
+        "country": "https://ja.wikipedia.org/wiki/%E3%83%A4%E3%82%B5%E3%82%AB_(%E5%8D%93%E7%90%83%E7%94%A8%E5%93%81)",
+        "founded": "https://ja.wikipedia.org/wiki/%E3%83%A4%E3%82%B5%E3%82%AB_(%E5%8D%93%E7%90%83%E7%94%A8%E5%93%81)",
+        "city": "https://ja.wikipedia.org/wiki/%E3%83%A4%E3%82%B5%E3%82%AB_(%E5%8D%93%E7%90%83%E7%94%A8%E5%93%81)"
+      },
+      "note": {
+        "ua": "Yasaka Co., Ltd. заснована 27 травня 1947 року.",
+        "ru": "Yasaka Co., Ltd. основана 27 мая 1947 года."
+      }
+    },
+    {
+      "slug": "friendship-729",
+      "name": "729 (Friendship)",
+      "ittf": ["Friendship", "729"],
+      "country": { "code": "CN", "ua": "Китай", "ru": "Китай" },
+      "founded": null,
+      "city": { "ua": "Тяньцзінь", "ru": "Тяньцзинь" },
+      "url": null,
+      "sameAs": [],
+      "sources": {
+        "country": "https://equipment.ittf.com/#/equipment/racket_coverings",
+        "city": "https://equipment.ittf.com/#/equipment/racket_coverings"
+      },
+      "note": {
+        "ua": "Два бренди однієї компанії Tianjin 729 Sports Equipment: Friendship (накладки) і 729 (м'ячі, столи, сітки).",
+        "ru": "Два бренда одной компании Tianjin 729 Sports Equipment: Friendship (накладки) и 729 (мячи, столы, сетки)."
+      }
+    },
+    {
+      "slug": "giant-dragon",
+      "name": "Giant Dragon",
+      "ittf": ["Giant Dragon"],
+      "country": { "code": "CN", "ua": "Китай", "ru": "Китай" },
+      "founded": null,
+      "city": { "ua": "Гуанчжоу", "ru": "Гуанчжоу" },
+      "url": null,
+      "sameAs": [],
+      "sources": {
+        "country": "https://equipment.ittf.com/#/equipment/racket_coverings",
+        "city": "https://equipment.ittf.com/#/equipment/racket_coverings"
+      }
+    },
+    {
+      "slug": "loki",
+      "name": "Loki",
+      "ittf": ["Loki"],
+      "country": { "code": "CN", "ua": "Китай", "ru": "Китай" },
+      "founded": null,
+      "city": { "ua": "провінція Цзянсу", "ru": "провинция Цзянсу" },
+      "url": null,
+      "sameAs": [],
+      "sources": {
+        "country": "https://equipment.ittf.com/#/equipment/racket_coverings",
+        "city": "https://equipment.ittf.com/#/equipment/racket_coverings"
+      }
+    },
+    {
+      "slug": "palio",
+      "name": "Palio",
+      "ittf": ["Palio"],
+      "country": { "code": "CN", "ua": "Китай", "ru": "Китай" },
+      "founded": null,
+      "city": { "ua": "Пекін", "ru": "Пекин" },
+      "url": null,
+      "sameAs": [],
+      "sources": {
+        "country": "https://equipment.ittf.com/#/equipment/racket_coverings",
+        "city": "https://equipment.ittf.com/#/equipment/racket_coverings"
+      }
+    },
+    {
+      "slug": "double-fish",
+      "name": "Double Fish",
+      "ittf": ["Double Fish"],
+      "country": { "code": "CN", "ua": "Китай", "ru": "Китай" },
+      "founded": null,
+      "city": { "ua": "Гуанчжоу", "ru": "Гуанчжоу" },
+      "url": null,
+      "sameAs": [],
+      "sources": {
+        "country": "https://equipment.ittf.com/#/equipment/racket_coverings",
+        "city": "https://equipment.ittf.com/#/equipment/racket_coverings"
+      }
+    },
+    {
+      "slug": "sanwei",
+      "name": "Sanwei",
+      "ittf": ["Sanwei"],
+      "country": { "code": "CN", "ua": "Китай", "ru": "Китай" },
+      "founded": null,
+      "city": { "ua": "Пекін", "ru": "Пекин" },
+      "url": null,
+      "sameAs": [],
+      "sources": {
+        "country": "https://equipment.ittf.com/#/equipment/racket_coverings",
+        "city": "https://equipment.ittf.com/#/equipment/racket_coverings"
+      }
+    },
+    {
+      "slug": "armstrong",
+      "name": "Armstrong",
+      "ittf": ["Armstrong"],
+      "country": { "code": "JP", "ua": "Японія", "ru": "Япония" },
+      "founded": 1946,
+      "city": { "ua": "Токіо", "ru": "Токио" },
+      "url": null,
+      "sameAs": [
+        "https://www.wikidata.org/wiki/Q59186619",
+        "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%BC%E3%83%A0%E3%82%B9%E3%83%88%E3%83%AD%E3%83%B3%E3%82%B0_(%E5%8D%93%E7%90%83)"
+      ],
+      "sources": {
+        "country": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%BC%E3%83%A0%E3%82%B9%E3%83%88%E3%83%AD%E3%83%B3%E3%82%B0_(%E5%8D%93%E7%90%83)",
+        "founded": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%BC%E3%83%A0%E3%82%B9%E3%83%88%E3%83%AD%E3%83%B3%E3%82%B0_(%E5%8D%93%E7%90%83)",
+        "city": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%BC%E3%83%A0%E3%82%B9%E3%83%88%E3%83%AD%E3%83%B3%E3%82%B0_(%E5%8D%93%E7%90%83)"
+      },
+      "note": {
+        "ua": "Ракетки виготовляє з 1934 року, компанію засновано 1946-го.",
+        "ru": "Ракетки делает с 1934 года, компания основана в 1946-м."
+      }
+    },
+    {
+      "slug": "mizuno",
+      "name": "Mizuno",
+      "ittf": ["Mizuno"],
+      "country": { "code": "JP", "ua": "Японія", "ru": "Япония" },
+      "founded": 1906,
+      "city": { "ua": "Осака", "ru": "Осака" },
+      "url": null,
+      "sameAs": ["https://www.wikidata.org/wiki/Q1156731", "https://en.wikipedia.org/wiki/Mizuno"],
+      "sources": {
+        "country": "https://en.wikipedia.org/wiki/Mizuno",
+        "founded": "https://en.wikipedia.org/wiki/Mizuno",
+        "city": "https://en.wikipedia.org/wiki/Mizuno"
+      },
+      "note": {
+        "ua": "Загальноспортивна компанія; настільний теніс — один із багатьох її напрямів.",
+        "ru": "Общеспортивная компания; настольный теннис — одно из многих её направлений."
+      }
+    },
+    {
+      "slug": "cornilleau",
+      "name": "Cornilleau",
+      "ittf": ["Cornilleau"],
+      "country": { "code": "FR", "ua": "Франція", "ru": "Франция" },
+      "founded": 1946,
+      "city": { "ua": "Бонней-лез-О", "ru": "Бонней-лез-О" },
+      "url": null,
+      "sameAs": ["https://www.wikidata.org/wiki/Q2997555", "https://fr.wikipedia.org/wiki/Cornilleau"],
+      "sources": {
+        "country": "https://fr.wikipedia.org/wiki/Cornilleau",
+        "founded": "https://fr.wikipedia.org/wiki/Cornilleau",
+        "city": "https://fr.wikipedia.org/wiki/Cornilleau"
+      },
+      "note": {
+        "ua": "Виробник тенісних столів і ракеток.",
+        "ru": "Производитель теннисных столов и ракеток."
+      }
+    }
+  ]
+}

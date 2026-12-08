@@ -148,6 +148,8 @@ export function Footer({
     { label: "Butterfly", href: `/${locale}/butterfly` },
     { label: locale === "ua" ? "Гравці Butterfly" : "Игроки Butterfly", href: `/${locale}/igroki` },
     { label: locale === "ua" ? "Словник настільного тенісу" : "Словарь настольного тенниса", href: `/${locale}/slovnyk` },
+    // Довідник брендів за даними ITTF (data/brandDirectory.ts) — шлях рядком з тієї ж причини, що нижче.
+    { label: locale === "ua" ? "Бренди настільного тенісу" : "Бренды настольного тенниса", href: `/${locale}/brendy` },
     // Розмірна сітка одягу й взуття (data/sizeCharts.ts). Шлях рядком, без імпорту даних:
     // футер — клієнтський компонент, таблиці не мають потрапити в його бандл.
     { label: locale === "ua" ? "Розмірна сітка Butterfly" : "Размерная сетка Butterfly", href: `/${locale}/rozmirna-sitka` },

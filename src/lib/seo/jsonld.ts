@@ -928,6 +928,91 @@ export function itemListJsonLd(opts: {
 }
 
 /**
+ * Довідник брендів (/brendy): ItemList брендів + компанія-власник кожного (рік заснування,
+ * країна, місто) + Dataset (цифри ITTF з датою знімка й джерелом).
+ *
+ * ⚠️ Butterfly не оголошуємо вдруге: повний вузол бренду вже є в графі сайту (brandId), тут —
+ * лише посилання на нього, інакше в графі зʼявились би два різні «Butterfly».
+ */
+export function brandDirectoryJsonLd(opts: {
+  url: string;
+  name: string;
+  description: string;
+  inLanguage: string;
+  dateModified: string;
+  source: string;
+  dataUrl: string;
+  brands: {
+    slug: string;
+    name: string;
+    description: string;
+    url: string | null;
+    sameAs: string[];
+    company: string | null;
+    founded: number | null;
+    countryCode: string;
+    city: string | null;
+  }[];
+}) {
+  const { url, name, description, inLanguage, dateModified, source, dataUrl, brands } = opts;
+  const siteBrands = new Set(catalogBrands.filter((b) => b.isActive && b.entity).map((b) => b.slug));
+  const brandNodeId = (slug: string) => (siteBrands.has(slug) ? brandId(slug) : `${url}#${slug}`);
+  const graph: Record<string, unknown>[] = [
+    {
+      "@type": "ItemList",
+      "@id": itemListId(url),
+      name,
+      url,
+      numberOfItems: brands.length,
+      itemListElement: brands.map((b, i) => ({ "@type": "ListItem", position: i + 1, item: ref(brandNodeId(b.slug)) })),
+    },
+  ];
+  for (const b of brands) {
+    if (!siteBrands.has(b.slug)) {
+      graph.push({
+        "@type": "Brand",
+        "@id": brandNodeId(b.slug),
+        name: b.name,
+        description: b.description,
+        ...(b.url ? { url: b.url } : {}),
+        ...(b.sameAs.length ? { sameAs: b.sameAs } : {}),
+      });
+    }
+    if (b.company) {
+      graph.push({
+        "@type": "Organization",
+        "@id": `${url}#${b.slug}-company`,
+        name: b.company,
+        ...(b.founded ? { foundingDate: String(b.founded) } : {}),
+        address: {
+          "@type": "PostalAddress",
+          addressCountry: b.countryCode,
+          ...(b.city ? { addressLocality: b.city } : {}),
+        },
+        brand: ref(brandNodeId(b.slug)),
+      });
+    }
+  }
+  graph.push({
+    "@type": "Dataset",
+    "@id": `${url}#dataset`,
+    name,
+    description,
+    url,
+    inLanguage,
+    dateModified,
+    isAccessibleForFree: true,
+    creator: ref(orgId()),
+    publisher: ref(orgId()),
+    isBasedOn: source,
+    keywords: ["table tennis brands", "ITTF", "LARC", "racket coverings", "table tennis balls", "table tennis tables"],
+    variableMeasured: ["brand", "company", "country", "founding year", "ITTF-approved racket coverings", "ITTF-approved balls", "ITTF-approved tables", "ITTF-approved nets"],
+    distribution: [{ "@type": "DataDownload", encodingFormat: "text/markdown", contentUrl: dataUrl }],
+  });
+  return { "@context": "https://schema.org", "@graph": graph };
+}
+
+/**
  * Словник (/slovnyk): DefinedTermSet + DefinedTerm на кожен термін. @id терміна — URL сторінки
  * з якорем (#slug), тож на нього посилаються статті й асистенти, а розмітка збігається з видимим
  * текстом (визначення на сторінці те саме, що в description).

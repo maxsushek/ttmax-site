@@ -85,6 +85,7 @@ export function pageType(pathname: string): string {
   if (first === "blog") return second ? "blog_post" : "blog";
   if (first === "igroki") return second === "inventar" ? "pro_stats" : second ? "player" : "players";
   if (first === "slovnyk") return "glossary";
+  if (first === "brendy") return "brands_dir";
   if (first === "rozmirna-sitka") return "size_chart";
   if (["delivery", "payment", "returns", "contacts", "about", "vidguky", "privacy", "terms"].includes(first!)) return "info";
   if (first === "butterfly" && third) return "product";
