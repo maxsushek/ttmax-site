@@ -19,6 +19,7 @@ import {
   POSTHOG_TOKEN,
   POSTHOG_UI_HOST,
 } from "@/config/posthog";
+import { takeChunkReload } from "./chunk-reload";
 import { takeEarlyErrors } from "./early-errors";
 
 type Job = (ph: PostHog) => void;
@@ -166,8 +167,9 @@ const NOISE_MESSAGES: readonly RegExp[] = [
   // Сканер посилань Outlook (Safe Links) відкриває сторінку й падає у власному коді.
   /Object Not Found Matching Id/i,
   // Скрипти, які вбудовані браузери застосунків (Facebook / Instagram, Google, Edge на iOS)
-  // підкладають у кожну сторінку.
-  /_AutofillCallbackHandler|Can't find variable: gmo|instantSearchSDKJSBridge/,
+  // підкладають у кожну сторінку. WebViewJavascriptBridge — міст JS гібридних застосунків
+  // на Android/iOS (06.12.2026: Android, перехід із ChatGPT); у коді сайту його немає.
+  /_AutofillCallbackHandler|Can't find variable: gmo|instantSearchSDKJSBridge|WebViewJavascriptBridge/,
 ];
 
 type ExceptionEntry = { value?: unknown; stacktrace?: { frames?: Array<{ filename?: unknown }> } };
@@ -220,6 +222,17 @@ export function initPosthog(): void {
   }
   state = "loading";
   watchFirstInteraction();
+
+  // Сторінку щойно перезавантажила межа помилок через застарілий чанк (chunk-reload.ts):
+  // звіт іде звідси, бо черга старої сторінки згоріла разом з нею.
+  const reload = takeChunkReload();
+  if (reload) {
+    phCapture("chunk_reload", {
+      from_path: reload.path,
+      error_message: reload.message,
+      reload_ms: Date.now() - reload.at,
+    });
+  }
 
   const start = () => {
     import("posthog-js")

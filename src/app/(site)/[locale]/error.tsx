@@ -7,15 +7,18 @@
 // яку спіймала межа, React лише пише в консоль: ні window.onerror, ні PostHog її не бачать.
 // Тому надсилаємо її самі (caught_by = error_boundary) і даємо людині вихід: оновити сторінку
 // або подзвонити. Падіння самого layout ловить app/global-error.tsx.
-import { useEffect } from "react";
+// Застарілий чанк після нової викладки — не екран помилки, а одне автоперезавантаження
+// (lib/analytics/chunk-reload.ts).
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useCart } from "@/components/cart/CartProvider";
+import { isChunkLoadError, reloadForStaleChunk } from "@/lib/analytics/chunk-reload";
 import { phCaptureException } from "@/lib/analytics/posthog";
 import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
 
 const UI: Record<
   Locale,
-  { title: string; text: string; reload: string; home: string; phone: string }
+  { title: string; text: string; reload: string; home: string; phone: string; reloading: string }
 > = {
   ua: {
     title: "Щось пішло не так",
@@ -23,6 +26,7 @@ const UI: Record<
     reload: "Оновити сторінку",
     home: "На головну",
     phone: "Телефон магазину:",
+    reloading: "Оновлюємо сторінку…",
   },
   ru: {
     title: "Что-то пошло не так",
@@ -30,6 +34,7 @@ const UI: Record<
     reload: "Обновить страницу",
     home: "На главную",
     phone: "Телефон магазина:",
+    reloading: "Обновляем страницу…",
   },
 };
 
@@ -46,14 +51,26 @@ export default function SiteError({
   // ⚠️ Без trackEvent: межа — окремий чанк на кожній сторінці, а events.ts тягне за собою
   // GTM, Pixel і Google Ads (+2,5 КБ). Падіння й так видно з $exception.
   const { shopPhone, shopPhoneDisplay } = useCart();
+  // Поки йде автоперезавантаження — без екрана помилки, щоб він не блимнув перед свіжою сторінкою.
+  const [reloading, setReloading] = useState(() => isChunkLoadError(error));
 
   useEffect(() => {
+    if (isChunkLoadError(error) && reloadForStaleChunk(error)) return;
+    setReloading(false);
     // digest — ідентифікатор серверної помилки: за ним її видно в логах Vercel.
     phCaptureException(error, {
       caught_by: "error_boundary",
       ...(error.digest ? { digest: error.digest } : {}),
     });
   }, [error]);
+
+  if (reloading) {
+    return (
+      <div className="mx-auto flex min-h-[60vh] max-w-2xl items-center justify-center px-6 py-24 text-center">
+        <p className="font-body text-base text-ink-muted">{t.reloading}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-6 py-24 text-center">

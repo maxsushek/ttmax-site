@@ -15,6 +15,7 @@
 // Телефон — фолбек коду (siteConfig): налаштування з адмінки сюди не дістати, layout уже впав.
 // Адмінка (/admin) теж під цією межею, але PostHog там не вмикаємо: аналітики в адмінці немає.
 import { useEffect, useState } from "react";
+import { isChunkLoadError, reloadForStaleChunk } from "@/lib/analytics/chunk-reload";
 import { initPosthog, phCaptureException } from "@/lib/analytics/posthog";
 import { siteConfig } from "@/config/site";
 
@@ -59,6 +60,8 @@ export default function GlobalError({
     const path = window.location.pathname;
     if (isPath(path, "/ru")) setLang("ru");
     if (isPath(path, "/admin")) return;
+    // Застарілий чанк після нової викладки — одне автоперезавантаження (chunk-reload.ts).
+    if (isChunkLoadError(error) && reloadForStaleChunk(error)) return;
     phCaptureException(error, {
       caught_by: "global_error",
       ...(error.digest ? { digest: error.digest } : {}),
