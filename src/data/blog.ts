@@ -336,6 +336,7 @@ const POSTS: Record<string, BlogPost> = {
           { label: { ua: "змагальні м'ячі Butterfly S40+ 3★", ru: "соревновательные мячи Butterfly S40+ 3★" }, href: "/butterfly/myachi/m-iachi-butterfly-s40-3-ittf-3-sht-v-up" },
           { label: { ua: "тренувальні м'ячі Butterfly Training Ball", ru: "тренировочные мячи Butterfly Training Ball" }, href: "/butterfly/myachi/m-iachi-butterfly-training-ball-40-6sht-v-up" },
           { label: { ua: "інвентар Butterfly", ru: "инвентарь Butterfly" }, href: "/butterfly" },
+          { label: { ua: "які бренди мають схвалені ITTF накладки", ru: "у каких брендов есть одобренные ITTF накладки" }, href: "/brendy" },
         ],
       },
       {
@@ -5130,6 +5131,7 @@ const POSTS: Record<string, BlogPost> = {
           { label: { ua: "накладка Butterfly Tenergy 05", ru: "накладка Butterfly Tenergy 05" }, href: "/butterfly/nakladki/tenergy-05" },
           { label: { ua: "накладка Butterfly Dignics 05", ru: "накладка Butterfly Dignics 05" }, href: "/butterfly/nakladki/dignics-05" },
           { label: { ua: "накладка Butterfly Dignics 80", ru: "накладка Butterfly Dignics 80" }, href: "/butterfly/nakladki/dignics-80" },
+          { label: { ua: "коли вийшли Tenergy 05 і Dignics 05", ru: "когда вышли Tenergy 05 и Dignics 05" }, href: "/brendy/butterfly#produkty" },
         ],
       },
       {
@@ -6011,6 +6013,7 @@ const POSTS: Record<string, BlogPost> = {
           { label: { ua: "Timo Boll ALC", ru: "Timo Boll ALC" }, href: "/butterfly/osnovaniya/timo-boll-alc" },
           { label: { ua: "оригінальні основи Butterfly", ru: "оригинальные основания Butterfly" }, href: "/osnovaniya" },
           { label: { ua: "оригінальні накладки Butterfly", ru: "оригинальные накладки Butterfly" }, href: "/nakladki" },
+          { label: { ua: "фабрика Butterfly TEC і компанія Tamasu: факти", ru: "фабрика Butterfly TEC и компания Tamasu: факты" }, href: "/brendy/butterfly#fakty" },
         ],
       },
       {
@@ -8089,6 +8092,7 @@ const POSTS: Record<string, BlogPost> = {
         links: [
           { label: { ua: "Довгі шипи: як обрати", ru: "Длинные шипы: как выбрать" }, href: "/nakladki/dovgi-shypy" },
           { label: { ua: "Короткі шипи: як обрати", ru: "Короткие шипы: как выбрать" }, href: "/nakladki/korotki-shypy" },
+          { label: { ua: "Dr Neubauer та інші бренди шипів", ru: "Dr Neubauer и другие бренды шипов" }, href: "/brendy#dr-neubauer" },
         ],
       },
       {
@@ -8517,7 +8521,10 @@ const POSTS: Record<string, BlogPost> = {
             [{ ua: "Гра на вулиці", ru: "Игра на улице" }, { ua: "Важчий вуличний м'яч, не для змагань", ru: "Более тяжёлый уличный мяч, не для соревнований" }, { ua: "Outdoor Balls (у каталозі TT Max немає)", ru: "Outdoor Balls (в каталоге TT Max нет)" }],
           ],
         },
-        links: [{ label: { ua: "М'ячі для настільного тенісу", ru: "Мячи для настольного тенниса" }, href: "/myachi" }],
+        links: [
+          { label: { ua: "М'ячі для настільного тенісу", ru: "Мячи для настольного тенниса" }, href: "/myachi" },
+          { label: { ua: "хто робить схвалені ITTF м'ячі", ru: "кто делает одобренные ITTF мячи" }, href: "/brendy#faq" },
+        ],
       },
       {
         id: "shcho-oznachaye-40",
@@ -9541,6 +9548,7 @@ const POSTS: Record<string, BlogPost> = {
         links: [
           { label: { ua: "Усі накладки Butterfly", ru: "Все накладки Butterfly" }, href: "/nakladki" },
           { label: { ua: "Гравці Butterfly та їхній інвентар", ru: "Игроки Butterfly и их инвентарь" }, href: "/igroki" },
+          { label: { ua: "накладки Butterfly та інших брендів за типами", ru: "накладки Butterfly и других брендов по типам" }, href: "/brendy#porivnyannya" },
         ],
       },
       {
@@ -11455,6 +11463,7 @@ const POSTS: Record<string, BlogPost> = {
         links: [
           { label: { ua: "Butterfly Viscaria", ru: "Butterfly Viscaria" }, href: "/butterfly/osnovaniya/viscaria" },
           { label: { ua: "основи Butterfly з ALC", ru: "основания Butterfly с ALC" }, href: "/osnovaniya/alc" },
+          { label: { ua: "історія Butterfly: хронологія 1946–2025", ru: "история Butterfly: хронология 1946–2025" }, href: "/brendy/butterfly#khronolohiya" },
         ],
       },
       {
