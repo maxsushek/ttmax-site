@@ -31,25 +31,28 @@ const timoBollAlcDignics: ProductVideo = {
   uploadDate: "2026-12-09T05:53:22-08:00",
 };
 
+// Збірка Apolonia ZLC + Zyre 03 (FH) + Tenergy 05 FX (BH) — на картках усіх трьох товарів.
+const apoloniaZlcZyreTenergy: ProductVideo = {
+  youtubeId: "zYD7Nh3wHOQ",
+  vertical: true,
+  title: {
+    ua: "Відеоогляд Apolonia ZLC + Zyre 03 + Tenergy 05 FX",
+    ru: "Видеообзор Apolonia ZLC + Zyre 03 + Tenergy 05 FX",
+  },
+  description: {
+    ua: "Збираємо ракетку Butterfly: основа Apolonia ZLC, Zyre 03 на форхенд і Tenergy 05 FX на бекхенд.",
+    ru: "Собираем ракетку Butterfly: основание Apolonia ZLC, Zyre 03 на форхенд и Tenergy 05 FX на бэкхенд.",
+  },
+  uploadDate: "2026-10-30T13:13:31-07:00",
+};
+
 export const productVideos: Record<string, ProductVideo[]> = {
   "timo-boll-alc": [timoBollAlcDignics],
   "dignics-09c": [timoBollAlcDignics],
   "dignics-05": [timoBollAlcDignics],
-  "apolonia-zlc": [
-    {
-      youtubeId: "zYD7Nh3wHOQ",
-      vertical: true,
-      title: {
-        ua: "Відеоогляд Apolonia ZLC + Zyre 03 + Tenergy 05 FX",
-        ru: "Видеообзор Apolonia ZLC + Zyre 03 + Tenergy 05 FX",
-      },
-      description: {
-        ua: "Збираємо ракетку Butterfly: основа Apolonia ZLC, Zyre 03 на форхенд і Tenergy 05 FX на бекхенд.",
-        ru: "Собираем ракетку Butterfly: основание Apolonia ZLC, Zyre 03 на форхенд и Tenergy 05 FX на бэкхенд.",
-      },
-      uploadDate: "2026-10-30T13:13:31-07:00",
-    },
-  ],
+  "apolonia-zlc": [apoloniaZlcZyreTenergy],
+  "zyre-03": [apoloniaZlcZyreTenergy],
+  "tenergy-05-fx": [apoloniaZlcZyreTenergy],
 };
 
 export function getProductVideos(slug: string): ProductVideo[] {
