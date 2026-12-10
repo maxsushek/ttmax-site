@@ -10789,7 +10789,7 @@ const POSTS: Record<string, BlogPost> = {
       ru: "Сравнение двух самых популярных Dignics по цифрам Butterfly, официальному описанию топшита и инвентарю 20 игроков: кто ставит 09C, кто 05 и на какую сторону.",
     },
     datePublished: "2026-11-07",
-    dateModified: "2026-11-21",
+    dateModified: "2026-12-10",
     author: "artem-maksymchuk",
     coverSrc: "/blog/dignics-05-chy-09c-cover.svg",
     heroAlt: {
@@ -11047,6 +11047,26 @@ const POSTS: Record<string, BlogPost> = {
         ],
       },
       {
+        // Відео — videos.ts["timo-boll-alc"] (YouTube Shorts, 09.12.2026). Цифри основи — bases.ts.
+        id: "videooglyad",
+        h: { ua: "Наш відеоогляд: Dignics 09C і Dignics 05 на Timo Boll ALC", ru: "Наш видеообзор: Dignics 09C и Dignics 05 на Timo Boll ALC" },
+        p: {
+          ua: [
+            "Ми зібрали ракетку саме з цією парою: червона Dignics 09C і чорна Dignics 05 на Timo Boll ALC. Це outer-основа класу OFF — 5 шарів дерева + 2 Arylate Carbon під верхнім шпоном, 5,8 мм, 85–90 г. На ній 09C грають Чельберг і Сінодзука, а Dignics 05 — сам Тімо Болль.",
+            "У ролику поруч липка 09C (обертання 96, губка 44°) і нелипка 05 (швидкість 86, губка 40°). Яку з них ставити на форхенд, а яку на бекхенд, вирішує стиль гри: у гравців Butterfly 05 стоїть на бекхенді у всіх восьми, а 09C — переважно на форхенді.",
+          ],
+          ru: [
+            "Мы собрали ракетку именно с этой парой: красная Dignics 09C и чёрная Dignics 05 на Timo Boll ALC. Это outer-основание класса OFF — 5 слоёв дерева + 2 Arylate Carbon под верхним шпоном, 5,8 мм, 85–90 г. На нём 09C играют Чельберг и Синодзука, а Dignics 05 — сам Тимо Болль.",
+            "В ролике рядом липкая 09C (вращение 96, губка 44°) и нелипкая 05 (скорость 86, губка 40°). Какую ставить на форхенд, а какую на бэкхенд, решает стиль игры: у игроков Butterfly 05 стоит на бэкхенде у всех восьми, а 09C — в основном на форхенде.",
+          ],
+        },
+        video: "timo-boll-alc",
+        links: [
+          { label: { ua: "основа Butterfly Timo Boll ALC", ru: "основание Butterfly Timo Boll ALC" }, href: "/butterfly/osnovaniya/timo-boll-alc" },
+          { label: { ua: "Viscaria чи Timo Boll ALC", ru: "Viscaria или Timo Boll ALC" }, href: "/blog/viscaria-timo-boll-alc-fan-zhendong-alc" },
+        ],
+      },
+      {
         id: "tovshchyna-i-doglyad",
         h: { ua: "Товщина 1,9 чи 2,1, клей і плівка", ru: "Толщина 1,9 или 2,1, клей и плёнка" },
         p: {
@@ -11288,7 +11308,7 @@ const POSTS: Record<string, BlogPost> = {
       ru: "Три основания Butterfly с одинаковыми официальными цифрами: что на самом деле отличает Viscaria, Timo Boll ALC и Fan Zhendong ALC, кто из профи ими играет и как выбрать своё.",
     },
     datePublished: "2026-11-07",
-    dateModified: "2026-11-21",
+    dateModified: "2026-12-10",
     author: "artem-maksymchuk",
     coverSrc: "/blog/viscaria-timo-boll-alc-fan-zhendong-alc-cover.svg",
     heroAlt: {
@@ -11551,6 +11571,27 @@ const POSTS: Record<string, BlogPost> = {
         specTable: { kind: "proBlades", slugs: ["viscaria", "timo-boll-alc", "fan-zhendong-alc", "viscaria-super-alc", "fan-zhendong-super-alc"] },
         links: [
           { label: { ua: "Статистика інвентаря профі Butterfly", ru: "Статистика инвентаря профи Butterfly" }, href: "/igroki/inventar" },
+        ],
+      },
+      {
+        // Відео — videos.ts["timo-boll-alc"] (YouTube Shorts, 09.12.2026). Цифри накладок — products.ts.
+        id: "videooglyad",
+        h: { ua: "Наш відеоогляд: Timo Boll ALC з Dignics 09C і Dignics 05", ru: "Наш видеообзор: Timo Boll ALC с Dignics 09C и Dignics 05" },
+        p: {
+          ua: [
+            "Ми зібрали ракетку на Timo Boll ALC: червона Dignics 09C і чорна Dignics 05. Конструкція та сама, що у Viscaria й Fan Zhendong ALC, — 5 шарів дерева + 2 Arylate Carbon під верхнім шпоном, 5,8 мм, — тож ролик показує й те, як виглядає ця родина основ із накладками.",
+            "Пара накладок контрастна: липка 09C дає обертання 96 на губці 44°, нелипка 05 — швидкість 86 на губці 40°. Саме ці дві Dignics стоять на основах Тімо Болля, Чельберга й Сінодзуки; детальне порівняння — у статті «Dignics 05 чи 09C».",
+          ],
+          ru: [
+            "Мы собрали ракетку на Timo Boll ALC: красная Dignics 09C и чёрная Dignics 05. Конструкция та же, что у Viscaria и Fan Zhendong ALC, — 5 слоёв дерева + 2 Arylate Carbon под верхним шпоном, 5,8 мм, — так что ролик показывает и то, как выглядит это семейство оснований с накладками.",
+            "Пара накладок контрастная: липкая 09C даёт вращение 96 на губке 44°, нелипкая 05 — скорость 86 на губке 40°. Именно эти две Dignics стоят на основаниях Тимо Болля, Чельберга и Синодзуки; подробное сравнение — в статье «Dignics 05 или 09C».",
+          ],
+        },
+        video: "timo-boll-alc",
+        links: [
+          { label: { ua: "Dignics 05 чи 09C", ru: "Dignics 05 или 09C" }, href: "/blog/dignics-05-chy-09c" },
+          { label: { ua: "накладка Butterfly Dignics 09C", ru: "накладка Butterfly Dignics 09C" }, href: "/butterfly/nakladki/dignics-09c" },
+          { label: { ua: "накладка Butterfly Dignics 05", ru: "накладка Butterfly Dignics 05" }, href: "/butterfly/nakladki/dignics-05" },
         ],
       },
       {

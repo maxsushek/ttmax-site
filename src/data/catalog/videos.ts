@@ -16,7 +16,25 @@ export interface ProductVideo {
   uploadDate: string;
 }
 
+// Збірка Timo Boll ALC + Dignics 09C (червона) + Dignics 05 (чорна) — на картках усіх трьох товарів.
+const timoBollAlcDignics: ProductVideo = {
+  youtubeId: "tRoiMzjrNFM",
+  vertical: true,
+  title: {
+    ua: "Відеоогляд Timo Boll ALC + Dignics 09C + Dignics 05",
+    ru: "Видеообзор Timo Boll ALC + Dignics 09C + Dignics 05",
+  },
+  description: {
+    ua: "Збираємо ракетку Butterfly: основа Timo Boll ALC, липка Dignics 09C і нелипка Dignics 05.",
+    ru: "Собираем ракетку Butterfly: основание Timo Boll ALC, липкая Dignics 09C и нелипкая Dignics 05.",
+  },
+  uploadDate: "2026-12-09T05:53:22-08:00",
+};
+
 export const productVideos: Record<string, ProductVideo[]> = {
+  "timo-boll-alc": [timoBollAlcDignics],
+  "dignics-09c": [timoBollAlcDignics],
+  "dignics-05": [timoBollAlcDignics],
   "apolonia-zlc": [
     {
       youtubeId: "zYD7Nh3wHOQ",
