@@ -27,7 +27,7 @@ import {
   type Tab,
 } from "./format";
 import { IconClose, IconPhone, IconRefresh, IconSearch } from "./icons";
-import { haptic } from "./telegram";
+import { haptic, openApp } from "./telegram";
 import { MAX_ATTEMPTS } from "@/lib/crm/cadence";
 import { Avatar, Logo, Mark, SkeletonCard, Spinner, StatusTag, useCountUp } from "./ui";
 
@@ -416,7 +416,6 @@ function LeadCard({
   const g = useRef<{ x: number; y: number; axis: "x" | "y" | null } | null>(null);
   const swiped = useRef(false);
   const armed = useRef(false);
-  const telLink = useRef<HTMLAnchorElement | null>(null);
 
   const open = () => {
     if (swiped.current) {
@@ -433,7 +432,7 @@ function LeadCard({
     setDragging(false);
     if (s?.axis === "x" && armed.current) {
       haptic("success");
-      telLink.current?.click();
+      if (tel) openApp(item.callUrl, `tel:${tel}`);
     }
     armed.current = false;
     setDx(0);
@@ -469,7 +468,6 @@ function LeadCard({
           </span>
         </div>
       )}
-      {tel && <a ref={telLink} href={`tel:${tel}`} className="hidden" tabIndex={-1} aria-hidden />}
 
       <article
         role="button"

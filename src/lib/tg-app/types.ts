@@ -2,6 +2,7 @@
 // Дані, якими обмінюються /api/tg/* і екрани мини-застосунку CRM (components/tg-app).
 // Лише типи й чисті константи — файл імпортує і сервер, і клієнт.
 import type { LeadStatus, NextAction, OrderStatus, TouchChannel, TouchOutcome } from "@/lib/supabase/types";
+import type { GoChannel } from "./go";
 import type { OrderFlow } from "@/lib/crm/status";
 
 export type { LeadStatus, OrderStatus, OrderFlow, NextAction, TouchChannel, TouchOutcome };
@@ -24,6 +25,8 @@ export type TgLeadItem = {
   attempts: number;
   lastTouch: { channel: TouchChannel; outcome: TouchOutcome; at: string } | null;
   next: TgNext;
+  /** Підписане https-посилання на дзвінок (lib/tg-app/go.ts): tel: у Telegram напряму не працює. */
+  callUrl: string | null;
   name: string;
   phone: string;
   source: string;
@@ -92,6 +95,8 @@ export type TgLeadDetail = {
     comment: string | null;
   } | null;
   events: TgEvent[];
+  /** Дзвінок і месенджери через наш сайт (lib/tg-app/go.ts); null — бот не налаштований. */
+  go: Record<GoChannel, string> | null;
   crmUrl: string;
 };
 

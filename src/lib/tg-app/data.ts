@@ -16,6 +16,7 @@ import { getProductBySlug } from "@/data/catalog";
 import { siteConfig } from "@/config/site";
 import { DELIVERY, originText, paymentLabel } from "@/lib/telegram/cards";
 import { orderFlow } from "@/lib/crm/status";
+import { goLinks, goUrl } from "./go";
 import type { TgEvent, TgLeadDetail, TgLeadItem, TgLine } from "./types";
 
 type Sb = SupabaseClient<Database>;
@@ -122,6 +123,7 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
       attempts: ts.attempts,
       lastTouch: ts.last,
       next: r.next_action && r.next_action_at ? { kind: r.next_action, at: r.next_action_at, note: r.next_action_note } : null,
+      callUrl: goUrl(r.id, "call"),
       name: r.name,
       phone: r.phone,
       source: r.source,
@@ -306,6 +308,7 @@ export async function leadDetail(sb: Sb, id: string): Promise<TgLeadDetail | nul
         }
       : null,
     events: events.slice(0, 40),
+    go: goLinks(l.id),
     crmUrl: `${siteConfig.url}/admin/leads/${l.id}`,
   };
 }

@@ -120,6 +120,17 @@ export function openExternal(url: string): void {
   window.open(url, "_blank", "noopener");
 }
 
+/**
+ * Дзвінок або месенджер. ⚠️ НАВІЩО: у WebView Telegram посилання tel:, viber://, whatsapp://
+ * часто не відкриваються, а openLink приймає лише https. Тож відкриваємо підписане https-посилання
+ * на наш сайт (lib/tg-app/go.ts), і вже браузер телефону перекидає в дзвінок чи застосунок.
+ * Поза Telegram (або без посилання) — пряме посилання, як у звичайному браузері.
+ */
+export function openApp(goUrl: string | null | undefined, fallback: string): void {
+  if (goUrl && webApp()) return openExternal(goUrl);
+  window.location.href = fallback;
+}
+
 /** Посилання t.me — всередині Telegram, без браузера. */
 export function openTelegram(url: string): void {
   const wa = webApp();

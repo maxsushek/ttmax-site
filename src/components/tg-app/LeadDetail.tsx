@@ -61,7 +61,16 @@ import {
   SourceIcon,
   IconChat,
 } from "./icons";
-import { confirmDialog, copyText, haptic, openExternal, openTelegram } from "./telegram";
+import {
+  confirmDialog,
+  copyText,
+  haptic,
+  openApp,
+  openExternal,
+  openTelegram,
+  webApp,
+} from "./telegram";
+import type { GoChannel } from "@/lib/tg-app/go";
 import { Avatar, Section, Sheet, SkeletonCard, Spinner, inputCls, useToast } from "./ui";
 
 const POLL_MS = 15_000;
@@ -202,8 +211,17 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
       setStep(r.channel === "call" ? { kind: "call" } : { kind: "message", channel: r.channel });
     };
     check();
+    // Дзвінок і месенджери відкриваються через браузер поверх мини-застосунку (openApp):
+    // повернення з нього не завжди дає visibilitychange — ловимо ще фокус і «activated» Telegram.
+    const wa = webApp();
     document.addEventListener("visibilitychange", check);
-    return () => document.removeEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    wa?.onEvent("activated", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+      wa?.offEvent("activated", check);
+    };
   }, [id]);
 
   const act: ContactActions = {
@@ -302,6 +320,7 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
               ru: (detail?.lead.locale ?? "ua") === "ru",
             })}
             onReach={reach}
+            go={detail?.go ?? (preview?.callUrl ? { call: preview.callUrl } : null)}
           />
         </div>
       )}
@@ -338,9 +357,11 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
       {tel && (
         <a
           href={`tel:${tel}`}
-          onClick={() => {
+          onClick={(e) => {
+            e.preventDefault();
             haptic("tap");
             reach("call");
+            openApp(detail?.go?.call ?? preview?.callUrl, `tel:${tel}`);
           }}
           className="fixed left-1/2 z-40 flex items-center gap-2 rounded-full px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_16px_40px_-10px_rgba(242,39,126,0.9)]"
           style={{
@@ -422,12 +443,15 @@ function ContactBar({
   email,
   text,
   onReach,
+  go,
 }: {
   phone: string;
   email: string | null;
   /** Привітання: у WhatsApp і SMS підставляється, для Viber і Telegram — копіюється. */
   text: string;
   onReach: (channel: TouchChannel) => void;
+  /** Підписані https-посилання на дзвінок і месенджери (lib/tg-app/go.ts). */
+  go: Partial<Record<GoChannel, string>> | null;
 }) {
   const toast = useToast();
   const tel = e164(phone);
@@ -452,9 +476,11 @@ function ContactBar({
     <div>
       <a
         href={`tel:${tel}`}
-        onClick={() => {
+        onClick={(e) => {
+          e.preventDefault();
           haptic("tap");
           onReach("call");
+          openApp(go?.call, `tel:${tel}`);
         }}
         className="tg-press flex items-center justify-between rounded-full py-2 pl-2 pr-6 text-white shadow-[0_18px_44px_-14px_rgba(242,39,126,0.85)]"
         style={{ background: `linear-gradient(135deg, ${PINK}, #FF4D97)` }}
@@ -471,18 +497,20 @@ function ContactBar({
       </a>
       <div className="mt-3 grid grid-cols-4 gap-2">
         <Chip
-          href={`viber://chat?number=%2B${digits}`}
           onClick={() => {
             void copyGreeting();
             onReach("viber");
+            openApp(go?.viber, `viber://chat?number=%2B${digits}`);
           }}
           icon={<IconChat size={19} />}
           label="Viber"
           tint="#8F7CFF"
         />
         <Chip
-          href={`whatsapp://send?phone=${digits}&text=${body}`}
-          onClick={() => onReach("whatsapp")}
+          onClick={() => {
+            onReach("whatsapp");
+            openApp(go?.whatsapp, `whatsapp://send?phone=${digits}&text=${body}`);
+          }}
           icon={<IconWhatsApp size={19} />}
           label="WhatsApp"
           tint="#25D366"
@@ -498,8 +526,10 @@ function ContactBar({
           tint="#3BB2F0"
         />
         <Chip
-          href={`sms:${tel}?&body=${body}`}
-          onClick={() => onReach("sms")}
+          onClick={() => {
+            onReach("sms");
+            openApp(go?.sms, `sms:${tel}?&body=${body}`);
+          }}
           icon={<IconSms size={19} />}
           label="SMS"
           tint="#A1A1A6"
