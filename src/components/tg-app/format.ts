@@ -1,71 +1,92 @@
 // src/components/tg-app/format.ts
 // Підписи, кольори й форматування для мини-застосунку CRM. Назви статусів — ті самі, що на
-// кнопках у чаті (lib/crm/status.ts), кольори — ті самі, що в CRM (status-control.tsx).
+// кнопках у чаті (lib/crm/status.ts); кольори — палітра візитки TT-MAX: рожевий = «треба діяти».
 import { LEAD_STATUS, ORDER_STATUS } from "@/lib/crm/status";
 import type { LeadStatus, OrderStatus } from "@/lib/tg-app/types";
 
-export type StatusMeta = { label: string; icon: string; color: string; hint: string; terminal?: boolean };
+export const PINK = "#F2277E";
+
+export type StatusMeta = { label: string; color: string; hint: string; next?: string; terminal?: boolean };
 
 export const LEAD_META: Record<LeadStatus, StatusMeta> = {
-  new: { ...LEAD_STATUS.new, color: "#9AA0A6", hint: "Ще не дзвонили. Звʼяжіться якнайшвидше — так купують частіше." },
+  new: { label: LEAD_STATUS.new.label, color: PINK, hint: "Ще не дзвонили. Чим швидше дзвінок, тим частіше купують." },
   contacted: {
-    ...LEAD_STATUS.contacted,
-    color: "#A29BFE",
+    label: LEAD_STATUS.contacted.label,
+    color: "#B69CFF",
     hint: "Дізнались рівень гри, стиль і бюджет. Товар ще не підібрали.",
   },
   qualified: {
-    ...LEAD_STATUS.qualified,
-    color: "#54A0FF",
+    label: LEAD_STATUS.qualified.label,
+    color: "#6FB6FF",
     hint: "Хоче купити, погодили моделі. Готовий оформлювати замовлення.",
   },
-  unqualified: {
-    ...LEAD_STATUS.unqualified,
-    color: "#7A7F87",
-    hint: "Спам, помилились номером або шукають те, чого в нас немає.",
-  },
   in_progress: {
-    ...LEAD_STATUS.in_progress,
-    color: "#FFA502",
+    label: LEAD_STATUS.in_progress.label,
+    color: "#FFB547",
     hint: "Дав дані для доставки. Уточніть оплату й запишіть у нотатки.",
   },
   won: {
-    ...LEAD_STATUS.won,
-    color: "#2ED573",
-    hint: "Отримав товар, оплата пройшла. Фінальний статус: іде у виручку й рекламу.",
+    label: LEAD_STATUS.won.label,
+    color: "#3DDC97",
+    hint: "Отримав товар, оплата пройшла. Сума йде у виручку й звіти реклами.",
     terminal: true,
   },
   lost: {
-    ...LEAD_STATUS.lost,
-    color: "#FF6B81",
+    label: LEAD_STATUS.lost.label,
+    color: "#FF6B6B",
     hint: "Відмовився, не забрав посилку, не додзвонились. Вкажіть причину.",
+    terminal: true,
+  },
+  unqualified: {
+    label: LEAD_STATUS.unqualified.label,
+    color: "#6B6B73",
+    hint: "Спам, помилились номером або шукають те, чого в нас немає.",
     terminal: true,
   },
 };
 
-/** Порядок кнопок — як іде робота: новий → звʼязались → цільовий → замовив → результат. */
-export const LEAD_FLOW: LeadStatus[] = ["new", "contacted", "qualified", "in_progress", "won", "lost", "unqualified"];
+/** Шлях угоди (шкала етапів) і два можливі «виходи» з нього. */
+export const LEAD_PATH: LeadStatus[] = ["new", "contacted", "qualified", "in_progress", "won"];
+export const LEAD_EXITS: LeadStatus[] = ["lost", "unqualified"];
 
 export const ORDER_META: Record<OrderStatus, StatusMeta> = {
-  pending: { ...ORDER_STATUS.pending, color: "#9AA0A6", hint: "Нове замовлення. Подзвоніть і підтвердіть склад, доставку й оплату." },
-  processing: { ...ORDER_STATUS.processing, color: "#A29BFE", hint: "Підтвердили з клієнтом, збираємо замовлення." },
-  paid: { ...ORDER_STATUS.paid, color: "#54A0FF", hint: "Оплату отримано — можна відправляти." },
-  shipped: { ...ORDER_STATUS.shipped, color: "#FFA502", hint: "Посилка в дорозі. Чекаємо, поки клієнт забере." },
-  delivered: { ...ORDER_STATUS.delivered, color: "#2ED573", hint: "Клієнт отримав і оплатив. Фінальний статус.", terminal: true },
-  cancelled: { ...ORDER_STATUS.cancelled, color: "#FF6B81", hint: "Замовлення скасовано. Вкажіть причину.", terminal: true },
-  refunded: { ...ORDER_STATUS.refunded, color: "#FF6B81", hint: "Клієнт повернув товар. Вкажіть причину.", terminal: true },
+  pending: { label: ORDER_STATUS.pending.label, color: PINK, hint: "Подзвоніть і підтвердіть склад, доставку й оплату." },
+  processing: { label: ORDER_STATUS.processing.label, color: "#B69CFF", hint: "Підтвердили з клієнтом, збираємо замовлення." },
+  paid: { label: ORDER_STATUS.paid.label, color: "#6FB6FF", hint: "Оплату отримано — можна відправляти." },
+  shipped: { label: ORDER_STATUS.shipped.label, color: "#FFB547", hint: "Посилка в дорозі. Чекаємо, поки клієнт забере." },
+  delivered: {
+    label: ORDER_STATUS.delivered.label,
+    color: "#3DDC97",
+    hint: "Клієнт отримав і оплатив. Фінальний статус.",
+    terminal: true,
+  },
+  cancelled: {
+    label: ORDER_STATUS.cancelled.label,
+    color: "#FF6B6B",
+    hint: "Замовлення скасовано. Вкажіть причину.",
+    terminal: true,
+  },
+  refunded: {
+    label: ORDER_STATUS.refunded.label,
+    color: "#FF6B6B",
+    hint: "Клієнт повернув товар. Вкажіть причину.",
+    terminal: true,
+  },
 };
 
-export const ORDER_FLOW: OrderStatus[] = ["pending", "processing", "paid", "shipped", "delivered", "cancelled", "refunded"];
+export const ORDER_PATH: OrderStatus[] = ["pending", "processing", "paid", "shipped", "delivered"];
+export const ORDER_EXITS: OrderStatus[] = ["cancelled", "refunded"];
 
-export const SOURCE_META: Record<string, { icon: string; label: string }> = {
-  order: { icon: "🛒", label: "Замовлення" },
-  "quick-order": { icon: "⚡", label: "Швидке замовлення" },
-  "cart-quick-order": { icon: "🛒", label: "1 клік з кошика" },
-  consultation: { icon: "📩", label: "Консультація" },
-  "blog-consult": { icon: "🎯", label: "Підбір зі статті" },
+export type SourceKind = "order" | "quick" | "cart" | "consult" | "blog";
+export const SOURCE_META: Record<string, { kind: SourceKind; label: string }> = {
+  order: { kind: "order", label: "Замовлення" },
+  "quick-order": { kind: "quick", label: "Швидке замовлення" },
+  "cart-quick-order": { kind: "cart", label: "1 клік з кошика" },
+  consultation: { kind: "consult", label: "Консультація" },
+  "blog-consult": { kind: "blog", label: "Підбір зі статті" },
 };
 
-export const sourceMeta = (s: string) => SOURCE_META[s] ?? { icon: "📩", label: "Заявка" };
+export const sourceMeta = (s: string) => SOURCE_META[s] ?? { kind: "consult" as const, label: "Заявка" };
 
 /** Вкладки списку: що робити зараз → що в роботі → закриті. */
 export type Tab = "new" | "work" | "done" | "all";
@@ -79,8 +100,10 @@ export const TAB_OF: Record<LeadStatus, Exclude<Tab, "all">> = {
   unqualified: "done",
 };
 
+/** 12500 → «12 500». */
+export const num = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 /** 12500 → «12 500 грн». */
-export const uah = (n: number) => `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} грн`;
+export const uah = (n: number) => `${num(n)} грн`;
 
 export const digitsOnly = (s: string) => s.replace(/\D/g, "");
 
@@ -98,6 +121,16 @@ export function prettyPhone(raw: string): string {
   return `+380 ${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 7)} ${d.slice(7)}`;
 }
 
+/** 1 заявка, 2 заявки, 5 заявок. */
+export function plural(n: number, [one, few, many]: [string, string, string]): string {
+  const a = Math.abs(n) % 100;
+  const b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b === 1) return one;
+  if (b >= 2 && b <= 4) return few;
+  return many;
+}
+
 const kyivParts = (d: Date) => {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Kyiv",
@@ -109,8 +142,14 @@ const kyivParts = (d: Date) => {
     hour12: false,
   }).formatToParts(d);
   const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return { day: g("day"), month: g("month"), year: g("year"), time: `${g("hour")}:${g("minute")}` };
+  return { day: g("day"), month: g("month"), year: g("year"), hour: Number(g("hour")), time: `${g("hour")}:${g("minute")}` };
 };
+
+/** Ключ дня за Києвом: «2026-12-14». */
+export function kyivDay(t: number): string {
+  const p = kyivParts(new Date(t));
+  return `${p.year}-${p.month}-${p.day}`;
+}
 
 /** «14.12, 10:32» за Києвом. */
 export function kyivDateTime(iso: string): string {
@@ -124,13 +163,9 @@ export function ago(iso: string, now = Date.now()): string {
   const s = Math.max(0, (now - t) / 1000);
   if (s < 60) return "щойно";
   if (s < 3600) return `${Math.floor(s / 60)} хв тому`;
-  const a = kyivParts(new Date(t));
-  const b = kyivParts(new Date(now));
-  const sameDay = a.day === b.day && a.month === b.month && a.year === b.year;
-  if (sameDay) return `${Math.floor(s / 3600)} год тому`;
-  const y = kyivParts(new Date(now - 86_400_000));
-  if (a.day === y.day && a.month === y.month && a.year === y.year) return `вчора, ${a.time}`;
-  return `${a.day}.${a.month}, ${a.time}`;
+  if (kyivDay(t) === kyivDay(now)) return `${Math.floor(s / 3600)} год тому`;
+  if (kyivDay(t) === kyivDay(now - 86_400_000)) return `вчора, ${kyivParts(new Date(t)).time}`;
+  return kyivDateTime(iso);
 }
 
 /** Скільки нова заявка чекає на дзвінок — і наскільки це погано. */
@@ -138,6 +173,17 @@ export function waiting(iso: string, now = Date.now()): { text: string; tone: "o
   const min = Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
   const text = min < 60 ? `${min} хв` : min < 60 * 48 ? `${Math.floor(min / 60)} год` : `${Math.floor(min / 1440)} дн`;
   return { text, tone: min < 15 ? "ok" : min < 120 ? "warn" : "bad" };
+}
+
+export const TONE: Record<"ok" | "warn" | "bad", string> = { ok: "#3DDC97", warn: "#FFB547", bad: PINK };
+
+/** «Доброго ранку» / «Добрий день» / «Добрий вечір» / «Доброї ночі» — за Києвом. */
+export function greeting(now = Date.now()): string {
+  const h = kyivParts(new Date(now)).hour;
+  if (h >= 5 && h < 12) return "Доброго ранку";
+  if (h >= 12 && h < 18) return "Добрий день";
+  if (h >= 18 && h < 23) return "Добрий вечір";
+  return "Доброї ночі";
 }
 
 /** «Імʼя (Telegram)» → { who: «Імʼя», via: «Telegram» }; e-mail з CRM → частина до @. */
@@ -149,5 +195,12 @@ export function actor(by: string | null): { who: string | null; via: string | nu
 }
 
 /** Імʼя-заглушка зі швидкого замовлення («Швидке замовлення» замість імені). */
-export const displayName = (name: string) =>
-  /^(швидке замовлення|быстрый заказ)$/i.test(name.trim()) || !name.trim() ? "Без імені" : name;
+export const isPlaceholderName = (name: string) => /^(швидке замовлення|быстрый заказ)$/i.test(name.trim()) || !name.trim();
+export const displayName = (name: string) => (isPlaceholderName(name) ? "Без імені" : name);
+
+/** «Олена Коваль» → «ОК»; заглушка → «·». */
+export function initials(name: string): string {
+  if (isPlaceholderName(name)) return "·";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "·";
+}

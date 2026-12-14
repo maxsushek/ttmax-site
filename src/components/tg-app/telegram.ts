@@ -46,7 +46,7 @@ declare global {
   }
 }
 
-export const BG = "#080A0E";
+export const BG = "#09090B";
 
 export function webApp(): WebApp | null {
   if (typeof window === "undefined") return null;

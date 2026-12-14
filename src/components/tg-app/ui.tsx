@@ -1,7 +1,37 @@
 "use client";
-// src/components/tg-app/ui.tsx — дрібні спільні елементи мини-застосунку CRM.
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
-import type { StatusMeta } from "./format";
+// src/components/tg-app/ui.tsx — спільні елементи мини-застосунку CRM у стилі візитки TT-MAX.
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { PINK, initials, type StatusMeta } from "./format";
+import { IconCheck } from "./icons";
+
+/* ---------------- Знак і логотип (як на візитці) ---------------- */
+
+/** Два рожеві крила. animate — розкриваються пружиною при першій появі. */
+export function Mark({ size = 24, animate = false }: { size?: number; animate?: boolean }) {
+  return (
+    // ⚠️ Анимація — на <g>, а не на самих еліпсах: CSS transform замінив би їхній rotate().
+    <svg viewBox="0 0 100 74" width={(size * 100) / 74} height={size} aria-hidden>
+      <g className={animate ? "tg-wing tg-wing-l" : undefined}>
+        <ellipse cx="35" cy="46" rx="28" ry="17.5" transform="rotate(24 35 46)" fill={PINK} />
+      </g>
+      <g className={animate ? "tg-wing tg-wing-r" : undefined}>
+        <ellipse cx="71" cy="31" rx="16" ry="28" transform="rotate(26 71 31)" fill={PINK} />
+      </g>
+    </svg>
+  );
+}
+
+export function Logo({ animate = false }: { animate?: boolean }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <Mark size={22} animate={animate} />
+      <span className="text-[15px] font-semibold tracking-[0.16em] text-white">TT-MAX</span>
+      <span className="rounded-full border border-white/10 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#8E8E93]">
+        CRM
+      </span>
+    </div>
+  );
+}
 
 /* ---------------- Тост ---------------- */
 
@@ -14,7 +44,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((kind: Toast["kind"], text: string) => {
     if (timer.current) clearTimeout(timer.current);
     setToast({ id: Date.now(), kind, text });
-    timer.current = setTimeout(() => setToast(null), 2600);
+    timer.current = setTimeout(() => setToast(null), 2400);
   }, []);
   return (
     <ToastCtx.Provider value={push}>
@@ -22,15 +52,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
-        style={{ bottom: "calc(16px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))" }}
+        style={{ bottom: "calc(20px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))" }}
       >
         {toast && (
           <div
             key={toast.id}
-            className={`tg-pop max-w-[420px] rounded-2xl px-4 py-3 text-[14px] font-semibold shadow-2xl ${
-              toast.kind === "ok" ? "bg-accent text-[#0A0C10]" : "bg-danger text-white"
-            }`}
+            className="tg-pop flex items-center gap-2.5 rounded-full border border-white/10 bg-[#161618]/90 py-2.5 pl-2.5 pr-4 text-[14px] font-medium text-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl"
           >
+            <span
+              className="flex h-6 w-6 items-center justify-center rounded-full text-white"
+              style={{ background: toast.kind === "ok" ? PINK : "#FF6B6B" }}
+            >
+              {toast.kind === "ok" ? <IconCheck size={14} strokeWidth={2.5} /> : <span className="text-[13px] font-bold">!</span>}
+            </span>
             {toast.text}
           </div>
         )}
@@ -43,57 +77,79 @@ export const useToast = () => useContext(ToastCtx);
 
 /* ---------------- Статус ---------------- */
 
-export function StatusPill({ meta, size = "sm" }: { meta: StatusMeta; size?: "sm" | "md" }) {
+export function StatusTag({ meta, size = "sm" }: { meta: StatusMeta; size?: "sm" | "md" }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-semibold ${
-        size === "md" ? "px-3 py-1.5 text-[13px]" : "px-2 py-0.5 text-[11.5px]"
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-medium ${
+        size === "md" ? "text-[13px]" : "text-[12px]"
       }`}
-      style={{ color: meta.color, background: `${meta.color}1F`, boxShadow: `inset 0 0 0 1px ${meta.color}33` }}
+      style={{ color: meta.color }}
     >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />
+      <span className="h-[7px] w-[7px] rounded-full" style={{ background: meta.color, boxShadow: `0 0 10px ${meta.color}` }} />
       {meta.label}
     </span>
   );
 }
 
-/* ---------------- Секція картки ---------------- */
+/* ---------------- Аватар з ініціалами ---------------- */
+
+export function Avatar({ name, color, size = 44, glow = false }: { name: string; color: string; size?: number; glow?: boolean }) {
+  return (
+    <span
+      className="flex shrink-0 items-center justify-center rounded-full font-semibold tracking-wide text-white"
+      style={{
+        width: size,
+        height: size,
+        fontSize: size * 0.34,
+        background: `radial-gradient(circle at 30% 25%, ${color}55, ${color}14 70%)`,
+        boxShadow: `inset 0 0 0 1px ${color}55${glow ? `, 0 0 24px -6px ${color}` : ""}`,
+      }}
+      aria-hidden
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
+/* ---------------- Секція ---------------- */
 
 export function Section({
   title,
   aside,
   children,
-  accent,
+  i = 0,
+  className = "",
 }: {
-  title: string;
+  title?: string;
   aside?: ReactNode;
   children: ReactNode;
-  accent?: string;
+  i?: number;
+  className?: string;
 }) {
   return (
-    <section className="rounded-[20px] border border-border-subtle bg-bg-raised p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2
-          className="font-display text-[12px] font-bold uppercase tracking-[0.12em]"
-          style={{ color: accent ?? "#8A8F98" }}
-        >
-          {title}
-        </h2>
-        {aside}
-      </div>
+    <section className={`tg-surface tg-rise p-5 ${className}`} style={{ ["--i" as string]: i }}>
+      {(title || aside) && (
+        <div className="mb-4 flex min-h-[20px] items-center justify-between gap-3">
+          {title && <h2 className="tg-label">{title}</h2>}
+          {aside}
+        </div>
+      )}
       {children}
     </section>
   );
 }
 
-/* ---------------- Заглушки завантаження ---------------- */
+/* ---------------- Завантаження ---------------- */
 
 export function SkeletonCard() {
   return (
-    <div className="animate-pulse rounded-[20px] border border-border-subtle bg-bg-raised p-4">
-      <div className="mb-3 h-3 w-32 rounded bg-white/[0.06]" />
-      <div className="mb-2 h-5 w-48 rounded bg-white/[0.08]" />
-      <div className="h-3 w-40 rounded bg-white/[0.05]" />
+    <div className="tg-surface flex items-center gap-4 p-4">
+      <div className="tg-shimmer h-11 w-11 shrink-0 !rounded-full" />
+      <div className="flex-1 space-y-2.5">
+        <div className="tg-shimmer h-3 w-24" />
+        <div className="tg-shimmer h-4 w-40" />
+        <div className="tg-shimmer h-3 w-32" />
+      </div>
     </div>
   );
 }
@@ -101,7 +157,7 @@ export function SkeletonCard() {
 export function Spinner({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent ${className}`}
+      className={`inline-block h-4 w-4 animate-spin rounded-full border-[1.75px] border-current border-r-transparent ${className}`}
       aria-hidden
     />
   );
@@ -109,36 +165,59 @@ export function Spinner({ className = "" }: { className?: string }) {
 
 /* ---------------- Повноекранне повідомлення ---------------- */
 
-export function Notice({
-  icon,
-  title,
-  text,
-  action,
-}: {
-  icon: string;
-  title: string;
-  text: ReactNode;
-  action?: ReactNode;
-}) {
+export function Notice({ title, text, action }: { title: string; text: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center px-8 text-center">
-      <div className="mb-4 text-5xl">{icon}</div>
-      <h1 className="mb-2 font-display text-xl font-bold uppercase tracking-tight">{title}</h1>
-      <div className="max-w-[320px] text-[15px] leading-relaxed text-ink-muted">{text}</div>
-      {action && <div className="mt-6">{action}</div>}
+    <div className="tg-fade flex min-h-[80vh] flex-col items-center justify-center px-8 text-center">
+      <div className="mb-8">
+        <Mark size={54} animate />
+      </div>
+      <h1 className="mb-3 text-[22px] font-semibold tracking-tight">{title}</h1>
+      <div className="max-w-[320px] text-[15px] leading-relaxed text-[#8E8E93]">{text}</div>
+      {action && <div className="mt-8">{action}</div>}
     </div>
   );
 }
 
-export function Logo() {
+export function PinkButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="font-display text-[19px] font-bold tracking-tight">
-        TT<span className="text-accent">MAX</span>
-      </span>
-      <span className="rounded-md bg-accent/15 px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
-        CRM
-      </span>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="tg-press rounded-full px-6 py-3 text-[15px] font-semibold text-white shadow-[0_12px_30px_-10px_rgba(242,39,126,0.8)]"
+      style={{ background: PINK }}
+    >
+      {children}
+    </button>
   );
+}
+
+/* ---------------- Число, що «набігає» ---------------- */
+
+export function useCountUp(value: number, ms = 800): number {
+  const [shown, setShown] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      from.current = value;
+      setShown(value);
+      return;
+    }
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - start) / ms);
+      const e = 1 - Math.pow(1 - p, 3);
+      setShown(a + (value - a) * e);
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else from.current = value;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      from.current = value;
+    };
+  }, [value, ms]);
+  return shown;
 }

@@ -3,17 +3,21 @@
 //
 // Звідки відкривають:
 //  • кнопка «📱 Картка клієнта» під заявкою в чаті → /tg?lead=<id> — одразу картка;
-//  • кнопка меню «CRM» у чаті з ботом (ставить команда /crm) → список.
+//  • кнопка меню «CRM» біля поля вводу (бот ставить її сам) → список.
 // Дані — ті самі таблиці, що в CRM: зміни звідти видно тут за 15–30 с (опитування, поки
 // екран відкритий), а зміни звідси — одразу в CRM і в картці в чаті.
+//
+// Перехід «картка у списку → екран клієнта» — View Transitions API: картка «розгортається»
+// в шапку клієнта. Де API немає (старі WebView), — звичайна поява збоку.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { TgLeadDetail, TgLeadItem } from "@/lib/tg-app/types";
 import { ApiError, fetchLeads } from "./api";
 import { TAB_OF, type Tab } from "./format";
 import { LeadDetail } from "./LeadDetail";
 import { LeadList } from "./LeadList";
 import { bindBackButton, copyText, haptic, setupWebApp, webApp, type WebApp } from "./telegram";
-import { Notice, ToastProvider, useToast } from "./ui";
+import { Notice, PinkButton, ToastProvider, useToast } from "./ui";
 
 const LIST_POLL_MS = 30_000;
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -27,6 +31,30 @@ function startLeadId(wa: WebApp): string | null {
   const sp = wa.initDataUnsafe?.start_param ?? "";
   const fromStart = UUID_RE.exec(sp)?.[0] ?? null;
   return (fromQuery ?? fromStart ?? null)?.toLowerCase() ?? null;
+}
+
+type DocVT = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+
+/**
+ * Зміна екрана з анімацією. hero — елемент, який «перетікає» в шапку іншого екрана
+ * (на час переходу отримує view-transition-name, потім знімаємо: 150 імен у списку гальмували б).
+ */
+function transition(update: () => void, hero: HTMLElement | null): boolean {
+  const doc = document as DocVT;
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (!doc.startViewTransition || reduce) {
+    update();
+    return false;
+  }
+  if (hero) hero.style.viewTransitionName = "tg-hero";
+  const vt = doc.startViewTransition(() => {
+    if (hero) hero.style.viewTransitionName = "";
+    flushSync(update);
+  });
+  void vt.finished.finally(() => {
+    if (hero) hero.style.viewTransitionName = "";
+  });
+  return true;
 }
 
 export function MiniApp() {
@@ -60,12 +88,11 @@ function App() {
   if (boot === "no-telegram") {
     return (
       <Notice
-        icon="🏓"
         title="Відкрийте з Telegram"
         text={
           <>
-            Це CRM для менеджерів TT MAX. Відкрийте її кнопкою <b className="text-ink">CRM</b> у чаті з ботом або
-            кнопкою <b className="text-ink">📱 Картка клієнта</b> під заявкою.
+            Це CRM для менеджерів TT-MAX. Відкрийте її кнопкою <b className="text-white">CRM</b> у чаті з ботом або
+            кнопкою <b className="text-white">Картка клієнта</b> під заявкою.
           </>
         }
       />
@@ -77,7 +104,10 @@ function App() {
 function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; startLead: string | null }) {
   const toast = useToast();
   const [items, setItems] = useState<TgLeadItem[] | null>(null);
+  const [me, setMe] = useState("");
   const [openId, setOpenId] = useState<string | null>(startLead);
+  const [preview, setPreview] = useState<TgLeadItem | null>(null);
+  const [animated, setAnimated] = useState(false);
   const [tab, setTab] = useState<Tab>("new");
   const tabTouched = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -94,6 +124,7 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
       try {
         const res = await fetchLeads(initData);
         setItems(res.items);
+        setMe(res.me.name);
         setListError(false);
         setNow(Date.now());
         // Перший показ: якщо нових немає — одразу «В роботі», щоб не дивитись на порожнечу.
@@ -136,24 +167,53 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
     return () => clearInterval(t);
   }, []);
 
-  const openLead = useCallback((id: string) => {
+  const openLead = useCallback((item: TgLeadItem) => {
     listScroll.current = window.scrollY;
-    setOpenId(id);
-    window.scrollTo(0, 0);
+    const card = document.querySelector<HTMLElement>(`[data-lead-id="${item.id}"]`);
+    const vt = transition(() => {
+      setPreview(item);
+      setOpenId(item.id);
+      window.scrollTo(0, 0);
+    }, card);
+    setAnimated(vt);
   }, []);
 
   const closeLead = useCallback(() => {
-    setOpenId(null);
-    requestAnimationFrame(() => window.scrollTo(0, listScroll.current));
-  }, []);
+    const id = openId;
+    const hero = document.querySelector<HTMLElement>("[data-hero]");
+    const doc = document as DocVT;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (doc.startViewTransition && hero && !reduce) {
+      // Назад: шапка клієнта «згортається» в свою картку в списку.
+      hero.style.viewTransitionName = "tg-hero";
+      const vt = doc.startViewTransition(() => {
+        hero.style.viewTransitionName = "";
+        flushSync(() => {
+          setOpenId(null);
+          setPreview(null);
+        });
+        window.scrollTo(0, listScroll.current);
+        const card = id ? document.querySelector<HTMLElement>(`[data-lead-id="${id}"]`) : null;
+        if (card) card.style.viewTransitionName = "tg-hero";
+      });
+      void vt.finished.finally(() => {
+        document.querySelectorAll<HTMLElement>("[data-lead-id]").forEach((el) => (el.style.viewTransitionName = ""));
+      });
+    } else {
+      setOpenId(null);
+      setPreview(null);
+      requestAnimationFrame(() => window.scrollTo(0, listScroll.current));
+    }
+    haptic("select");
+  }, [openId]);
 
   // Кнопка «Назад» у шапці Telegram — лише на картці.
   useEffect(() => (openId ? bindBackButton(wa, closeLead) : undefined), [wa, openId, closeLead]);
 
   // Зміна в картці — одразу в списку (а повний список підтягнеться наступним оновленням).
-  const onChanged = useCallback(
-    (d: TgLeadDetail) => {
-      setItems((prev) =>
+  const onChanged = useCallback((d: TgLeadDetail) => {
+    setItems(
+      (prev) =>
         prev?.map((it) =>
           it.id === d.lead.id
             ? {
@@ -164,10 +224,8 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
               }
             : it,
         ) ?? prev,
-      );
-    },
-    [],
-  );
+    );
+  }, []);
 
   const authNotice = useMemo(() => {
     if (!authError) return null;
@@ -175,44 +233,35 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
       const id = authError.userId ? String(authError.userId) : null;
       return (
         <Notice
-          icon="🔒"
           title="Немає доступу"
           text={
             <>
-              Цей розділ — для менеджерів TT MAX. Передайте власнику свій Telegram ID, щоб він додав вас у
-              список.
-              {id && <span className="mt-4 block font-mono text-[22px] font-bold text-ink">{id}</span>}
+              Цей розділ — для менеджерів TT-MAX. Передайте власнику свій Telegram ID, щоб він додав вас.
+              {id && <span className="tg-num mt-6 block text-[28px] font-light tracking-[0.12em] text-white">{id}</span>}
             </>
           }
           action={
             id ? (
-              <button
-                type="button"
+              <PinkButton
                 onClick={async () => {
                   if (await copyText(id)) toast("ok", "ID скопійовано");
                 }}
-                className="rounded-full bg-accent px-5 py-2.5 font-bold text-[#0A0C10]"
               >
                 Скопіювати ID
-              </button>
+              </PinkButton>
             ) : null
           }
         />
       );
     }
     if (authError.code === "bot-not-configured") {
-      return <Notice icon="🛠" title="Бот не налаштований" text="На сервері немає токена бота. Зверніться до розробника." />;
+      return <Notice title="Бот не налаштований" text="На сервері немає токена бота. Зверніться до розробника." />;
     }
     return (
       <Notice
-        icon="⏳"
         title="Сесія застаріла"
         text="Застосунок відкритий надто довго. Закрийте його й відкрийте знову з бота — це займе секунду."
-        action={
-          <button type="button" onClick={() => wa.close()} className="rounded-full bg-accent px-5 py-2.5 font-bold text-[#0A0C10]">
-            Закрити
-          </button>
-        }
+        action={<PinkButton onClick={() => wa.close()}>Закрити</PinkButton>}
       />
     );
   }, [authError, toast, wa]);
@@ -224,22 +273,14 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
       <div className={openId ? "hidden" : undefined}>
         {listError && !items ? (
           <Notice
-            icon="📡"
             title="Немає звʼязку"
             text="Не вдалося завантажити заявки. Перевірте інтернет і спробуйте ще раз."
-            action={
-              <button
-                type="button"
-                onClick={() => void loadList(true)}
-                className="rounded-full bg-accent px-5 py-2.5 font-bold text-[#0A0C10]"
-              >
-                Спробувати ще раз
-              </button>
-            }
+            action={<PinkButton onClick={() => void loadList(true)}>Спробувати ще раз</PinkButton>}
           />
         ) : (
           <LeadList
             items={items}
+            me={me}
             now={now}
             refreshing={refreshing}
             onRefresh={() => void loadList(true)}
@@ -252,7 +293,18 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
           />
         )}
       </div>
-      {openId && <LeadDetail initData={initData} id={openId} now={now} onChanged={onChanged} onAuthError={onAuthError} />}
+      {openId && (
+        <div className={animated ? undefined : "tg-enter"}>
+          <LeadDetail
+            initData={initData}
+            id={openId}
+            preview={preview}
+            now={now}
+            onChanged={onChanged}
+            onAuthError={onAuthError}
+          />
+        </div>
+      )}
     </>
   );
 }

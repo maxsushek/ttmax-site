@@ -1,0 +1,190 @@
+/*
+ * Мини-застосунок CRM у Telegram (/tg) — стиль візитки TT-MAX:
+ * матовий чорний папір, один рожевий акцент, біла типографіка з розрядкою, багато повітря.
+ * Анимації — лише CSS (без бібліотек): легкий бандл у WebView Telegram.
+ */
+:root {
+  --tg-bg: #09090b;
+  --tg-pink: #f2277e;
+  --tg-pink-soft: rgba(242, 39, 126, 0.14);
+  --tg-text: #f5f5f7;
+  --tg-muted: #8e8e93;
+  --tg-dim: #5a5a60;
+  --tg-line: rgba(255, 255, 255, 0.07);
+  --tg-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tg-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html,
+body {
+  overscroll-behavior-y: none;
+  background: var(--tg-bg);
+}
+
+/* Зерно матового паперу + рожеве світло згори — як візитка під лампою. */
+.tg-paper::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.tg-paper::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(520px 320px at 85% -8%, rgba(242, 39, 126, 0.13), transparent 62%);
+}
+.tg-paper > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Поверхні */
+.tg-surface {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--tg-line);
+  border-radius: 24px;
+}
+.tg-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--tg-muted);
+}
+.tg-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Натискання */
+.tg-press {
+  transition: transform 0.22s var(--tg-ease), background-color 0.2s, opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.tg-press:active {
+  transform: scale(0.97);
+}
+
+/* Поява: каскадом за --i */
+@keyframes tg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+.tg-rise {
+  animation: tg-rise 0.55s var(--tg-ease) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes tg-fade {
+  from {
+    opacity: 0;
+  }
+}
+.tg-fade {
+  animation: tg-fade 0.4s var(--tg-ease) both;
+}
+
+/* Тост */
+@keyframes tg-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+}
+.tg-pop {
+  animation: tg-pop 0.38s var(--tg-spring) both;
+}
+
+/* Заглушка завантаження з відблиском */
+@keyframes tg-shimmer {
+  from {
+    background-position: -320px 0;
+  }
+  to {
+    background-position: 320px 0;
+  }
+}
+.tg-shimmer {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.1) 40%, rgba(255, 255, 255, 0.04) 80%);
+  background-size: 640px 100%;
+  animation: tg-shimmer 1.4s linear infinite;
+  border-radius: 10px;
+}
+
+/* Знак: крила розкриваються пружиною */
+@keyframes tg-wing {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+.tg-wing {
+  transform-box: fill-box;
+  animation: tg-wing 0.7s var(--tg-spring) both;
+}
+.tg-wing-l {
+  transform-origin: 85% 85%;
+}
+.tg-wing-r {
+  transform-origin: 20% 95%;
+  animation-delay: 0.08s;
+}
+
+/* Поточний етап — «дихає» */
+@keyframes tg-ring {
+  0% {
+    box-shadow: 0 0 0 0 var(--ring, rgba(242, 39, 126, 0.55));
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+.tg-ring {
+  animation: tg-ring 1.8s var(--tg-ease) infinite;
+}
+
+/* Картка, коли браузер не вміє View Transitions */
+@keyframes tg-enter {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.tg-enter {
+  animation: tg-enter 0.42s var(--tg-ease) both;
+}
+
+/* Перехід «картка у списку → екран клієнта» (View Transitions API) */
+::view-transition-group(tg-hero) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--tg-ease);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-rise,
+  .tg-fade,
+  .tg-pop,
+  .tg-wing,
+  .tg-ring,
+  .tg-enter,
+  .tg-shimmer {
+    animation: none !important;
+  }
+  .tg-press,
+  .tg-press:active {
+    transition: none;
+    transform: none;
+  }
+}

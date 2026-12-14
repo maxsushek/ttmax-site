@@ -1,45 +1,67 @@
 "use client";
-// src/components/tg-app/LeadDetail.tsx — картка клієнта: звʼязатися, змінити етап, записати
+// src/components/tg-app/LeadDetail.tsx — картка клієнта: звʼязатися, провести по етапах, записати
 // суму, причину й нотатки. Усе зберігається тими самими функціями, що й у CRM (див. /api/tg/leads/[id]),
 // і за кілька секунд видно в CRM та в картці в чаті.
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { LeadStatus, OrderStatus, TgEvent, TgLeadDetail, TgLine, TgPatch } from "@/lib/tg-app/types";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { LeadStatus, OrderStatus, TgEvent, TgLeadDetail, TgLeadItem, TgLine, TgPatch } from "@/lib/tg-app/types";
 import { ApiError, fetchLead, patchLead } from "./api";
 import {
-  LEAD_FLOW,
+  LEAD_EXITS,
   LEAD_META,
-  ORDER_FLOW,
+  LEAD_PATH,
+  ORDER_EXITS,
   ORDER_META,
+  ORDER_PATH,
+  PINK,
   actor,
   ago,
   digitsOnly,
   displayName,
   e164,
   kyivDateTime,
+  num,
   prettyPhone,
   sourceMeta,
   uah,
   type StatusMeta,
 } from "./format";
+import {
+  IconArrowUpRight,
+  IconBag,
+  IconCard,
+  IconCopy,
+  IconMail,
+  IconPhone,
+  IconPin,
+  IconSend,
+  IconTag,
+  IconTruck,
+  SourceIcon,
+  IconChat,
+} from "./icons";
 import { confirmDialog, copyText, haptic, openExternal, openTelegram } from "./telegram";
-import { Section, SkeletonCard, Spinner, StatusPill, useToast } from "./ui";
+import { Avatar, Section, SkeletonCard, Spinner, useToast } from "./ui";
 
 const POLL_MS = 15_000;
 
 type Props = {
   initData: string;
   id: string;
+  /** Рядок зі списку — шапку показуємо одразу, поки вантажиться картка (і для плавного переходу). */
+  preview: TgLeadItem | null;
   now: number;
   onChanged: (d: TgLeadDetail) => void;
   onAuthError: (e: ApiError) => void;
 };
 
-export function LeadDetail({ initData, id, now, onChanged, onAuthError }: Props) {
+export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError }: Props) {
   const toast = useToast();
   const [detail, setDetail] = useState<TgLeadDetail | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const busyRef = useRef(false);
+  const cta = useRef<HTMLDivElement | null>(null);
+  const [ctaHidden, setCtaHidden] = useState(false);
 
   const load = useCallback(
     async (silent = false) => {
@@ -73,6 +95,15 @@ export function LeadDetail({ initData, id, now, onChanged, onAuthError }: Props)
     };
   }, [load]);
 
+  // Плаваюча кнопка дзвінка — коли велика кнопка вгорі сховалась за край.
+  useEffect(() => {
+    const el = cta.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setCtaHidden(!e?.isIntersecting), { rootMargin: "-40px 0px 0px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [detail !== null]); // eslint-disable-line react-hooks/exhaustive-deps -- переприв'язка, коли зʼявилась кнопка
+
   const mutate = useCallback(
     async (patch: TgPatch, key: string, okText?: string): Promise<boolean> => {
       busyRef.current = true;
@@ -104,163 +135,135 @@ export function LeadDetail({ initData, id, now, onChanged, onAuthError }: Props)
 
   if (failed && !detail) {
     return (
-      <div className="px-4 pt-10 text-center">
-        <div className="mb-3 text-4xl">⚠️</div>
-        <p className="mb-5 text-ink-muted">{failed}</p>
-        <button type="button" onClick={() => void load()} className="rounded-full bg-accent px-5 py-2.5 font-bold text-[#0A0C10]">
+      <div className="tg-fade px-6 pt-24 text-center">
+        <p className="mb-6 text-[15px] text-[#8E8E93]">{failed}</p>
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="tg-press rounded-full px-6 py-3 text-[15px] font-semibold text-white"
+          style={{ background: PINK }}
+        >
           Спробувати ще раз
         </button>
       </div>
     );
   }
-  if (!detail) {
-    return (
-      <div className="space-y-3 px-4 pt-4">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
-      </div>
-    );
-  }
 
-  const { lead, order } = detail;
-  const src = sourceMeta(lead.source);
+  // Шапка — з картки або (поки вантажиться) з рядка списку.
+  const head = detail
+    ? {
+        name: detail.lead.name,
+        number: detail.lead.number,
+        source: detail.lead.source,
+        createdAt: detail.lead.createdAt,
+        phone: detail.lead.phone,
+        email: detail.lead.email,
+        locale: detail.lead.locale,
+        color: detail.order ? ORDER_META[detail.order.status].color : LEAD_META[detail.lead.status].color,
+      }
+    : preview
+      ? {
+          name: preview.name,
+          number: preview.number,
+          source: preview.source,
+          createdAt: preview.createdAt,
+          phone: preview.phone,
+          email: null,
+          locale: null,
+          color: preview.order ? ORDER_META[preview.order.status].color : LEAD_META[preview.status].color,
+        }
+      : null;
 
-  const changeLead = async (s: LeadStatus) => {
-    if (s === lead.status || busy) return;
-    const m = LEAD_META[s];
-    if (m.terminal && !(await confirmDialog(confirmText(m)))) return;
-    haptic("select");
-    setDetail({ ...detail, lead: { ...lead, status: s } });
-    await mutate({ op: "status", status: s }, "status", `Статус: ${m.label}`);
-  };
-
-  const changeOrder = async (s: OrderStatus) => {
-    if (!order || s === order.status || busy) return;
-    const m = ORDER_META[s];
-    if (m.terminal && !(await confirmDialog(confirmText(m)))) return;
-    haptic("select");
-    setDetail({ ...detail, order: { ...order, status: s } });
-    await mutate({ op: "orderStatus", status: s }, "status", `Статус: ${m.label}`);
-  };
-
-  const reasonMode = reasonModeFor(lead.status, Boolean(order));
+  const tel = head ? e164(head.phone) : null;
 
   return (
-    <div className="space-y-3 px-4 pb-12 pt-3">
-      {/* Хто і що */}
-      <header className="px-1 pb-1">
-        <div className="mb-1.5 flex items-center justify-between gap-3 text-[12.5px] text-[#6F747D]">
-          <span className="truncate">
-            {src.icon} {src.label}
-          </span>
-          <button
-            type="button"
-            onClick={async () => {
-              if (await copyText(lead.number)) {
-                haptic("tap");
-                toast("ok", "Номер скопійовано");
-              }
-            }}
-            className="shrink-0 rounded-lg bg-white/[0.04] px-2 py-1 font-mono text-[12px] text-ink-muted active:bg-white/[0.08]"
-          >
-            {lead.number} ⧉
-          </button>
-        </div>
-        <h1 className="font-display text-[26px] font-bold leading-tight tracking-tight">{displayName(lead.name)}</h1>
-        <div className="mt-1 text-[13px] text-ink-muted">
-          {kyivDateTime(lead.createdAt)}
-          {/* «12 хв тому» — лише для свіжих; «вчора, 18:20» повторювало б дату. */}
-          {ago(lead.createdAt, now).includes(",") ? "" : ` · ${ago(lead.createdAt, now)}`} ·{" "}
-          {lead.locale === "ru" ? "🇷🇺 RU" : "🇺🇦 UA"}
-        </div>
-      </header>
-
-      <ContactBar phone={lead.phone} email={lead.email} />
-
-      {/* Етап */}
-      {order ? (
-        <StatusBlock
-          title="Статус замовлення"
-          flow={ORDER_FLOW}
-          meta={ORDER_META}
-          current={order.status}
-          busy={busy === "status"}
-          onPick={changeOrder}
-          note={`Етап у CRM: ${LEAD_META[lead.status].icon} ${LEAD_META[lead.status].label}`}
-        />
+    <div className="px-5 pb-32 pt-2">
+      {head ? (
+        <Hero head={head} now={now} />
       ) : (
-        <StatusBlock
-          title="Етап угоди"
-          flow={LEAD_FLOW}
-          meta={LEAD_META}
-          current={lead.status}
-          busy={busy === "status"}
-          onPick={changeLead}
-        />
+        <div className="flex flex-col items-center pt-8">
+          <div className="tg-shimmer h-[84px] w-[84px] !rounded-full" />
+          <div className="tg-shimmer mt-6 h-6 w-48" />
+          <div className="tg-shimmer mt-3 h-3 w-32" />
+        </div>
       )}
 
-      {reasonMode && (
-        <ReasonBlock
-          key={`${lead.id}:${reasonMode}`}
-          mode={reasonMode}
-          server={reasonMode === "loss" ? lead.lossReason : lead.qualificationReason}
-          saving={busy === "reason"}
-          onSave={(value) => mutate({ op: "reason", kind: reasonMode, value }, "reason", "Причину збережено")}
-        />
+      {head && (
+        <div ref={cta} className="tg-rise mt-7" style={{ ["--i" as string]: 1 }}>
+          <ContactBar phone={head.phone} email={head.email} />
+        </div>
       )}
 
-      {/* Що купує */}
-      {order ? (
-        <OrderBlock order={order} />
-      ) : lead.article ? (
-        <Section title="Підбір зі статті">
-          <p className="text-[15px] leading-snug text-ink">📖 {lead.article}</p>
-          <p className="mt-1.5 text-[13px] text-ink-muted">Клієнт читав статтю й попросив допомогти з вибором.</p>
-        </Section>
-      ) : lead.lines.length ? (
-        <Section title={lead.source === "cart-quick-order" ? "Кошик" : "Товар"}>
-          <Lines lines={lead.lines} />
-        </Section>
-      ) : null}
+      <div className="mt-4 space-y-3">
+        {detail ? <Body detail={detail} busy={busy} mutate={mutate} onLocal={setDetail} /> : <BodySkeleton />}
+      </div>
 
-      {!order && lead.status !== "unqualified" && (
-        <ValueBlock
-          key={lead.id}
-          status={lead.status}
-          server={lead.value}
-          saving={busy === "value"}
-          onSave={(value) => mutate({ op: "value", value }, "value", "Суму збережено")}
-        />
+      {/* Плаваюча кнопка дзвінка */}
+      {tel && (
+        <a
+          href={`tel:${tel}`}
+          onClick={() => haptic("tap")}
+          className="fixed left-1/2 z-40 flex items-center gap-2 rounded-full px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_16px_40px_-10px_rgba(242,39,126,0.9)]"
+          style={{
+            background: PINK,
+            bottom: "calc(20px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
+            transform: `translate(-50%, ${ctaHidden ? "0" : "140%"})`,
+            opacity: ctaHidden ? 1 : 0,
+            transition: "transform .45s cubic-bezier(.34,1.56,.64,1), opacity .25s",
+          }}
+          aria-hidden={!ctaHidden}
+          tabIndex={ctaHidden ? 0 : -1}
+        >
+          <IconPhone size={18} /> Подзвонити
+        </a>
       )}
+    </div>
+  );
+}
 
-      <NotesBlock
-        key={`notes:${lead.id}`}
-        server={lead.notes}
-        saving={busy === "notes"}
-        onSave={(value) => mutate({ op: "notes", value }, "notes")}
-      />
+/* ---------------- Шапка ---------------- */
 
-      {lead.origin.length > 0 && (
-        <Section title="Звідки клієнт">
-          <ul className="space-y-1.5 text-[14px] leading-snug text-[#C9CDD3]">
-            {lead.origin.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ul>
-        </Section>
-      )}
+type Head = {
+  name: string;
+  number: string;
+  source: string;
+  createdAt: string;
+  phone: string;
+  email: string | null;
+  locale: string | null;
+  color: string;
+};
 
-      {detail.events.length > 0 && <Timeline events={detail.events} />}
-
+function Hero({ head, now }: { head: Head; now: number }) {
+  const toast = useToast();
+  const src = sourceMeta(head.source);
+  const rel = ago(head.createdAt, now);
+  return (
+    // data-hero і view-transition-name — для переходу «шапка ↔ картка в списку» (MiniApp.tsx).
+    <header data-hero className="flex flex-col items-center pt-6 text-center" style={{ viewTransitionName: "tg-hero" }}>
+      <Avatar name={head.name} color={head.color} size={84} glow />
       <button
         type="button"
-        onClick={() => openExternal(detail.crmUrl)}
-        className="w-full rounded-[20px] border border-border-subtle bg-bg-raised py-3.5 text-[14px] font-semibold text-ink-muted active:bg-bg-elevated"
+        onClick={async () => {
+          if (await copyText(head.number)) {
+            haptic("tap");
+            toast("ok", "Номер заявки скопійовано");
+          }
+        }}
+        className="tg-press mt-5 flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[12px] text-[#8E8E93]"
       >
-        Відкрити в CRM на сайті ↗
+        <SourceIcon kind={src.kind} size={14} />
+        <span>{src.label}</span>
+        <span className="text-[#5A5A60]">·</span>
+        <span className="tg-num tracking-[0.04em]">{head.number}</span>
       </button>
-    </div>
+      <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] text-white">{displayName(head.name)}</h1>
+      <p className="mt-2 text-[13px] text-[#8E8E93]">
+        {kyivDateTime(head.createdAt)}
+        {rel.includes(",") ? "" : ` · ${rel}`}
+        {head.locale ? ` · ${head.locale === "ru" ? "RU" : "UA"}` : ""}
+      </p>
+    </header>
   );
 }
 
@@ -271,112 +274,348 @@ function ContactBar({ phone, email }: { phone: string; email: string | null }) {
   const tel = e164(phone);
   if (!tel) {
     return email ? (
-      <a href={`mailto:${email}`} className="block rounded-[20px] bg-accent px-4 py-4 text-center font-bold text-[#0A0C10]">
-        ✉️ {email}
+      <a
+        href={`mailto:${email}`}
+        className="tg-press flex items-center justify-center gap-2 rounded-full py-4 font-semibold text-white"
+        style={{ background: PINK }}
+      >
+        <IconMail size={18} /> {email}
       </a>
     ) : null;
   }
   const digits = digitsOnly(tel);
   return (
-    <div className="space-y-2">
+    <div>
       <a
         href={`tel:${tel}`}
         onClick={() => haptic("tap")}
-        className="flex items-center justify-between rounded-[20px] bg-accent px-5 py-4 text-[#0A0C10] shadow-[0_8px_30px_-12px_rgba(232,255,71,0.6)] active:scale-[0.99]"
+        className="tg-press flex items-center justify-between rounded-full py-2 pl-2 pr-6 text-white shadow-[0_18px_44px_-14px_rgba(242,39,126,0.85)]"
+        style={{ background: `linear-gradient(135deg, ${PINK}, #FF4D97)` }}
       >
-        <span className="font-display text-[17px] font-bold uppercase tracking-wide">📞 Подзвонити</span>
-        <span className="font-mono text-[15px] font-semibold">{prettyPhone(phone)}</span>
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20">
+          <IconPhone size={20} />
+        </span>
+        <span className="flex flex-col items-end">
+          <span className="text-[15px] font-semibold">Подзвонити</span>
+          <span className="tg-num text-[13px] font-light tracking-[0.12em] text-white/85">{prettyPhone(phone)}</span>
+        </span>
       </a>
-      <div className="grid grid-cols-3 gap-2">
-        <a
-          href={`viber://chat?number=%2B${digits}`}
-          onClick={() => haptic("tap")}
-          className="flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-[#7360F2]/30 bg-[#7360F2]/10 text-[14px] font-semibold text-[#A99CFF]"
-        >
-          Viber
-        </a>
-        <button
-          type="button"
-          onClick={() => {
-            haptic("tap");
-            openTelegram(`https://t.me/+${digits}`);
-          }}
-          className="flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-[#2AABEE]/30 bg-[#2AABEE]/10 text-[14px] font-semibold text-[#6CC7F5]"
-        >
-          Telegram
-        </button>
-        <button
-          type="button"
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <Chip href={`viber://chat?number=%2B${digits}`} icon={<IconChat size={16} />} label="Viber" tint="#8F7CFF" />
+        <Chip onClick={() => openTelegram(`https://t.me/+${digits}`)} icon={<IconSend size={16} />} label="Telegram" tint="#3BB2F0" />
+        <Chip
           onClick={async () => {
-            if (await copyText(tel)) {
-              haptic("tap");
-              toast("ok", "Номер скопійовано");
-            }
+            if (await copyText(tel)) toast("ok", "Номер скопійовано");
           }}
-          className="flex h-12 items-center justify-center rounded-2xl border border-border-subtle bg-bg-raised text-[14px] font-semibold text-ink-muted"
-        >
-          Копіювати
-        </button>
+          icon={<IconCopy size={16} />}
+          label="Копіювати"
+        />
       </div>
-      {email && <div className="px-1 text-[13px] text-ink-muted">✉️ {email}</div>}
+      {email && (
+        <a href={`mailto:${email}`} className="mt-3 flex items-center justify-center gap-2 text-[13px] text-[#8E8E93]">
+          <IconMail size={15} /> {email}
+        </a>
+      )}
     </div>
   );
 }
 
-/* ---------------- Етап / статус ---------------- */
-
-function confirmText(m: StatusMeta): string {
-  return `Позначити «${m.label}»?\n\n${m.hint}`;
+function Chip({
+  href,
+  onClick,
+  icon,
+  label,
+  tint,
+}: {
+  href?: string;
+  onClick?: () => void;
+  icon: ReactNode;
+  label: string;
+  tint?: string;
+}) {
+  const cls =
+    "tg-press flex h-12 items-center justify-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.03] text-[13.5px] font-medium text-[#D1D1D6]";
+  const inner = (
+    <>
+      <span style={{ color: tint ?? "#8E8E93" }}>{icon}</span>
+      {label}
+    </>
+  );
+  return href ? (
+    <a href={href} onClick={() => haptic("tap")} className={cls}>
+      {inner}
+    </a>
+  ) : (
+    <button
+      type="button"
+      onClick={() => {
+        haptic("tap");
+        onClick?.();
+      }}
+      className={cls}
+    >
+      {inner}
+    </button>
+  );
 }
 
-function StatusBlock<S extends string>({
+/* ---------------- Тіло картки ---------------- */
+
+function BodySkeleton() {
+  return (
+    <>
+      <SkeletonCard />
+      <SkeletonCard />
+    </>
+  );
+}
+
+type Mutate = (patch: TgPatch, key: string, okText?: string) => Promise<boolean>;
+
+function Body({
+  detail,
+  busy,
+  mutate,
+  onLocal,
+}: {
+  detail: TgLeadDetail;
+  busy: string | null;
+  mutate: Mutate;
+  /** Миттєво показати зміну, не чекаючи сервера (після відповіді прийде справжній стан). */
+  onLocal: (d: TgLeadDetail) => void;
+}) {
+  const { lead, order } = detail;
+
+  const changeLead = async (s: LeadStatus) => {
+    if (s === lead.status || busy) return;
+    const m = LEAD_META[s];
+    if (m.terminal && !(await confirmDialog(`Позначити «${m.label}»?\n\n${m.hint}`))) return;
+    haptic("select");
+    onLocal({ ...detail, lead: { ...lead, status: s } });
+    await mutate({ op: "status", status: s }, "status", m.label);
+  };
+
+  const changeOrder = async (s: OrderStatus) => {
+    if (!order || s === order.status || busy) return;
+    const m = ORDER_META[s];
+    if (m.terminal && !(await confirmDialog(`Позначити «${m.label}»?\n\n${m.hint}`))) return;
+    haptic("select");
+    onLocal({ ...detail, order: { ...order, status: s } });
+    await mutate({ op: "orderStatus", status: s }, "status", m.label);
+  };
+
+  const reasonMode = reasonModeFor(lead.status, Boolean(order));
+  let i = 2;
+
+  return (
+    <>
+      {order ? (
+        <StageTrack
+          i={i++}
+          title="Замовлення"
+          path={ORDER_PATH}
+          exits={ORDER_EXITS}
+          meta={ORDER_META}
+          current={order.status}
+          busy={busy === "status"}
+          onPick={changeOrder}
+          note={`У CRM: ${LEAD_META[lead.status].label}`}
+        />
+      ) : (
+        <StageTrack
+          i={i++}
+          title="Етап угоди"
+          path={LEAD_PATH}
+          exits={LEAD_EXITS}
+          meta={LEAD_META}
+          current={lead.status}
+          busy={busy === "status"}
+          onPick={changeLead}
+        />
+      )}
+
+      {reasonMode && (
+        <ReasonBlock
+          i={i++}
+          key={`${lead.id}:${reasonMode}`}
+          mode={reasonMode}
+          server={reasonMode === "loss" ? lead.lossReason : lead.qualificationReason}
+          saving={busy === "reason"}
+          onSave={(value) => mutate({ op: "reason", kind: reasonMode, value }, "reason", "Причину збережено")}
+        />
+      )}
+
+      {order ? (
+        <OrderBlock i={i++} order={order} />
+      ) : lead.article ? (
+        <Section i={i++} title="Підбір зі статті">
+          <p className="text-[16px] font-medium leading-snug text-white">{lead.article}</p>
+          <p className="mt-2 text-[13px] text-[#8E8E93]">Клієнт читав статтю й попросив допомогти з вибором.</p>
+        </Section>
+      ) : lead.lines.length ? (
+        <Section i={i++} title={lead.source === "cart-quick-order" ? "Кошик" : "Товар"}>
+          <Lines lines={lead.lines} />
+        </Section>
+      ) : null}
+
+      {!order && lead.status !== "unqualified" && (
+        <ValueBlock
+          i={i++}
+          key={lead.id}
+          status={lead.status}
+          server={lead.value}
+          saving={busy === "value"}
+          onSave={(value) => mutate({ op: "value", value }, "value", "Суму збережено")}
+        />
+      )}
+
+      <NotesBlock
+        i={i++}
+        key={`notes:${lead.id}`}
+        server={lead.notes}
+        saving={busy === "notes"}
+        onSave={(value) => mutate({ op: "notes", value }, "notes")}
+      />
+
+      {lead.origin.length > 0 && <OriginBlock i={i++} lines={lead.origin} />}
+
+      {detail.events.length > 0 && <Timeline i={i++} events={detail.events} />}
+
+      <button
+        type="button"
+        onClick={() => openExternal(detail.crmUrl)}
+        className="tg-press tg-rise flex w-full items-center justify-center gap-1.5 py-5 text-[13px] font-medium text-[#8E8E93]"
+        style={{ ["--i" as string]: i }}
+      >
+        Відкрити в CRM на сайті <IconArrowUpRight size={14} />
+      </button>
+    </>
+  );
+}
+
+/* ---------------- Шкала етапів ---------------- */
+
+function StageTrack<S extends string>({
+  i,
   title,
-  flow,
+  path,
+  exits,
   meta,
   current,
   busy,
   onPick,
   note,
 }: {
+  i: number;
   title: string;
-  flow: S[];
+  path: S[];
+  exits: S[];
   meta: Record<S, StatusMeta>;
   current: S;
   busy: boolean;
   onPick: (s: S) => void;
   note?: string;
 }) {
+  const idx = path.indexOf(current);
+  const out = idx < 0;
   const cur = meta[current];
+  const progress = out ? 0 : idx / (path.length - 1);
+  const next = !out && idx < path.length - 1 ? path[idx + 1] : null;
+
   return (
-    <Section title={title} aside={busy ? <Spinner className="text-accent" /> : <StatusPill meta={cur} size="md" />}>
-      <p className="mb-3 text-[13.5px] leading-snug text-[#A9AEB6]">{cur.hint}</p>
-      <div className="grid grid-cols-2 gap-2">
-        {flow.map((s) => {
+    <Section i={i} title={title} aside={busy ? <Spinner className="text-[#8E8E93]" /> : <span className="tg-num text-[12px] text-[#5A5A60]">{out ? "закрито" : `${idx + 1} / ${path.length}`}</span>}>
+      <div key={current} className="tg-fade">
+        <div className="text-[24px] font-semibold tracking-[-0.02em]" style={{ color: cur.color }}>
+          {cur.label}
+        </div>
+        <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#8E8E93]">{cur.hint}</p>
+      </div>
+
+      {/* Шкала: рівні колонки — точка й підпис по центру колонки, підписи не налазять один на одного */}
+      <div className="relative -mx-2 mt-6" style={{ ["--half" as string]: `${50 / path.length}%` }}>
+        <div className="absolute left-[var(--half)] right-[var(--half)] top-[17px] h-[2px] rounded-full bg-white/[0.08]" />
+        <div
+          className="absolute left-[var(--half)] top-[17px] h-[2px] rounded-full"
+          style={{
+            width: `calc((100% - 2 * var(--half)) * ${progress})`,
+            background: `linear-gradient(90deg, ${PINK}, ${cur.color})`,
+            boxShadow: `0 0 12px ${cur.color}99`,
+            transition: "width .8s cubic-bezier(.34,1.56,.64,1), background .4s",
+          }}
+        />
+        <div className="relative grid" style={{ gridTemplateColumns: `repeat(${path.length}, minmax(0, 1fr))` }}>
+          {path.map((s, n) => {
+            const done = !out && n < idx;
+            const on = !out && n === idx;
+            const m = meta[s];
+            return (
+              <button
+                key={s}
+                type="button"
+                disabled={busy}
+                onClick={() => onPick(s)}
+                className="flex flex-col items-center gap-2.5 pb-1 pt-2 disabled:opacity-60"
+                aria-label={m.label}
+              >
+                <span
+                  className={`block h-[18px] w-[18px] rounded-full ${on ? "tg-ring" : ""}`}
+                  style={{
+                    background: on ? m.color : done ? "#F5F5F7" : "#111113",
+                    border: `2px solid ${on ? m.color : done ? "#F5F5F7" : "rgba(255,255,255,0.18)"}`,
+                    transform: on ? "scale(1.15)" : "scale(1)",
+                    transition: "all .45s cubic-bezier(.34,1.56,.64,1)",
+                    ["--ring" as string]: `${m.color}88`,
+                  }}
+                />
+                <span
+                  className="max-w-full truncate text-[10px] font-medium tracking-[-0.01em]"
+                  style={{ color: on ? m.color : done ? "#D1D1D6" : "#5A5A60" }}
+                >
+                  {m.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Наступний крок */}
+      {next && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onPick(next)}
+          className="tg-press mt-5 flex h-[52px] w-full items-center justify-between rounded-full bg-white pl-6 pr-2 text-[15px] font-semibold text-[#09090B] disabled:opacity-60"
+        >
+          <span>Далі: {meta[next].label}</span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#09090B] text-white">→</span>
+        </button>
+      )}
+
+      {/* Вихід зі шляху */}
+      <div className="mt-3 flex gap-2">
+        {exits.map((s) => {
           const m = meta[s];
-          const active = s === current;
+          const on = s === current;
           return (
             <button
               key={s}
               type="button"
               disabled={busy}
               onClick={() => onPick(s)}
-              className={`flex h-12 items-center gap-2 rounded-2xl px-3 text-left text-[14px] font-semibold transition-all active:scale-[0.97] disabled:opacity-60 ${
-                flow.length % 2 === 1 && s === flow[flow.length - 1] ? "col-span-2" : ""
-              }`}
+              className="tg-press h-11 flex-1 rounded-full text-[13.5px] font-medium disabled:opacity-60"
               style={
-                active
-                  ? { background: `${m.color}24`, color: m.color, boxShadow: `inset 0 0 0 1.5px ${m.color}` }
-                  : { background: "rgba(255,255,255,0.035)", color: "#C9CDD3", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.06)" }
+                on
+                  ? { background: `${m.color}1F`, color: m.color, boxShadow: `inset 0 0 0 1.5px ${m.color}` }
+                  : { background: "rgba(255,255,255,0.03)", color: "#8E8E93", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }
               }
             >
-              <span className="text-[16px]">{m.icon}</span>
-              <span className="truncate">{m.label}</span>
-              {active && <span className="ml-auto text-[13px]">●</span>}
+              {m.label}
             </button>
           );
         })}
       </div>
-      {note && <p className="mt-3 text-[12px] text-[#6F747D]">{note}</p>}
+      {note && <p className="mt-4 text-[12px] text-[#5A5A60]">{note}</p>}
     </Section>
   );
 }
@@ -397,12 +636,17 @@ const REASON_PRESETS: Record<ReasonMode, string[]> = {
   loss: ["Дорого", "Не підійшов товар", "Передумав", "Спам / тест", "Не додзвонились", "Купив у конкурентів", "Не забрав посилку"],
 };
 
+const inputCls =
+  "w-full rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 text-[16px] text-white placeholder:text-[#5A5A60] transition-colors focus:border-[#F2277E]/50 focus:bg-white/[0.05] focus:outline-none";
+
 function ReasonBlock({
+  i,
   mode,
   server,
   saving,
   onSave,
 }: {
+  i: number;
   mode: ReasonMode;
   server: string | null;
   saving: boolean;
@@ -418,15 +662,11 @@ function ReasonBlock({
     if (v.trim() === (server ?? "").trim()) return;
     await onSave(v);
   };
-  const color = mode === "loss" ? "#FF6B81" : "#54A0FF";
+  const color = mode === "loss" ? "#FF6B6B" : "#6FB6FF";
 
   return (
-    <Section
-      title={mode === "loss" ? "Причина втрати" : "Чому цільовий"}
-      accent={color}
-      aside={saving ? <Spinner className="text-ink-muted" /> : null}
-    >
-      <div className="mb-3 flex flex-wrap gap-1.5">
+    <Section i={i} title={mode === "loss" ? "Причина" : "Чому цільовий"} aside={saving ? <Spinner className="text-[#8E8E93]" /> : null}>
+      <div className="mb-3 flex flex-wrap gap-2">
         {REASON_PRESETS[mode].map((p) => {
           const on = draft.trim() === p;
           return (
@@ -438,11 +678,11 @@ function ReasonBlock({
                 setDraft(p);
                 void save(p);
               }}
-              className="rounded-full px-3 py-1.5 text-[13px] font-medium"
+              className="tg-press rounded-full px-3.5 py-2 text-[13px] font-medium"
               style={
                 on
-                  ? { background: `${color}26`, color, boxShadow: `inset 0 0 0 1px ${color}` }
-                  : { background: "rgba(255,255,255,0.04)", color: "#A9AEB6" }
+                  ? { background: `${color}1F`, color, boxShadow: `inset 0 0 0 1.5px ${color}` }
+                  : { background: "rgba(255,255,255,0.03)", color: "#A1A1A6", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }
               }
             >
               {p}
@@ -462,7 +702,7 @@ function ReasonBlock({
         maxLength={500}
         placeholder={mode === "loss" ? "Або своїми словами" : "Що важливо про клієнта"}
         enterKeyHint="done"
-        className="h-11 w-full rounded-2xl border border-border-subtle bg-bg-base px-3.5 text-[16px] text-ink placeholder:text-[#5C616B] focus:border-accent/50 focus:outline-none"
+        className={`${inputCls} h-12`}
       />
     </Section>
   );
@@ -476,15 +716,16 @@ const VALUE_TITLE: Partial<Record<LeadStatus, string>> = {
   lost: "Втрачений чек",
 };
 
-const fmtValue = (n: number | null) =>
-  n === null ? "" : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const fmtValue = (n: number | null) => (n === null ? "" : num(n));
 
 function ValueBlock({
+  i,
   status,
   server,
   saving,
   onSave,
 }: {
+  i: number;
   status: LeadStatus;
   server: number | null;
   saving: boolean;
@@ -504,12 +745,8 @@ function ValueBlock({
   };
 
   return (
-    <Section
-      title={VALUE_TITLE[status] ?? "Очікуваний чек"}
-      aside={saving ? <Spinner className="text-ink-muted" /> : null}
-      accent={status === "won" ? "#2ED573" : undefined}
-    >
-      <div className="relative">
+    <Section i={i} title={VALUE_TITLE[status] ?? "Очікуваний чек"} aside={saving ? <Spinner className="text-[#8E8E93]" /> : null}>
+      <div className="flex items-baseline gap-2">
         <input
           value={draft}
           inputMode="numeric"
@@ -525,13 +762,14 @@ function ValueBlock({
           }}
           onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
           placeholder="0"
-          className="h-14 w-full rounded-2xl border border-border-subtle bg-bg-base px-4 pr-14 font-display text-[24px] font-bold text-ink placeholder:text-[#3A3F47] focus:border-accent/50 focus:outline-none"
+          aria-label="Сума, грн"
+          className="tg-num min-w-0 flex-1 bg-transparent text-[40px] font-semibold tracking-[-0.03em] text-white placeholder:text-[#2C2C30] focus:outline-none"
+          style={{ color: status === "won" ? "#3DDC97" : undefined }}
         />
-        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-ink-muted">
-          грн
-        </span>
+        <span className="text-[16px] font-medium text-[#5A5A60]">грн</span>
       </div>
-      {status === "won" && <p className="mt-2 text-[12.5px] text-ink-muted">Ця сума піде у виручку й у звіти реклами.</p>}
+      <div className="mt-1 h-px bg-white/[0.08]" />
+      {status === "won" && <p className="mt-3 text-[12.5px] text-[#8E8E93]">Ця сума піде у виручку й у звіти реклами.</p>}
     </Section>
   );
 }
@@ -539,10 +777,12 @@ function ValueBlock({
 /* ---------------- Нотатки ---------------- */
 
 function NotesBlock({
+  i,
   server,
   saving,
   onSave,
 }: {
+  i: number;
   server: string | null;
   saving: boolean;
   onSave: (v: string) => Promise<boolean>;
@@ -588,14 +828,17 @@ function NotesBlock({
 
   return (
     <Section
+      i={i}
       title="Нотатки"
       aside={
         saving ? (
-          <Spinner className="text-ink-muted" />
+          <Spinner className="text-[#8E8E93]" />
         ) : state === "saved" ? (
-          <span className="text-[12px] font-semibold text-success">Збережено ✓</span>
+          <span className="tg-fade text-[12px] font-medium" style={{ color: "#3DDC97" }}>
+            Збережено
+          </span>
         ) : state === "dirty" ? (
-          <span className="text-[12px] text-ink-muted">Пишу…</span>
+          <span className="text-[12px] text-[#5A5A60]">пишу…</span>
         ) : null
       }
     >
@@ -616,8 +859,8 @@ function NotesBlock({
         }}
         rows={3}
         maxLength={5000}
-        placeholder="Розмір, колір, спосіб оплати, коли передзвонити…"
-        className="w-full resize-none rounded-2xl border border-border-subtle bg-bg-base px-3.5 py-3 text-[16px] leading-relaxed text-ink placeholder:text-[#5C616B] focus:border-accent/50 focus:outline-none"
+        placeholder="Розмір, колір, оплата, коли передзвонити…"
+        className={`${inputCls} resize-none py-3.5 leading-relaxed`}
       />
     </Section>
   );
@@ -627,31 +870,39 @@ function NotesBlock({
 
 function Lines({ lines }: { lines: TgLine[] }) {
   return (
-    <ul className="space-y-2.5">
-      {lines.map((it, i) => (
-        <li key={`${it.name}:${i}`}>
+    <ul className="space-y-3">
+      {lines.map((it, n) => (
+        <li key={`${it.name}:${n}`}>
           <button
             type="button"
             disabled={!it.url}
             onClick={() => it.url && openExternal(it.url)}
-            className="flex w-full items-center gap-3 text-left disabled:cursor-default"
+            className="tg-press flex w-full items-center gap-3.5 text-left disabled:cursor-default"
           >
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
+            <span
+              className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl ${
+                it.photo ? "bg-white" : "border border-white/[0.07] bg-white/[0.03] text-[#5A5A60]"
+              }`}
+            >
               {it.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- мініатюра з Cloudinary, вже потрібного розміру
-                <img src={it.photo} alt="" width={56} height={56} className="h-full w-full object-contain" loading="lazy" />
+                <img src={it.photo} alt="" width={64} height={64} className="h-full w-full object-contain p-1" loading="lazy" />
               ) : (
-                <span className="text-xl">🏓</span>
+                <IconBag size={22} />
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 text-[14.5px] font-medium leading-snug text-ink">{it.name}</span>
-              <span className="text-[12.5px] text-ink-muted">
+              <span className="line-clamp-2 text-[15px] font-medium leading-snug text-white">{it.name}</span>
+              <span className="mt-0.5 flex items-center gap-1 text-[12.5px] text-[#8E8E93]">
                 ×{it.qty}
-                {it.url ? " · на сайті ↗" : ""}
+                {it.url && (
+                  <>
+                    <span className="text-[#5A5A60]">·</span> на сайті <IconArrowUpRight size={12} />
+                  </>
+                )}
               </span>
             </span>
-            {it.total !== null && <span className="shrink-0 font-display text-[15px] font-bold">{uah(it.total)}</span>}
+            {it.total !== null && <span className="tg-num shrink-0 text-[15px] font-semibold text-white">{uah(it.total)}</span>}
           </button>
         </li>
       ))}
@@ -659,78 +910,109 @@ function Lines({ lines }: { lines: TgLine[] }) {
   );
 }
 
-function OrderBlock({ order }: { order: NonNullable<TgLeadDetail["order"]> }) {
+function OrderBlock({ i, order }: { i: number; order: NonNullable<TgLeadDetail["order"]> }) {
   return (
-    <Section title={`Замовлення · ${order.lines.length} поз.`}>
+    <Section i={i} title={`Склад · ${order.lines.length}`}>
       <Lines lines={order.lines} />
-      <div className="mt-4 space-y-2 border-t border-border-subtle pt-3 text-[14px]">
-        <Row k="Доставка" v={`${order.delivery}${order.deliveryMethod === "pickup" ? "" : order.shipping > 0 ? ` · ${uah(order.shipping)}` : " · безкоштовно"}`} />
-        {order.place && <Row k="Куди" v={order.place} />}
-        <Row k="Оплата" v={order.payment} />
+      <div className="mt-5 space-y-3 border-t border-white/[0.07] pt-4 text-[14px]">
+        <Row
+          icon={<IconTruck size={16} />}
+          v={`${order.delivery}${order.deliveryMethod === "pickup" ? "" : order.shipping > 0 ? ` · ${uah(order.shipping)}` : " · безкоштовно"}`}
+        />
+        {order.place && <Row icon={<IconPin size={16} />} v={order.place} />}
+        <Row icon={<IconCard size={16} />} v={order.payment} />
         {order.promoCode && (
-          <Row k="Промокод" v={`${order.promoCode}${order.promoPercent ? ` · −${order.promoPercent} %` : ""}`} />
+          <Row
+            icon={<IconTag size={16} />}
+            v={`${order.promoCode}${order.promoPercent ? ` · −${order.promoPercent} %` : ""}${order.discount > 0 ? ` · −${uah(order.discount)}` : ""}`}
+          />
         )}
-        {order.discount > 0 && <Row k="Знижка" v={`− ${uah(order.discount)}`} />}
         {order.comment && (
-          <div className="rounded-xl bg-white/[0.03] px-3 py-2 text-[13.5px] italic leading-snug text-[#C9CDD3]">
-            💬 {order.comment}
-          </div>
+          <p className="rounded-2xl bg-white/[0.03] px-4 py-3 text-[13.5px] italic leading-relaxed text-[#D1D1D6]">«{order.comment}»</p>
         )}
       </div>
-      <div className="mt-3 flex items-baseline justify-between border-t border-border-subtle pt-3">
-        <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-muted">Разом</span>
-        <span className="font-display text-[24px] font-bold text-accent">{uah(order.total)}</span>
+      <div className="mt-5 flex items-baseline justify-between border-t border-white/[0.07] pt-4">
+        <span className="tg-label">Разом</span>
+        <span className="tg-num text-[28px] font-semibold tracking-[-0.02em] text-white">
+          {num(order.total)} <span className="text-[16px] font-medium text-[#8E8E93]">грн</span>
+        </span>
       </div>
     </Section>
   );
 }
 
-function Row({ k, v }: { k: string; v: string }) {
+function Row({ icon, v }: { icon: ReactNode; v: string }) {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <span className="shrink-0 text-ink-muted">{k}</span>
-      <span className="text-right text-ink">{v}</span>
+    <div className="flex items-start gap-3">
+      <span className="mt-0.5 text-[#5A5A60]">{icon}</span>
+      <span className="text-[#D1D1D6]">{v}</span>
     </div>
+  );
+}
+
+/* ---------------- Звідки клієнт ---------------- */
+
+function OriginBlock({ i, lines }: { i: number; lines: string[] }) {
+  // Рядки з lib/telegram/cards.ts (originText): «📍 …», «🕐 Перший візит: …», «🤝 …».
+  const rows = lines.map((l) => {
+    if (l.startsWith("🕐")) return { k: "Перший візит", v: l.replace(/^🕐\s*Перший візит:\s*/u, "") };
+    if (l.startsWith("🤝")) return { k: "Канал", v: l.replace(/^🤝\s*/u, "") };
+    return { k: "Цей візит", v: l.replace(/^📍\s*/u, "") };
+  });
+  return (
+    <Section i={i} title="Звідки клієнт">
+      <div className="space-y-3">
+        {rows.map((r) => (
+          <div key={r.k + r.v}>
+            <div className="text-[11.5px] text-[#5A5A60]">{r.k}</div>
+            <div className="mt-0.5 break-words text-[14px] text-[#D1D1D6]">{r.v}</div>
+          </div>
+        ))}
+      </div>
+    </Section>
   );
 }
 
 /* ---------------- Історія ---------------- */
 
-function eventLabel(e: TgEvent, s: string | null): StatusMeta | null {
+function eventMeta(e: TgEvent, s: string | null): StatusMeta | null {
   if (!s) return null;
-  const meta = e.kind === "order" ? ORDER_META[s as OrderStatus] : LEAD_META[s as LeadStatus];
-  return meta ?? null;
+  return (e.kind === "order" ? ORDER_META[s as OrderStatus] : LEAD_META[s as LeadStatus]) ?? null;
 }
 
-function Timeline({ events }: { events: TgEvent[] }) {
+function Timeline({ i, events }: { i: number; events: TgEvent[] }) {
   const [all, setAll] = useState(false);
-  const shown = all ? events : events.slice(0, 6);
+  const shown = all ? events : events.slice(0, 5);
   return (
-    <Section title="Історія">
-      <ol className="relative space-y-3 pl-5">
-        <span className="absolute bottom-1 left-[5px] top-1 w-px bg-white/[0.08]" aria-hidden />
-        {shown.map((e, i) => {
-          const to = eventLabel(e, e.to);
-          const from = eventLabel(e, e.from);
+    <Section i={i} title="Історія">
+      <ol className="relative space-y-4 pl-6">
+        <span className="absolute bottom-2 left-[5px] top-2 w-px bg-white/[0.08]" aria-hidden />
+        {shown.map((e, n) => {
+          const to = eventMeta(e, e.to);
+          const from = eventMeta(e, e.from);
           const a = actor(e.by);
           return (
-            <li key={`${e.at}:${i}`} className="relative">
+            <li key={`${e.at}:${n}`} className="relative">
               <span
-                className="absolute -left-5 top-1.5 h-[11px] w-[11px] rounded-full border-2 border-bg-raised"
-                style={{ background: to?.color ?? "#555" }}
+                className="absolute -left-6 top-[5px] h-[11px] w-[11px] rounded-full"
+                style={{ background: to?.color ?? "#5A5A60", boxShadow: `0 0 0 3px #111113, 0 0 10px ${to?.color ?? "transparent"}` }}
                 aria-hidden
               />
-              <div className="text-[14px] leading-snug text-ink">
-                {e.kind === "order" && <span className="text-ink-muted">Замовлення: </span>}
+              <div className="text-[14px] leading-snug text-white">
+                {e.kind === "order" && <span className="text-[#8E8E93]">Замовлення · </span>}
                 {from ? (
                   <>
-                    <span className="text-ink-muted">{from.label}</span> → <span style={{ color: to?.color }}>{to?.label ?? e.to}</span>
+                    <span className="text-[#8E8E93]">{from.label}</span>
+                    <span className="mx-1.5 text-[#5A5A60]">→</span>
+                    <span style={{ color: to?.color }}>{to?.label ?? e.to}</span>
                   </>
                 ) : (
-                  <span style={{ color: to?.color }}>Створено · {to?.label ?? e.to}</span>
+                  <span>
+                    Створено <span className="text-[#5A5A60]">·</span> <span style={{ color: to?.color }}>{to?.label ?? e.to}</span>
+                  </span>
                 )}
               </div>
-              <div className="text-[12px] text-[#6F747D]">
+              <div className="mt-0.5 text-[12px] text-[#5A5A60]">
                 {kyivDateTime(e.at)}
                 {a.who ? ` · ${a.who}` : ""}
                 {a.via ? ` · ${a.via}` : ""}
@@ -739,9 +1021,9 @@ function Timeline({ events }: { events: TgEvent[] }) {
           );
         })}
       </ol>
-      {events.length > 6 && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="mt-3 text-[13px] font-semibold text-accent">
-          {all ? "Згорнути" : `Показати все (${events.length})`}
+      {events.length > 5 && (
+        <button type="button" onClick={() => setAll((v) => !v)} className="mt-4 text-[13px] font-semibold" style={{ color: PINK }}>
+          {all ? "Згорнути" : `Показати все · ${events.length}`}
         </button>
       )}
     </Section>
