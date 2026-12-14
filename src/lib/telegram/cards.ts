@@ -171,6 +171,27 @@ const appRow = (leadId: string | null): InlineButton[][] => {
   return url && chat && /^\d+$/.test(chat) ? [[{ text: "📱 Картка клієнта", web_app: { url } }]] : [];
 };
 
+/**
+ * Кнопка «CRM» біля поля вводу в робочому чаті — зʼявляється сама, без команди /crm:
+ * ставимо її разом із новою карткою й після натискання кнопки статусу в чаті.
+ *
+ * Прапорець — щоб не смикати Telegram на кожну картку: досить одного разу на запуск
+ * функції Vercel (setChatMenuButton ідемпотентний, повтор нічого не ламає). Лише для
+ * особистого робочого чату — з тієї ж причини, що й appRow вище.
+ */
+let crmMenuReady = false;
+export async function ensureCrmMenuButton(): Promise<void> {
+  if (crmMenuReady) return;
+  const chat = botChatId();
+  const url = appUrl();
+  if (!chat || !/^\d+$/.test(chat) || !url) return;
+  const ok = await tg<boolean>("setChatMenuButton", {
+    chat_id: Number(chat),
+    menu_button: { type: "web_app", text: "CRM", web_app: { url } },
+  });
+  if (ok) crmMenuReady = true;
+}
+
 export function leadKeyboard(id: string, status: LeadStatus, reviewRef: string | null): InlineKeyboard {
   const b = (s: LeadStatus): InlineButton => ({
     text: `${status === s ? "● " : ""}${LEAD_STATUS[s].icon} ${LEAD_STATUS[s].label}`,
@@ -513,6 +534,8 @@ async function send(card: Card, replyTo?: number): Promise<{ chatId: number; mes
     reply_markup: card.reply_markup,
     ...(replyTo ? { reply_to_message_id: replyTo } : {}),
   });
+  // Після картки, щоб не затримувати її: кнопка «CRM» — зручність, не головне.
+  if (msg) await ensureCrmMenuButton().catch(() => undefined);
   return msg ? { chatId: msg.chat.id, messageId: msg.message_id } : null;
 }
 

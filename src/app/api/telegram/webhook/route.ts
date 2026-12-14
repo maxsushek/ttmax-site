@@ -20,7 +20,7 @@ import { INVITE_VARIANTS, firstName, inviteCopy, type CopyLang } from "@/lib/rev
 import { getProductBySlug } from "@/data/catalog";
 import { BOT_COMMANDS, botChatId, tg, tgEsc, type InlineKeyboard } from "@/lib/telegram/bot";
 import { setLeadStatus, setOrderStatus } from "@/lib/telegram/crm";
-import { appUrl, sendCardByNumber } from "@/lib/telegram/cards";
+import { appUrl, ensureCrmMenuButton, sendCardByNumber } from "@/lib/telegram/cards";
 import { isManager } from "@/lib/tg-app/auth";
 import { LEAD_BY_CODE, LEAD_STATUS, ORDER_BY_CODE, ORDER_STATUS } from "@/lib/crm/status";
 import type { ReviewRow } from "@/lib/supabase/types";
@@ -195,6 +195,7 @@ export async function POST(request: NextRequest) {
         label = ORDER_STATUS[s].label;
       }
       await tg("answerCallbackQuery", { callback_query_id: cq.id, text: done ? `Статус: ${label}` : "Не вдалося змінити статус" });
+      await ensureCrmMenuButton().catch(() => undefined);
       return ok();
     }
 
