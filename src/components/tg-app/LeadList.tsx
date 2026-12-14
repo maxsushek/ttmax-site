@@ -107,7 +107,7 @@ export function LeadList({ items, me, now, refreshing, onRefresh, onOpen, tab, o
   const total14 = stats.days.reduce((a, b) => a + b, 0);
 
   return (
-    <div className="px-5 pb-16 pt-4">
+    <div className="px-5 pb-32 pt-4">
       {/* Шапка */}
       <header className="tg-fade flex items-center justify-between">
         <Logo animate />

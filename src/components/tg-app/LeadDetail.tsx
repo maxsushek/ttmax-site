@@ -28,6 +28,8 @@ import {
 } from "./Contacts";
 import { ApiError, fetchLead, patchLead, searchProducts } from "./api";
 import { AddItemButton, ItemSheet, Lines, type ItemSheetMode } from "./Items";
+import { IncomeField } from "./Sales";
+import { saleChannelLabel } from "@/lib/tg-app/types";
 import {
   LEAD_META,
   ORDER_META,
@@ -832,7 +834,11 @@ function Body({
           onClose={() => setItemSheet(null)}
           onAdd={(d) => {
             setItemSheet(null);
-            void mutate({ op: "addItem", ...d }, "items", (r) => `Додано${sumText(r)}`);
+            void mutate(
+              { op: "addItem", slug: d.slug, name: d.name, qty: d.qty, price: d.price },
+              "items",
+              (r) => `Додано${sumText(r)}`,
+            );
           }}
           onSave={(key, qty, price) => {
             setItemSheet(null);
@@ -858,6 +864,19 @@ function Body({
           server={lead.value}
           saving={busy === "value"}
           onSave={(value) => mutate({ op: "value", value }, "value", "Суму збережено")}
+        />
+      )}
+
+      {/* Викуплено → дата, канал (продаж не з сайту) і дохід — для вкладки «Продажі». */}
+      {lead.status === "won" && (
+        <SaleBlock
+          i={i++}
+          key={`sale:${lead.id}`}
+          wonAt={lead.wonAt}
+          channel={saleChannelLabel(lead.channel)}
+          server={lead.income}
+          saving={busy === "income"}
+          onSave={(value) => mutate({ op: "income", value }, "income", "Дохід збережено")}
         />
       )}
 
@@ -1370,6 +1389,65 @@ function ValueBlock({
           Ця сума піде у виручку й у звіти реклами.
         </p>
       )}
+    </Section>
+  );
+}
+
+/* ---------------- Продаж: дата, канал, дохід ---------------- */
+
+function SaleBlock({
+  i,
+  wonAt,
+  channel,
+  server,
+  saving,
+  onSave,
+}: {
+  i: number;
+  wonAt: string | null;
+  channel: string | null;
+  server: number | null;
+  saving: boolean;
+  onSave: (v: number | null) => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState<number | null>(server);
+  const editing = useRef(false);
+  useEffect(() => {
+    if (!editing.current) setDraft(server);
+  }, [server]);
+  const latest = useRef(draft);
+  latest.current = draft;
+
+  // Зберігаємо, коли поле втратило фокус або перемкнули знак (draft уже новий — беремо з ref).
+  const commit = () => {
+    editing.current = false;
+    requestAnimationFrame(() => {
+      const v = latest.current;
+      if (v !== (server === null ? null : Math.round(server))) void onSave(v);
+    });
+  };
+
+  return (
+    <Section i={i} title="Продаж" aside={saving ? <Spinner className="text-[#8E8E93]" /> : null}>
+      {(wonAt || channel) && (
+        <p className="mb-4 text-[14px] text-[#D1D1D6]">
+          {wonAt ? `Викуплено ${kyivDateTime(wonAt).split(",")[0]}` : ""}
+          {wonAt && channel ? " · " : ""}
+          {channel ?? ""}
+        </p>
+      )}
+      <div className="tg-label mb-2.5">Дохід</div>
+      <IncomeField
+        value={draft}
+        onChange={(v) => {
+          editing.current = true;
+          setDraft(v);
+        }}
+        onCommit={commit}
+      />
+      <p className="mt-2.5 text-[12.5px] text-[#8E8E93]">
+        Скільки лишилось вам. Видно лише тут і у вкладці «Продажі».
+      </p>
     </Section>
   );
 }

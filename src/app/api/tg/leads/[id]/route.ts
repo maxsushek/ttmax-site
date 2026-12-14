@@ -17,9 +17,11 @@ import { closeLead, setLeadStatus, setOrderPayment, setOrderStatus } from "@/lib
 import { refreshLeadCard } from "@/lib/telegram/cards";
 import { NEXT_NOTE_MAX, TOUCH_NOTE_MAX, addTouch, setNextAction } from "@/lib/crm/touches";
 import {
+  INCOME_MAX,
   NOTES_MAX,
   REASON_MAX,
   VALUE_MAX,
+  saveLeadIncome,
   saveLeadNotes,
   saveLeadReason,
   saveLeadValue,
@@ -113,6 +115,10 @@ const PatchSchema = z.discriminatedUnion("op", [
   }),
   z.object({ op: z.literal("updateItem"), key: KEY, qty: QTY, price: PRICE }),
   z.object({ op: z.literal("removeItem"), key: KEY }),
+  z.object({
+    op: z.literal("income"),
+    value: z.number().int().min(-INCOME_MAX).max(INCOME_MAX).nullable(),
+  }),
 ]);
 
 const fail = (error: string, status: number, userId?: number) =>
@@ -216,6 +222,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
     case "reason": {
       const r = await saveLeadReason(sb, id, body.kind, body.value);
+      if (!r.ok) error = r.error;
+      break;
+    }
+    case "income": {
+      const r = await saveLeadIncome(sb, id, body.value);
       if (!r.ok) error = r.error;
       break;
     }

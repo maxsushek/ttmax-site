@@ -75,7 +75,10 @@ export const IconSend = (p: P) => (
 export const IconWhatsApp = (p: P) => (
   <Svg {...p}>
     <path d="M4 20l1.3-4A8 8 0 1 1 8 18.8Z" />
-    <path d="M9.2 9.3c.2 2.4 2.3 4.6 4.8 5l1.1-1.2-1.8-.9-.8.7a4 4 0 0 1-2-2l.7-.8-.9-1.8Z" strokeWidth={1.4} />
+    <path
+      d="M9.2 9.3c.2 2.4 2.3 4.6 4.8 5l1.1-1.2-1.8-.9-.8.7a4 4 0 0 1-2-2l.7-.8-.9-1.8Z"
+      strokeWidth={1.4}
+    />
   </Svg>
 );
 export const IconSms = (p: P) => (
@@ -161,5 +164,6 @@ export function SourceIcon({ kind, ...p }: P & { kind: SourceKind }) {
   if (kind === "quick") return <IconBolt {...p} />;
   if (kind === "cart") return <IconCart {...p} />;
   if (kind === "blog") return <IconBook {...p} />;
+  if (kind === "manual") return <IconTag {...p} />;
   return <IconChat {...p} />;
 }

@@ -12,10 +12,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { TgLeadDetail, TgLeadItem } from "@/lib/tg-app/types";
-import { ApiError, fetchLeads } from "./api";
-import { TAB_OF, dueToday, type Tab } from "./format";
+import { ApiError, fetchLeads, searchProducts } from "./api";
+import { PINK, TAB_OF, dueToday, type Tab } from "./format";
+import { IconBag, IconChat } from "./icons";
 import { LeadDetail } from "./LeadDetail";
 import { LeadList } from "./LeadList";
+import { NewSale, Sales } from "./Sales";
 import { bindBackButton, copyText, haptic, setupWebApp, webApp, type WebApp } from "./telegram";
 import { Notice, PinkButton, ToastProvider, useToast } from "./ui";
 
@@ -91,8 +93,8 @@ function App() {
         title="Відкрийте з Telegram"
         text={
           <>
-            Це CRM для менеджерів TT-MAX. Відкрийте її кнопкою <b className="text-white">CRM</b> у чаті з ботом або
-            кнопкою <b className="text-white">Картка клієнта</b> під заявкою.
+            Це CRM для менеджерів TT-MAX. Відкрийте її кнопкою <b className="text-white">CRM</b> у
+            чаті з ботом або кнопкою <b className="text-white">Картка клієнта</b> під заявкою.
           </>
         }
       />
@@ -101,7 +103,15 @@ function App() {
   return <Workspace wa={boot.wa} initData={boot.initData} startLead={boot.startLead} />;
 }
 
-function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; startLead: string | null }) {
+function Workspace({
+  wa,
+  initData,
+  startLead,
+}: {
+  wa: WebApp;
+  initData: string;
+  startLead: string | null;
+}) {
   const toast = useToast();
   const [items, setItems] = useState<TgLeadItem[] | null>(null);
   const [me, setMe] = useState("");
@@ -115,6 +125,14 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
   const [listError, setListError] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const listScroll = useRef(0);
+  // Нижня панель: «Заявки» (воронка) і «Продажі» (виручка й дохід); new-sale — форма продажу.
+  const [view, setView] = useState<"leads" | "sales" | "new-sale">("leads");
+  const [salesReload, setSalesReload] = useState(0);
+
+  const search = useCallback(
+    (q: string, signal: AbortSignal) => searchProducts(initData, q, signal),
+    [initData],
+  );
 
   const onAuthError = useCallback((e: ApiError) => setAuthError(e), []);
 
@@ -132,12 +150,21 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
           tabTouched.current = true;
           if (!res.items.some((i) => i.status === "new")) {
             const now = Date.now();
-            setTab(res.items.some((i) => dueToday(i, now)) ? "today" : res.items.some((i) => TAB_OF[i.status] === "work") ? "work" : "done");
+            setTab(
+              res.items.some((i) => dueToday(i, now))
+                ? "today"
+                : res.items.some((i) => TAB_OF[i.status] === "work")
+                  ? "work"
+                  : "done",
+            );
           }
         }
         if (manual) haptic("success");
       } catch (e) {
-        if (e instanceof ApiError && (e.status === 401 || e.status === 403 || e.code === "bot-not-configured")) {
+        if (
+          e instanceof ApiError &&
+          (e.status === 401 || e.status === 403 || e.code === "bot-not-configured")
+        ) {
           return setAuthError(e);
         }
         setListError(true);
@@ -179,6 +206,30 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
     setAnimated(vt);
   }, []);
 
+  // З вкладки «Продажі»: шапку показуємо одразу, якщо заявка є в завантаженому списку.
+  const openById = useCallback(
+    (id: string) => {
+      const item = items?.find((i) => i.id === id);
+      if (item) return openLead(item);
+      listScroll.current = window.scrollY;
+      const card = document.querySelector<HTMLElement>(`[data-lead-id="${id}"]`);
+      setAnimated(
+        transition(() => {
+          setPreview(null);
+          setOpenId(id);
+          window.scrollTo(0, 0);
+        }, card),
+      );
+    },
+    [items, openLead],
+  );
+
+  const switchView = useCallback((v: "leads" | "sales") => {
+    haptic("select");
+    setView(v);
+    window.scrollTo(0, 0);
+  }, []);
+
   const closeLead = useCallback(() => {
     const id = openId;
     const hero = document.querySelector<HTMLElement>("[data-hero]");
@@ -198,7 +249,9 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
         if (card) card.style.viewTransitionName = "tg-hero";
       });
       void vt.finished.finally(() => {
-        document.querySelectorAll<HTMLElement>("[data-lead-id]").forEach((el) => (el.style.viewTransitionName = ""));
+        document
+          .querySelectorAll<HTMLElement>("[data-lead-id]")
+          .forEach((el) => (el.style.viewTransitionName = ""));
       });
     } else {
       setOpenId(null);
@@ -206,10 +259,21 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
       requestAnimationFrame(() => window.scrollTo(0, listScroll.current));
     }
     haptic("select");
+    // Дохід чи склад могли змінитись у картці — перечитати суми продажів.
+    setSalesReload((n) => n + 1);
   }, [openId]);
 
-  // Кнопка «Назад» у шапці Telegram — лише на картці.
-  useEffect(() => (openId ? bindBackButton(wa, closeLead) : undefined), [wa, openId, closeLead]);
+  const closeNewSale = useCallback(() => {
+    setView("sales");
+    window.scrollTo(0, 0);
+  }, []);
+
+  // Кнопка «Назад» у шапці Telegram — на картці й у формі продажу.
+  useEffect(() => {
+    if (openId) return bindBackButton(wa, closeLead);
+    if (view === "new-sale") return bindBackButton(wa, closeNewSale);
+    return undefined;
+  }, [wa, openId, closeLead, view, closeNewSale]);
 
   // Зміна в картці — одразу в списку (а повний список підтягнеться наступним оновленням).
   const onChanged = useCallback((d: TgLeadDetail) => {
@@ -221,7 +285,9 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
                 ...it,
                 status: d.lead.status,
                 value: d.order ? d.order.total : d.lead.value,
-                order: d.order ? { status: d.order.status, total: d.order.total, flow: d.order.flow } : it.order,
+                order: d.order
+                  ? { status: d.order.status, total: d.order.total, flow: d.order.flow }
+                  : it.order,
               }
             : it,
         ) ?? prev,
@@ -237,8 +303,13 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
           title="Немає доступу"
           text={
             <>
-              Цей розділ — для менеджерів TT-MAX. Передайте власнику свій Telegram ID, щоб він додав вас.
-              {id && <span className="tg-num mt-6 block text-[28px] font-light tracking-[0.12em] text-white">{id}</span>}
+              Цей розділ — для менеджерів TT-MAX. Передайте власнику свій Telegram ID, щоб він додав
+              вас.
+              {id && (
+                <span className="tg-num mt-6 block text-[28px] font-light tracking-[0.12em] text-white">
+                  {id}
+                </span>
+              )}
             </>
           }
           action={
@@ -256,7 +327,12 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
       );
     }
     if (authError.code === "bot-not-configured") {
-      return <Notice title="Бот не налаштований" text="На сервері немає токена бота. Зверніться до розробника." />;
+      return (
+        <Notice
+          title="Бот не налаштований"
+          text="На сервері немає токена бота. Зверніться до розробника."
+        />
+      );
     }
     return (
       <Notice
@@ -269,9 +345,42 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
 
   if (authNotice) return authNotice;
 
+  const newCount = items?.filter((i) => i.status === "new").length ?? 0;
+
   return (
     <>
-      <div className={openId ? "hidden" : undefined}>
+      {view === "sales" && (
+        <div className={openId ? "hidden" : undefined}>
+          <Sales
+            initData={initData}
+            now={now}
+            reload={salesReload}
+            onOpen={openById}
+            onNew={() => {
+              setView("new-sale");
+              window.scrollTo(0, 0);
+            }}
+            onAuthError={onAuthError}
+          />
+        </div>
+      )}
+      {view === "new-sale" && !openId && (
+        // Без обгортки з анімацією transform: вона ламає position:fixed у панелі кнопок форми.
+        <div>
+          <NewSale
+            initData={initData}
+            search={search}
+            onCancel={closeNewSale}
+            onDone={() => {
+              setSalesReload((n) => n + 1);
+              closeNewSale();
+              void loadList();
+            }}
+            onAuthError={onAuthError}
+          />
+        </div>
+      )}
+      <div className={openId || view !== "leads" ? "hidden" : undefined}>
         {listError && !items ? (
           <Notice
             title="Немає звʼязку"
@@ -306,6 +415,63 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
           />
         </div>
       )}
+      {!openId && view !== "new-sale" && (
+        <BottomNav view={view} newCount={newCount} onSwitch={switchView} />
+      )}
     </>
+  );
+}
+
+/* ---------------- Нижня панель ---------------- */
+
+function BottomNav({
+  view,
+  newCount,
+  onSwitch,
+}: {
+  view: "leads" | "sales";
+  newCount: number;
+  onSwitch: (v: "leads" | "sales") => void;
+}) {
+  const tabs = [
+    { id: "leads" as const, label: "Заявки", icon: <IconChat size={21} />, badge: newCount },
+    { id: "sales" as const, label: "Продажі", icon: <IconBag size={21} />, badge: 0 },
+  ];
+  return (
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-[#09090B]/85 backdrop-blur-xl"
+      style={{
+        paddingBottom: "var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))",
+      }}
+    >
+      <div className="mx-auto grid h-16 max-w-[560px] grid-cols-2">
+        {tabs.map((t) => {
+          const on = t.id === view;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              aria-current={on ? "page" : undefined}
+              onClick={() => !on && onSwitch(t.id)}
+              className="tg-press relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors"
+              style={{ color: on ? "#fff" : "#6E6E73" }}
+            >
+              <span className="relative" style={{ color: on ? PINK : undefined }}>
+                {t.icon}
+                {t.badge > 0 && (
+                  <span
+                    className="tg-num absolute -right-2.5 -top-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
+                    style={{ background: PINK }}
+                  >
+                    {t.badge}
+                  </span>
+                )}
+              </span>
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

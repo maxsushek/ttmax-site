@@ -95,13 +95,21 @@ function Thumb({ photo, size }: { photo: string | null; size: number }) {
 
 /* ---------------- Додати / змінити ---------------- */
 
-export type ItemDraft = { slug: string | null; name: string; qty: number; price: number | null };
+export type ItemDraft = {
+  slug: string | null;
+  name: string;
+  qty: number;
+  price: number | null;
+  /** Лише для показу на екрані (новий продаж); на сервер не йде. */
+  photo: string | null;
+};
 
 export type ItemSheetMode = { kind: "add" } | { kind: "edit"; line: TgLine };
 
 export function ItemSheet({
   mode,
   isOrder,
+  forSale = false,
   search,
   onClose,
   onAdd,
@@ -111,6 +119,8 @@ export function ItemSheet({
   mode: ItemSheetMode;
   /** Замовлення: ціна обовʼязкова — вона йде в суму до оплати. */
   isOrder: boolean;
+  /** Новий продаж не з сайту: ціна теж обовʼязкова — вона йде у виручку. */
+  forSale?: boolean;
   search: (q: string, signal: AbortSignal) => Promise<TgProduct[]>;
   onClose: () => void;
   onAdd: (d: ItemDraft) => void;
@@ -154,11 +164,12 @@ export function ItemSheet({
 
   const priceNum = price === "" ? null : Number(price);
   const total = priceNum === null ? null : priceNum * qty;
-  const canSave = name.trim().length > 0 && (!isOrder || priceNum !== null);
+  const needPrice = isOrder || forSale;
+  const canSave = name.trim().length > 0 && (!needPrice || priceNum !== null);
   const submit = () => {
     if (!canSave) return;
     if (editLine?.key) onSave(editLine.key, qty, priceNum);
-    else onAdd({ slug: picked.slug, name: name.trim(), qty, price: priceNum });
+    else onAdd({ slug: picked.slug, name: name.trim(), qty, price: priceNum, photo: picked.photo });
   };
 
   return (
@@ -232,15 +243,21 @@ export function ItemSheet({
 
       <div className="mt-4 flex items-baseline justify-between">
         <span className="text-[13px] text-[#8E8E93]">
-          {isOrder ? "Додасться до суми замовлення" : "Увійде в чек заявки"}
+          {forSale
+            ? "Увійде в суму продажу"
+            : isOrder
+              ? "Додасться до суми замовлення"
+              : "Увійде в чек заявки"}
         </span>
         <span className="tg-num text-[22px] font-semibold text-white">
           {total === null ? "—" : uah(total)}
         </span>
       </div>
-      {isOrder && priceNum === null && (
+      {needPrice && priceNum === null && (
         <p className="mt-2 text-[12.5px]" style={{ color: "#FFB020" }}>
-          Вкажіть ціну: вона йде в суму до оплати.
+          {forSale
+            ? "Вкажіть ціну: вона йде у виручку."
+            : "Вкажіть ціну: вона йде в суму до оплати."}
         </p>
       )}
 

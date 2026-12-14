@@ -114,6 +114,11 @@ export type TgLeadDetail = {
     /** Стаття блогу, з якої прийшов запит на підбір. */
     article: string | null;
     origin: string[];
+    /** Дохід із продажу (вводить власник, буває відʼємним) — для вкладки «Продажі». */
+    income: number | null;
+    wonAt: string | null;
+    /** Продаж не з сайту (source = "manual"): де продали. */
+    channel: SaleChannel | null;
   };
   order: {
     id: string;
@@ -159,6 +164,53 @@ export type TgPatch =
   | { op: "reason"; kind: "qualification" | "loss"; value: string }
   | { op: "addItem"; slug: string | null; name: string; qty: number; price: number | null }
   | { op: "updateItem"; key: string; qty: number; price: number | null }
-  | { op: "removeItem"; key: string };
+  | { op: "removeItem"; key: string }
+  | { op: "income"; value: number | null };
+
+/* ---------------- Продажі ---------------- */
+
+/** Де продали, якщо не через сайт. */
+export type SaleChannel = "instagram" | "phone" | "offline" | "other";
+export const SALE_CHANNELS: { id: SaleChannel; label: string }[] = [
+  { id: "instagram", label: "Instagram" },
+  { id: "phone", label: "Телефон" },
+  { id: "offline", label: "Особисто" },
+  { id: "other", label: "Інше" },
+];
+export const saleChannelLabel = (c: string | null | undefined) =>
+  SALE_CHANNELS.find((x) => x.id === c)?.label ?? null;
+
+/** Рядок вкладки «Продажі»: викуплена заявка чи замовлення або продаж не з сайту. */
+export type TgSale = {
+  id: string;
+  number: string;
+  /** Дата викупу (won_at). */
+  at: string;
+  name: string;
+  source: string;
+  channel: SaleChannel | null;
+  what: string | null;
+  more: number;
+  /** Назви решти позицій — для пошуку. */
+  rest: string | null;
+  value: number | null;
+  income: number | null;
+  /** Перенесено з таблиці власника: дата орієнтовна. */
+  imported: boolean;
+};
+
+export type TgSalesResponse = { items: TgSale[] };
+
+/** Новий продаж не з сайту. */
+export type TgNewSale = {
+  name: string;
+  phone: string;
+  channel: SaleChannel;
+  /** YYYY-MM-DD за Києвом. */
+  date: string;
+  items: { slug: string | null; name: string; qty: number; price: number }[];
+  income: number | null;
+  note: string;
+};
 
 export type TgError = { error: string; userId?: number };

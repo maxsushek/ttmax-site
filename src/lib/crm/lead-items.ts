@@ -29,20 +29,26 @@ export type ItemEdit =
 
 const newId = () => randomUUID().replace(/-/g, "").slice(0, 10);
 
+/** Нова позиція: чужий slug (не з каталогу) — null, назва обрізана. Спільне з новим продажем. */
+export function newLeadItem(
+  slug: string | null,
+  name: string,
+  qty: number,
+  price: number | null,
+): LeadItem {
+  return {
+    id: newId(),
+    slug: slug && getProductBySlug(slug) ? slug : null,
+    name: name.trim().slice(0, ITEM_NAME_MAX),
+    qty,
+    price,
+  };
+}
+
 function applyEdit(items: LeadItem[], e: ItemEdit): LeadItem[] | string {
   if (e.op === "add") {
     if (items.length >= ITEMS_MAX) return `Не більше ${ITEMS_MAX} позицій`;
-    const slug = e.slug && getProductBySlug(e.slug) ? e.slug : null;
-    return [
-      ...items,
-      {
-        id: newId(),
-        slug,
-        name: e.name.trim().slice(0, ITEM_NAME_MAX),
-        qty: e.qty,
-        price: e.price,
-      },
-    ];
+    return [...items, newLeadItem(e.slug, e.name, e.qty, e.price)];
   }
   if (!items.some((i) => i.id === e.key)) return "Позицію не знайдено — оновіть картку";
   if (e.op === "remove") return items.filter((i) => i.id !== e.key);

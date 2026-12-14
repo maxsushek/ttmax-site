@@ -6,10 +6,20 @@ import type { LeadStatus, OrderFlow, OrderStatus } from "@/lib/tg-app/types";
 
 export const PINK = "#F2277E";
 
-export type StatusMeta = { label: string; color: string; hint: string; next?: string; terminal?: boolean };
+export type StatusMeta = {
+  label: string;
+  color: string;
+  hint: string;
+  next?: string;
+  terminal?: boolean;
+};
 
 export const LEAD_META: Record<LeadStatus, StatusMeta> = {
-  new: { label: LEAD_STATUS.new.label, color: PINK, hint: "Ще не дзвонили. Чим швидше дзвінок, тим частіше купують." },
+  new: {
+    label: LEAD_STATUS.new.label,
+    color: PINK,
+    hint: "Ще не дзвонили. Чим швидше дзвінок, тим частіше купують.",
+  },
   contacted: {
     label: LEAD_STATUS.contacted.label,
     color: "#B69CFF",
@@ -50,14 +60,34 @@ export const LEAD_META: Record<LeadStatus, StatusMeta> = {
 export function leadMeta(status: LeadStatus, inProgressAt: string | null): StatusMeta {
   const base = LEAD_META[status];
   if (status !== "lost" || !inProgressAt) return base;
-  return { ...base, label: leadLabel(status, inProgressAt), hint: "Замовив, але не забрав або скасував." };
+  return {
+    ...base,
+    label: leadLabel(status, inProgressAt),
+    hint: "Замовив, але не забрав або скасував.",
+  };
 }
 
 export const ORDER_META: Record<OrderStatus, StatusMeta> = {
-  pending: { label: ORDER_STATUS.pending.label, color: PINK, hint: "Подзвоніть і підтвердіть склад, доставку й оплату." },
-  processing: { label: ORDER_STATUS.processing.label, color: "#B69CFF", hint: "Підтвердили з клієнтом, збираємо замовлення." },
-  paid: { label: ORDER_STATUS.paid.label, color: "#6FB6FF", hint: "Оплату отримано — можна відправляти." },
-  shipped: { label: ORDER_STATUS.shipped.label, color: "#FFB547", hint: "Посилка в дорозі. Чекаємо, поки клієнт забере." },
+  pending: {
+    label: ORDER_STATUS.pending.label,
+    color: PINK,
+    hint: "Подзвоніть і підтвердіть склад, доставку й оплату.",
+  },
+  processing: {
+    label: ORDER_STATUS.processing.label,
+    color: "#B69CFF",
+    hint: "Підтвердили з клієнтом, збираємо замовлення.",
+  },
+  paid: {
+    label: ORDER_STATUS.paid.label,
+    color: "#6FB6FF",
+    hint: "Оплату отримано — можна відправляти.",
+  },
+  shipped: {
+    label: ORDER_STATUS.shipped.label,
+    color: "#FFB547",
+    hint: "Посилка в дорозі. Чекаємо, поки клієнт забере.",
+  },
   delivered: {
     label: ORDER_STATUS.delivered.label,
     color: "#3DDC97",
@@ -97,7 +127,9 @@ export function orderMeta(status: OrderStatus, flow: OrderFlow): StatusMeta {
           : "Підтвердили. Збираємо й відправляємо — клієнт оплатить на пошті.";
       break;
     case "paid":
-      hint = flow.pickup ? "Оплату отримано — чекаємо клієнта в магазині." : "Оплату отримано — можна відправляти.";
+      hint = flow.pickup
+        ? "Оплату отримано — чекаємо клієнта в магазині."
+        : "Оплату отримано — можна відправляти.";
       break;
     case "shipped":
       hint = cod
@@ -120,16 +152,18 @@ export function orderMeta(status: OrderStatus, flow: OrderFlow): StatusMeta {
   return { ...base, label, hint };
 }
 
-export type SourceKind = "order" | "quick" | "cart" | "consult" | "blog";
+export type SourceKind = "order" | "quick" | "cart" | "consult" | "blog" | "manual";
 export const SOURCE_META: Record<string, { kind: SourceKind; label: string }> = {
   order: { kind: "order", label: "Замовлення" },
   "quick-order": { kind: "quick", label: "Швидке замовлення" },
   "cart-quick-order": { kind: "cart", label: "1 клік з кошика" },
   consultation: { kind: "consult", label: "Консультація" },
   "blog-consult": { kind: "blog", label: "Підбір зі статті" },
+  manual: { kind: "manual", label: "Продаж не з сайту" },
 };
 
-export const sourceMeta = (s: string) => SOURCE_META[s] ?? { kind: "consult" as const, label: "Заявка" };
+export const sourceMeta = (s: string) =>
+  SOURCE_META[s] ?? { kind: "consult" as const, label: "Заявка" };
 
 /**
  * Вкладки списку: нові → «Сьогодні» (наступний крок настав або прострочений) → в роботі → закриті.
@@ -147,7 +181,10 @@ export const TAB_OF: Record<LeadStatus, Exclude<Tab, "today">> = {
 };
 
 /** 12500 → «12 500». */
-export const num = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+export const num = (n: number) =>
+  Math.round(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 /** 12500 → «12 500 грн». */
 export const uah = (n: number) => `${num(n)} грн`;
 
@@ -188,7 +225,13 @@ const kyivParts = (d: Date) => {
     hour12: false,
   }).formatToParts(d);
   const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return { day: g("day"), month: g("month"), year: g("year"), hour: Number(g("hour")), time: `${g("hour")}:${g("minute")}` };
+  return {
+    day: g("day"),
+    month: g("month"),
+    year: g("year"),
+    hour: Number(g("hour")),
+    time: `${g("hour")}:${g("minute")}`,
+  };
 };
 
 /** Ключ дня за Києвом: «2026-12-14». */
@@ -215,13 +258,25 @@ export function ago(iso: string, now = Date.now()): string {
 }
 
 /** Скільки нова заявка чекає на дзвінок — і наскільки це погано. */
-export function waiting(iso: string, now = Date.now()): { text: string; tone: "ok" | "warn" | "bad" } {
+export function waiting(
+  iso: string,
+  now = Date.now(),
+): { text: string; tone: "ok" | "warn" | "bad" } {
   const min = Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
-  const text = min < 60 ? `${min} хв` : min < 60 * 48 ? `${Math.floor(min / 60)} год` : `${Math.floor(min / 1440)} дн`;
+  const text =
+    min < 60
+      ? `${min} хв`
+      : min < 60 * 48
+        ? `${Math.floor(min / 60)} год`
+        : `${Math.floor(min / 1440)} дн`;
   return { text, tone: min < 15 ? "ok" : min < 120 ? "warn" : "bad" };
 }
 
-export const TONE: Record<"ok" | "warn" | "bad", string> = { ok: "#3DDC97", warn: "#FFB547", bad: PINK };
+export const TONE: Record<"ok" | "warn" | "bad", string> = {
+  ok: "#3DDC97",
+  warn: "#FFB547",
+  bad: PINK,
+};
 
 const CLOSED: LeadStatus[] = ["won", "lost", "unqualified"];
 
@@ -233,15 +288,23 @@ export function endOfKyivDay(now: number): number {
 }
 
 /** Чи потрапляє заявка в «Сьогодні»: відкрита й крок на сьогодні або прострочений. */
-export function dueToday(it: { status: LeadStatus; next: { at: string } | null }, now: number): boolean {
-  return !CLOSED.includes(it.status) && it.next !== null && Date.parse(it.next.at) <= endOfKyivDay(now);
+export function dueToday(
+  it: { status: LeadStatus; next: { at: string } | null },
+  now: number,
+): boolean {
+  return (
+    !CLOSED.includes(it.status) && it.next !== null && Date.parse(it.next.at) <= endOfKyivDay(now)
+  );
 }
 
 /**
  * Порядок у відкритих вкладках: спершу прострочене й «на зараз», далі свіжі без кроку
  * (новіші вище — перші 5 хвилин найцінніші), далі заплановане, відкладене — в кінці.
  */
-export function urgency(it: { status: LeadStatus; next: { kind: string; at: string } | null; createdAt: string }, now: number): number {
+export function urgency(
+  it: { status: LeadStatus; next: { kind: string; at: string } | null; createdAt: string },
+  now: number,
+): number {
   if (CLOSED.includes(it.status)) return 4e15 - Date.parse(it.createdAt);
   if (!it.next) return 1e15 - Date.parse(it.createdAt);
   const t = Date.parse(it.next.at);
@@ -249,7 +312,12 @@ export function urgency(it: { status: LeadStatus; next: { kind: string; at: stri
   return (it.next.kind === "postpone" ? 3e15 : 2e15) + t;
 }
 
-const span = (min: number) => (min < 60 ? `${min} хв` : min < 60 * 48 ? `${Math.floor(min / 60)} год` : `${Math.floor(min / 1440)} дн`);
+const span = (min: number) =>
+  min < 60
+    ? `${min} хв`
+    : min < 60 * 48
+      ? `${Math.floor(min / 60)} год`
+      : `${Math.floor(min / 1440)} дн`;
 
 /** Коли наступний крок: «сьогодні 18:30», «завтра 10:00», «пт, 19.12 11:00». */
 export function whenLabel(iso: string, now = Date.now()): string {
@@ -259,7 +327,9 @@ export function whenLabel(iso: string, now = Date.now()): string {
   if (d === kyivDay(now)) return `сьогодні ${p.time}`;
   if (d === kyivDay(now + 86_400_000)) return `завтра ${p.time}`;
   if (d === kyivDay(now - 86_400_000)) return `вчора ${p.time}`;
-  const wd = new Intl.DateTimeFormat("uk-UA", { timeZone: "Europe/Kyiv", weekday: "short" }).format(t);
+  const wd = new Intl.DateTimeFormat("uk-UA", { timeZone: "Europe/Kyiv", weekday: "short" }).format(
+    t,
+  );
   return `${wd}, ${p.day}.${p.month} ${p.time}`;
 }
 
@@ -273,10 +343,14 @@ export function shortWhen(iso: string, now = Date.now()): string {
 }
 
 /** Наскільки терміновий крок: прострочено (рожевий), скоро (бурштиновий), пізніше. */
-export function dueState(iso: string, now = Date.now()): { late: boolean; text: string; color: string } {
+export function dueState(
+  iso: string,
+  now = Date.now(),
+): { late: boolean; text: string; color: string } {
   const min = Math.round((Date.parse(iso) - now) / 60000);
   if (min < 0) return { late: true, text: `прострочено ${span(-min)}`, color: PINK };
-  if (min < 120) return { late: false, text: min < 1 ? "зараз" : `через ${span(min)}`, color: "#FFB547" };
+  if (min < 120)
+    return { late: false, text: min < 1 ? "зараз" : `через ${span(min)}`, color: "#FFB547" };
   return { late: false, text: whenLabel(iso, now), color: "#8E8E93" };
 }
 
@@ -298,7 +372,8 @@ export function actor(by: string | null): { who: string | null; via: string | nu
 }
 
 /** Імʼя-заглушка зі швидкого замовлення («Швидке замовлення» замість імені). */
-export const isPlaceholderName = (name: string) => /^(швидке замовлення|быстрый заказ)$/i.test(name.trim()) || !name.trim();
+export const isPlaceholderName = (name: string) =>
+  /^(швидке замовлення|быстрый заказ)$/i.test(name.trim()) || !name.trim();
 export const displayName = (name: string) => (isPlaceholderName(name) ? "Без імені" : name);
 
 /** «Олена Коваль» → «ОК»; заглушка → «·». */

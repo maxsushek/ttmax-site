@@ -52,6 +52,8 @@ export type LeadRow = {
    * У копії замовлення не використовується — там склад у order_items.
    */
   items?: LeadItem[] | null;
+  /** Дохід із продажу, грн (міграція 0016): вводить власник, буває відʼємним. Лише в базі. */
+  income_uah?: number | null;
 };
 
 export type NextAction = "call" | "message" | "postpone";
@@ -81,6 +83,8 @@ export type LeadInsert = {
   next_action?: NextAction | null;
   next_action_note?: string | null;
   items?: LeadItem[] | null;
+  income_uah?: number | null;
+  won_at?: string | null;
 };
 
 /** Журнал контактів (міграція 0014): кожен дзвінок і повідомлення з результатом. */

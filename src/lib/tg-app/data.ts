@@ -26,7 +26,18 @@ import { orderFlow } from "@/lib/crm/status";
 import { goLinks, goUrl } from "./go";
 import { derivedItems, itemsTotal, readItems } from "@/lib/crm/items";
 import { getOverrides } from "@/lib/catalog/overrides";
-import type { TgEvent, TgLeadDetail, TgLeadItem, TgLine } from "./types";
+import {
+  SALE_CHANNELS,
+  type SaleChannel,
+  type TgEvent,
+  type TgLeadDetail,
+  type TgLeadItem,
+  type TgLine,
+} from "./types";
+
+/** Канал продажу не з сайту з attribution.channel (сміття → null). */
+export const saleChannelOf = (v: unknown): SaleChannel | null =>
+  SALE_CHANNELS.some((c) => c.id === v) ? (v as SaleChannel) : null;
 
 type Sb = SupabaseClient<Database>;
 
@@ -193,6 +204,8 @@ type LeadFull = {
   loss_reason: string | null;
   attribution: Record<string, unknown> | null;
   items: unknown;
+  income_uah: number | null;
+  won_at: string | null;
 };
 
 type OrderFull = {
@@ -224,9 +237,10 @@ type OrderFull = {
     | null;
 };
 
-// ⚠️ items — міграція 0015: накатити її ДО деплою, інакше картка в мини-застосунку не відкриється.
+// ⚠️ items — міграція 0015, income_uah — 0016: накатити їх ДО деплою, інакше картка в
+// мини-застосунку не відкриється.
 const LEAD_COLS =
-  "id, lead_number, created_at, name, phone, email, source, locale, status, in_progress_at, next_action, next_action_at, next_action_note, value_uah, notes, qualification_reason, loss_reason, attribution, items";
+  "id, lead_number, created_at, name, phone, email, source, locale, status, in_progress_at, won_at, next_action, next_action_at, next_action_note, value_uah, income_uah, notes, qualification_reason, loss_reason, attribution, items";
 // ⚠️ promo_* і discount_uah — міграція 0012 (уже на проді, див. ORDER_COLS у lib/telegram/cards.ts).
 const ORDER_COLS =
   "id, order_number, status, subtotal_uah, shipping_uah, total_uah, discount_uah, promo_code, promo_percent, delivery_method, delivery_city, delivery_branch, payment_method, comment, order_items(id, created_at, product_id, brand, model, qty, price_uah, line_total_uah)";
@@ -352,6 +366,9 @@ export async function leadDetail(sb: Sb, id: string): Promise<TgLeadDetail | nul
       valueFromLines: linesTotal !== null,
       article,
       origin: originText(attr),
+      income: l.income_uah === null ? null : Number(l.income_uah),
+      wonAt: l.won_at,
+      channel: l.source === "manual" ? (saleChannelOf(attr.channel) ?? "other") : null,
     },
     order: o
       ? {

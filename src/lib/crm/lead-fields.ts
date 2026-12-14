@@ -18,6 +18,8 @@ export type FieldResult = { ok: true } | { ok: false; error: string };
 export const NOTES_MAX = 5000;
 export const REASON_MAX = 500;
 export const VALUE_MAX = 1_000_000_000;
+/** Дохід із продажу (міграція 0016) — як обмеження leads_income_range у базі. */
+export const INCOME_MAX = 1_000_000;
 
 async function refreshPlainLeadCard(sb: Sb, leadId: string): Promise<void> {
   const { data } = await sb.from("leads").select("source").eq("id", leadId).maybeSingle();
@@ -37,7 +39,11 @@ export async function saveLeadNotes(sb: Sb, leadId: string, notes: string): Prom
   return { ok: true };
 }
 
-export async function saveLeadValue(sb: Sb, leadId: string, value: number | null): Promise<FieldResult> {
+export async function saveLeadValue(
+  sb: Sb,
+  leadId: string,
+  value: number | null,
+): Promise<FieldResult> {
   if (value !== null && (!Number.isFinite(value) || value < 0 || value > VALUE_MAX)) {
     return { ok: false, error: "Невірна сума" };
   }
@@ -50,9 +56,34 @@ export async function saveLeadValue(sb: Sb, leadId: string, value: number | null
   return { ok: true };
 }
 
+/**
+ * Дохід із продажу (вкладка «Продажі»): вводить власник, буває відʼємним. У картці в чаті його
+ * немає — картку не перемальовуємо.
+ */
+export async function saveLeadIncome(
+  sb: Sb,
+  leadId: string,
+  income: number | null,
+): Promise<FieldResult> {
+  if (income !== null && (!Number.isInteger(income) || Math.abs(income) > INCOME_MAX)) {
+    return { ok: false, error: "Невірна сума доходу" };
+  }
+  const { error } = await sb.from("leads").update({ income_uah: income }).eq("id", leadId);
+  if (error) {
+    console.error("saveLeadIncome failed:", error.code);
+    return { ok: false, error: "Не вдалося зберегти дохід" };
+  }
+  return { ok: true };
+}
+
 export type ReasonKind = "qualification" | "loss";
 
-export async function saveLeadReason(sb: Sb, leadId: string, kind: ReasonKind, reason: string): Promise<FieldResult> {
+export async function saveLeadReason(
+  sb: Sb,
+  leadId: string,
+  kind: ReasonKind,
+  reason: string,
+): Promise<FieldResult> {
   const value = reason.trim().length === 0 ? null : reason.trim().slice(0, REASON_MAX);
   const patch = kind === "qualification" ? { qualification_reason: value } : { loss_reason: value };
   const { error } = await sb.from("leads").update(patch).eq("id", leadId);

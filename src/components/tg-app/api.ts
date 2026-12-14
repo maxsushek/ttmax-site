@@ -4,8 +4,10 @@ import type {
   TgError,
   TgLeadDetail,
   TgLeadsResponse,
+  TgNewSale,
   TgPatch,
   TgProduct,
+  TgSalesResponse,
 } from "@/lib/tg-app/types";
 
 export class ApiError extends Error {
@@ -52,4 +54,12 @@ export const patchLead = (initData: string, id: string, patch: TgPatch) =>
   call<TgLeadDetail>(initData, `/api/tg/leads/${id}`, {
     method: "PATCH",
     body: JSON.stringify(patch),
+  });
+
+export const fetchSales = (initData: string) => call<TgSalesResponse>(initData, "/api/tg/sales");
+
+export const createSale = (initData: string, sale: TgNewSale) =>
+  call<TgSalesResponse & { id: string }>(initData, "/api/tg/sales", {
+    method: "POST",
+    body: JSON.stringify(sale),
   });
