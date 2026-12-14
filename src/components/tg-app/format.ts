@@ -1,8 +1,8 @@
 // src/components/tg-app/format.ts
 // Підписи, кольори й форматування для мини-застосунку CRM. Назви статусів — ті самі, що на
 // кнопках у чаті (lib/crm/status.ts); кольори — палітра візитки TT-MAX: рожевий = «треба діяти».
-import { LEAD_STATUS, ORDER_STATUS } from "@/lib/crm/status";
-import type { LeadStatus, OrderStatus } from "@/lib/tg-app/types";
+import { LEAD_STATUS, ORDER_STATUS, orderLabel } from "@/lib/crm/status";
+import type { LeadStatus, OrderFlow, OrderStatus } from "@/lib/tg-app/types";
 
 export const PINK = "#F2277E";
 
@@ -74,8 +74,47 @@ export const ORDER_META: Record<OrderStatus, StatusMeta> = {
   },
 };
 
-export const ORDER_PATH: OrderStatus[] = ["pending", "processing", "paid", "shipped", "delivered"];
-export const ORDER_EXITS: OrderStatus[] = ["cancelled", "refunded"];
+/**
+ * Статус замовлення з урахуванням шляху (накладений платіж / передоплата / самовивіз):
+ * підпис — спільний із ботом (orderLabel), підказка — що робити менеджеру саме в цьому випадку.
+ * Етапи — orderSteps у lib/crm/status.ts.
+ */
+export function orderMeta(status: OrderStatus, flow: OrderFlow): StatusMeta {
+  const base = ORDER_META[status];
+  const label = orderLabel(status, flow);
+  const cod = !flow.prepaid;
+  let hint = base.hint;
+  switch (status) {
+    case "processing":
+      hint = flow.prepaid
+        ? "Надішліть клієнту реквізити й дочекайтесь оплати."
+        : flow.pickup
+          ? "Підтвердили. Готуємо замовлення — клієнт оплатить на місці."
+          : "Підтвердили. Збираємо й відправляємо — клієнт оплатить на пошті.";
+      break;
+    case "paid":
+      hint = flow.pickup ? "Оплату отримано — чекаємо клієнта в магазині." : "Оплату отримано — можна відправляти.";
+      break;
+    case "shipped":
+      hint = cod
+        ? "Посилка в дорозі. Клієнт оплатить на пошті, коли забере."
+        : "Посилка в дорозі. Чекаємо, поки клієнт забере.";
+      break;
+    case "delivered":
+      hint = flow.pickup
+        ? "Клієнт забрав замовлення в магазині. Фінальний статус."
+        : cod
+          ? "Клієнт забрав посилку й оплатив на пошті. Фінальний статус."
+          : "Клієнт забрав посилку. Фінальний статус.";
+      break;
+    case "refunded":
+      hint = cod
+        ? "Клієнт не забрав посилку або повернув її — вона їде назад до нас. Вкажіть причину."
+        : "Повертаємо клієнту гроші за замовлення. Вкажіть причину.";
+      break;
+  }
+  return { ...base, label, hint };
+}
 
 export type SourceKind = "order" | "quick" | "cart" | "consult" | "blog";
 export const SOURCE_META: Record<string, { kind: SourceKind; label: string }> = {

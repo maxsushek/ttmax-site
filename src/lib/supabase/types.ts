@@ -145,7 +145,8 @@ export type OrderStatus =
 
 export type DeliveryMethod = "np" | "ukrposhta" | "pickup";
 /** cash — продаж наживо (замовлення, внесене вручну); на сайті цей спосіб не пропонується. */
-export type PaymentMethod = "apple" | "cod" | "card" | "cash";
+/** prepay — передоплата, про яку менеджер домовився з клієнтом (міграція 0013); на чекауті її немає. */
+export type PaymentMethod = "apple" | "cod" | "card" | "cash" | "prepay";
 
 export type OrderRow = {
   id: string;

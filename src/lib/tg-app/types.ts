@@ -2,8 +2,9 @@
 // Дані, якими обмінюються /api/tg/* і екрани мини-застосунку CRM (components/tg-app).
 // Лише типи й чисті константи — файл імпортує і сервер, і клієнт.
 import type { LeadStatus, OrderStatus } from "@/lib/supabase/types";
+import type { OrderFlow } from "@/lib/crm/status";
 
-export type { LeadStatus, OrderStatus };
+export type { LeadStatus, OrderStatus, OrderFlow };
 
 /** Рядок списку заявок. */
 export type TgLeadItem = {
@@ -20,7 +21,8 @@ export type TgLeadItem = {
   what: string | null;
   /** Ще позицій, крім what. */
   more: number;
-  order: { status: OrderStatus; total: number } | null;
+  /** flow — передоплата / самовивіз: від них залежать етапи й підписи (lib/crm/status.ts, orderSteps). */
+  order: { status: OrderStatus; total: number; flow: OrderFlow } | null;
 };
 
 export type TgLeadsResponse = { items: TgLeadItem[]; me: { name: string } };
@@ -71,6 +73,7 @@ export type TgLeadDetail = {
     deliveryMethod: string;
     place: string | null;
     payment: string;
+    flow: OrderFlow;
     comment: string | null;
   } | null;
   events: TgEvent[];
@@ -81,6 +84,7 @@ export type TgLeadDetail = {
 export type TgPatch =
   | { op: "status"; status: LeadStatus }
   | { op: "orderStatus"; status: OrderStatus }
+  | { op: "payment"; prepaid: boolean }
   | { op: "notes"; value: string }
   | { op: "value"; value: number | null }
   | { op: "reason"; kind: "qualification" | "loss"; value: string };

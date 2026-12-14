@@ -13,7 +13,7 @@ import { z } from "zod";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { authTgRequest } from "@/lib/tg-app/auth";
 import { leadDetail } from "@/lib/tg-app/data";
-import { setLeadStatus, setOrderStatus } from "@/lib/telegram/crm";
+import { setLeadStatus, setOrderPayment, setOrderStatus } from "@/lib/telegram/crm";
 import { NOTES_MAX, REASON_MAX, VALUE_MAX, saveLeadNotes, saveLeadReason, saveLeadValue } from "@/lib/crm/lead-fields";
 import type { TgError, TgLeadDetail } from "@/lib/tg-app/types";
 
@@ -29,6 +29,7 @@ const ORDER_STATUSES = ["pending", "processing", "paid", "shipped", "delivered",
 const PatchSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("status"), status: z.enum(LEAD_STATUSES) }),
   z.object({ op: z.literal("orderStatus"), status: z.enum(ORDER_STATUSES) }),
+  z.object({ op: z.literal("payment"), prepaid: z.boolean() }),
   z.object({ op: z.literal("notes"), value: z.string().max(NOTES_MAX) }),
   z.object({ op: z.literal("value"), value: z.number().int().min(0).max(VALUE_MAX).nullable() }),
   z.object({ op: z.literal("reason"), kind: z.enum(["qualification", "loss"]), value: z.string().max(REASON_MAX) }),
@@ -45,6 +46,17 @@ async function prepare(request: NextRequest, params: Promise<{ id: string }>) {
   const sb = getSupabaseServerClient({ useServiceRole: true });
   if (!sb) return { res: fail("db-unavailable", 503) } as const;
   return { auth, id, sb } as const;
+}
+
+type Sb = NonNullable<ReturnType<typeof getSupabaseServerClient>>;
+
+/** Замовлення шукаємо через його копію в CRM: id замовлення з клієнта не приймаємо. */
+async function orderIdOf(sb: Sb, leadId: string): Promise<string | null> {
+  const { data } = await sb.from("leads").select("lead_number, source").eq("id", leadId).maybeSingle();
+  const lead = data as { lead_number: string; source: string } | null;
+  if (lead?.source !== "order") return null;
+  const { data: od } = await sb.from("orders").select("id").eq("order_number", lead.lead_number).maybeSingle();
+  return (od as { id: string } | null)?.id ?? null;
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -69,14 +81,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       break;
     }
     case "orderStatus": {
-      // Замовлення шукаємо через його копію в CRM: id замовлення з клієнта не приймаємо.
-      const { data } = await sb.from("leads").select("lead_number, source").eq("id", id).maybeSingle();
-      const lead = data as { lead_number: string; source: string } | null;
-      const { data: od } = lead?.source === "order"
-        ? await sb.from("orders").select("id").eq("order_number", lead.lead_number).maybeSingle()
-        : { data: null };
-      const orderId = (od as { id: string } | null)?.id;
+      const orderId = await orderIdOf(sb, id);
       if (!orderId || !(await setOrderStatus(sb, orderId, body.status, auth.by))) error = "Не вдалося змінити статус";
+      break;
+    }
+    case "payment": {
+      const orderId = await orderIdOf(sb, id);
+      if (!orderId || !(await setOrderPayment(sb, orderId, body.prepaid))) error = "Не вдалося змінити оплату";
       break;
     }
     case "notes": {

@@ -3,15 +3,14 @@
 // суму, причину й нотатки. Усе зберігається тими самими функціями, що й у CRM (див. /api/tg/leads/[id]),
 // і за кілька секунд видно в CRM та в картці в чаті.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import type { LeadStatus, OrderStatus, TgEvent, TgLeadDetail, TgLeadItem, TgLine, TgPatch } from "@/lib/tg-app/types";
+import type { LeadStatus, OrderFlow, OrderStatus, TgEvent, TgLeadDetail, TgLeadItem, TgLine, TgPatch } from "@/lib/tg-app/types";
+import { orderSteps } from "@/lib/crm/status";
 import { ApiError, fetchLead, patchLead } from "./api";
 import {
   LEAD_EXITS,
   LEAD_META,
   LEAD_PATH,
-  ORDER_EXITS,
   ORDER_META,
-  ORDER_PATH,
   PINK,
   actor,
   ago,
@@ -20,6 +19,7 @@ import {
   e164,
   kyivDateTime,
   num,
+  orderMeta,
   prettyPhone,
   sourceMeta,
   uah,
@@ -397,11 +397,20 @@ function Body({
 
   const changeOrder = async (s: OrderStatus) => {
     if (!order || s === order.status || busy) return;
-    const m = ORDER_META[s];
+    const m = orderMeta(s, order.flow);
     if (m.terminal && !(await confirmDialog(`Позначити «${m.label}»?\n\n${m.hint}`))) return;
     haptic("select");
     onLocal({ ...detail, order: { ...order, status: s } });
     await mutate({ op: "orderStatus", status: s }, "status", m.label);
+  };
+
+  // Накладений платіж ↔ передоплата: змінює етапи замовлення (з «Оплачено» чи без) і кнопки в чаті.
+  const changePayment = async (prepaid: boolean) => {
+    if (!order || prepaid === order.flow.prepaid || busy) return;
+    haptic("select");
+    const flow = { ...order.flow, prepaid };
+    onLocal({ ...detail, order: { ...order, flow, payment: payLabel(flow) } });
+    await mutate({ op: "payment", prepaid }, "payment", prepaid ? "Передоплата" : payLabel(flow));
   };
 
   const reasonMode = reasonModeFor(lead.status, Boolean(order));
@@ -413,13 +422,18 @@ function Body({
         <StageTrack
           i={i++}
           title="Замовлення"
-          path={ORDER_PATH}
-          exits={ORDER_EXITS}
-          meta={ORDER_META}
+          {...orderSteps(order.flow, order.status)}
+          meta={orderMetaMap(order.flow)}
           current={order.status}
-          busy={busy === "status"}
+          busy={busy === "status" || busy === "payment"}
           onPick={changeOrder}
           note={`У CRM: ${LEAD_META[lead.status].label}`}
+          top={
+            // Про оплату домовляються на першому дзвінку; після оплати чи відправки вже не перемикаємо.
+            order.status === "pending" || order.status === "processing" ? (
+              <PaymentSwitch flow={order.flow} disabled={Boolean(busy)} onChange={changePayment} />
+            ) : null
+          }
         />
       ) : (
         <StageTrack
@@ -479,7 +493,7 @@ function Body({
 
       {lead.origin.length > 0 && <OriginBlock i={i++} lines={lead.origin} />}
 
-      {detail.events.length > 0 && <Timeline i={i++} events={detail.events} />}
+      {detail.events.length > 0 && <Timeline i={i++} events={detail.events} flow={order?.flow} />}
 
       <button
         type="button"
@@ -490,6 +504,64 @@ function Body({
         Відкрити в CRM на сайті <IconArrowUpRight size={14} />
       </button>
     </>
+  );
+}
+
+/* ---------------- Оплата замовлення ---------------- */
+
+const ALL_ORDER = Object.keys(ORDER_META) as OrderStatus[];
+const orderMetaMap = (flow: OrderFlow) =>
+  Object.fromEntries(ALL_ORDER.map((s) => [s, orderMeta(s, flow)])) as Record<OrderStatus, StatusMeta>;
+
+/** Як у картці в чаті (paymentLabel у lib/telegram/cards.ts) — до відповіді сервера. */
+const payLabel = (flow: OrderFlow) => (flow.prepaid ? "Передоплата" : flow.pickup ? "Оплата на місці" : "Накладений платіж");
+
+function PaymentSwitch({
+  flow,
+  disabled,
+  onChange,
+}: {
+  flow: OrderFlow;
+  disabled: boolean;
+  onChange: (prepaid: boolean) => void;
+}) {
+  const options = [
+    // «При отриманні» — як на чекауті; повна назва «Накладений платіж» не влазить у половину екрана.
+    { prepaid: false, label: flow.pickup ? "На місці" : "При отриманні" },
+    { prepaid: true, label: "Передоплата" },
+  ];
+  return (
+    <div className="mb-6">
+      <div className="mb-2 text-[11.5px] text-[#5A5A60]">Оплата</div>
+      <div className="relative grid grid-cols-2 rounded-full border border-white/[0.07] bg-white/[0.03] p-1">
+        <span
+          className="absolute bottom-1 left-1 top-1 rounded-full bg-white/[0.1]"
+          style={{
+            width: "calc((100% - 8px) / 2)",
+            transform: `translateX(${flow.prepaid ? 100 : 0}%)`,
+            transition: "transform .45s cubic-bezier(.34,1.56,.64,1)",
+          }}
+          aria-hidden
+        />
+        {options.map((o) => {
+          const on = o.prepaid === flow.prepaid;
+          return (
+            <button
+              key={String(o.prepaid)}
+              type="button"
+              disabled={disabled}
+              aria-pressed={on}
+              onClick={() => onChange(o.prepaid)}
+              className={`relative z-10 h-10 truncate px-2 text-[13.5px] font-semibold transition-colors duration-300 disabled:opacity-60 ${
+                on ? "text-white" : "text-[#8E8E93]"
+              }`}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -505,6 +577,7 @@ function StageTrack<S extends string>({
   busy,
   onPick,
   note,
+  top,
 }: {
   i: number;
   title: string;
@@ -515,6 +588,7 @@ function StageTrack<S extends string>({
   busy: boolean;
   onPick: (s: S) => void;
   note?: string;
+  top?: ReactNode;
 }) {
   const idx = path.indexOf(current);
   const out = idx < 0;
@@ -524,6 +598,7 @@ function StageTrack<S extends string>({
 
   return (
     <Section i={i} title={title} aside={busy ? <Spinner className="text-[#8E8E93]" /> : <span className="tg-num text-[12px] text-[#5A5A60]">{out ? "закрито" : `${idx + 1} / ${path.length}`}</span>}>
+      {top}
       <div key={current} className="tg-fade">
         <div className="text-[24px] font-semibold tracking-[-0.02em]" style={{ color: cur.color }}>
           {cur.label}
@@ -975,12 +1050,13 @@ function OriginBlock({ i, lines }: { i: number; lines: string[] }) {
 
 /* ---------------- Історія ---------------- */
 
-function eventMeta(e: TgEvent, s: string | null): StatusMeta | null {
+function eventMeta(e: TgEvent, s: string | null, flow?: OrderFlow): StatusMeta | null {
   if (!s) return null;
-  return (e.kind === "order" ? ORDER_META[s as OrderStatus] : LEAD_META[s as LeadStatus]) ?? null;
+  if (e.kind === "order") return ORDER_META[s as OrderStatus] ? (flow ? orderMeta(s as OrderStatus, flow) : ORDER_META[s as OrderStatus]) : null;
+  return LEAD_META[s as LeadStatus] ?? null;
 }
 
-function Timeline({ i, events }: { i: number; events: TgEvent[] }) {
+function Timeline({ i, events, flow }: { i: number; events: TgEvent[]; flow?: OrderFlow }) {
   const [all, setAll] = useState(false);
   const shown = all ? events : events.slice(0, 5);
   return (
@@ -988,8 +1064,8 @@ function Timeline({ i, events }: { i: number; events: TgEvent[] }) {
       <ol className="relative space-y-4 pl-6">
         <span className="absolute bottom-2 left-[5px] top-2 w-px bg-white/[0.08]" aria-hidden />
         {shown.map((e, n) => {
-          const to = eventMeta(e, e.to);
-          const from = eventMeta(e, e.from);
+          const to = eventMeta(e, e.to, flow);
+          const from = eventMeta(e, e.from, flow);
           const a = actor(e.by);
           return (
             <li key={`${e.at}:${n}`} className="relative">

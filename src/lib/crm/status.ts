@@ -19,7 +19,9 @@ export const ORDER_STATUS: Record<OrderStatus, { label: string; icon: string; co
   processing: { label: "В роботі", icon: "🔄", code: "r" },
   paid: { label: "Оплачено", icon: "💳", code: "y" },
   shipped: { label: "Відправлено", icon: "📦", code: "s" },
-  delivered: { label: "Доставлено", icon: "✅", code: "d" },
+  // «Отримано», а не «Доставлено»: для пошти «доставлено» — це «прибуло у відділення»,
+  // а нам важливо, що клієнт забрав (і при накладеному платежі — оплатив).
+  delivered: { label: "Отримано", icon: "✅", code: "d" },
   cancelled: { label: "Скасовано", icon: "❌", code: "x" },
   refunded: { label: "Повернення", icon: "↩️", code: "f" },
 };
@@ -61,4 +63,60 @@ export function leadToOrder(lead: LeadStatus, current: OrderStatus): OrderStatus
     case "unqualified":
       return "cancelled";
   }
+}
+
+/* ---------------- Шлях замовлення: залежить від оплати й доставки ---------------- */
+
+/**
+ * Більшість замовлень — накладений платіж: клієнт платить на пошті, коли забирає посилку.
+ * Тоді окремого «Оплачено» до відправки не буває: гроші й «Отримано» — одна подія.
+ * Передоплату менеджер домовляється з клієнтом телефоном і перемикає в картці
+ * (онлайн-оплати на сайті поки немає — див. config/payment.ts).
+ */
+export const PREPAID_METHODS: readonly string[] = ["prepay", "card", "apple"];
+
+export type OrderFlow = { prepaid: boolean; pickup: boolean };
+
+export function orderFlow(paymentMethod: string, deliveryMethod: string): OrderFlow {
+  return { prepaid: PREPAID_METHODS.includes(paymentMethod), pickup: deliveryMethod === "pickup" };
+}
+
+/** Спосіб оплати після перемикача «передоплата / при отриманні». */
+export function paymentMethodFor(prepaid: boolean, deliveryMethod: string): "prepay" | "cod" | "cash" {
+  if (prepaid) return "prepay";
+  return deliveryMethod === "pickup" ? "cash" : "cod";
+}
+
+const ORDER_SEQ: OrderStatus[] = ["pending", "processing", "paid", "shipped", "delivered", "cancelled", "refunded"];
+
+/**
+ * Етапи замовлення:
+ *  • накладений платіж — Нове → В роботі → Відправлено → Отримано;
+ *  • передоплата       — Нове → В роботі → Оплачено → Відправлено → Отримано;
+ *  • самовивіз         — без «Відправлено», «Отримано» = «Видано».
+ * Вихід: «Скасовано» і «Повернення» (посилку не забрали / гроші повертаємо); при самовивозі
+ * з оплатою на місці повертати нічого — лише «Скасовано».
+ */
+export function orderSteps(flow: OrderFlow, current?: OrderStatus): { path: OrderStatus[]; exits: OrderStatus[] } {
+  const path: OrderStatus[] = ["pending", "processing"];
+  if (flow.prepaid) path.push("paid");
+  if (!flow.pickup) path.push("shipped");
+  path.push("delivered");
+  const exits: OrderStatus[] = flow.pickup && !flow.prepaid ? ["cancelled"] : ["cancelled", "refunded"];
+  // Статус поза шляхом (напр. «Оплачено» в замовлення, яке потім перевели на накладений платіж) —
+  // лишаємо на своєму місці, щоб він не зник з екрана.
+  if (current && !path.includes(current) && !exits.includes(current)) {
+    if (current === "cancelled" || current === "refunded") exits.push(current);
+    else {
+      path.push(current);
+      path.sort((a, b) => ORDER_SEQ.indexOf(a) - ORDER_SEQ.indexOf(b));
+    }
+  }
+  return { path, exits };
+}
+
+/** Підпис статусу з урахуванням шляху: при самовивозі «Отримано» — це «Видано». */
+export function orderLabel(status: OrderStatus, flow: OrderFlow): string {
+  if (status === "delivered" && flow.pickup) return "Видано";
+  return ORDER_STATUS[status].label;
 }

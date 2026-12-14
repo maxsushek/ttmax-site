@@ -7,7 +7,7 @@
 // («📌 Статус: …, хто, коли»), під повідомленням — лише кнопки вибору.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, LeadStatus, OrderStatus } from "@/lib/supabase/types";
-import { LEAD_STATUS, ORDER_STATUS } from "@/lib/crm/status";
+import { LEAD_STATUS, ORDER_STATUS, orderFlow, orderLabel, orderSteps, type OrderFlow } from "@/lib/crm/status";
 import { getProductBySlug, getMinPrice } from "@/data/catalog";
 import { applyOverrides, getOverrides } from "@/lib/catalog/overrides";
 import { productPageUrl, slugFromProductId } from "@/lib/catalog/product-url";
@@ -36,7 +36,19 @@ export function phone(raw: string): string {
 const LANG: Record<string, string> = { uk: "🇺🇦 UA", ua: "🇺🇦 UA", ru: "🇷🇺 RU" };
 
 export const DELIVERY: Record<string, string> = { np: "Нова Пошта", ukrposhta: "Укрпошта", pickup: "Самовивіз" };
-export const PAYMENT: Record<string, string> = { cod: "Накладений платіж", card: "Картка онлайн", apple: "Apple Pay", cash: "Готівка" };
+export const PAYMENT: Record<string, string> = {
+  cod: "Накладений платіж",
+  prepay: "Передоплата",
+  card: "Картка онлайн",
+  apple: "Apple Pay",
+  cash: "Готівка",
+};
+
+/** Спосіб оплати для людини: при самовивозі «накладений платіж» — це оплата на місці. */
+export function paymentLabel(method: string, delivery: string): string {
+  if (delivery === "pickup" && (method === "cod" || method === "cash")) return "Оплата на місці";
+  return PAYMENT[method] ?? method;
+}
 
 /** google.com.ua → Google, chatgpt.com → ChatGPT; невідоме — як є. */
 function sourceName(host: string): string {
@@ -208,19 +220,23 @@ export function leadKeyboard(id: string, status: LeadStatus, reviewRef: string |
   };
 }
 
-export function orderKeyboard(id: string, status: OrderStatus, orderNumber: string, leadId: string | null): InlineKeyboard {
+export function orderKeyboard(
+  id: string,
+  status: OrderStatus,
+  orderNumber: string,
+  leadId: string | null,
+  flow: OrderFlow,
+): InlineKeyboard {
   const b = (s: OrderStatus): InlineButton => ({
-    text: `${status === s ? "● " : ""}${ORDER_STATUS[s].icon} ${ORDER_STATUS[s].label}`,
+    text: `${status === s ? "● " : ""}${ORDER_STATUS[s].icon} ${orderLabel(s, flow)}`,
     callback_data: `os:${ORDER_STATUS[s].code}:${id}`,
   });
+  // Лише етапи свого шляху: при накладеному платежі кнопки «Оплачено» немає (див. orderSteps).
+  const { path, exits } = orderSteps(flow, status);
+  const cut = path.length <= 3 ? path.length : Math.ceil(path.length / 2);
+  const rows = [path.slice(0, cut), path.slice(cut), exits].filter((r) => r.length > 0);
   return {
-    inline_keyboard: [
-      [b("pending"), b("processing"), b("paid")],
-      [b("shipped"), b("delivered")],
-      [b("cancelled"), b("refunded")],
-      ...appRow(leadId),
-      ...reviewRow(orderNumber),
-    ],
+    inline_keyboard: [...rows.map((r) => r.map(b)), ...appRow(leadId), ...reviewRow(orderNumber)],
   };
 }
 
@@ -331,7 +347,7 @@ export function orderText(o: OrderFull, last: Last, leadId: string | null): stri
     }`,
   );
   if (place) L.push(`      ${place}`);
-  L.push(`💳 ${PAYMENT[o.payment_method] ?? tgEsc(o.payment_method)}`);
+  L.push(`💳 ${tgEsc(paymentLabel(o.payment_method, o.delivery_method))}`);
   if (o.comment) L.push(`📝 <i>${tgEsc(o.comment)}</i>`);
 
   const discount = Number(o.discount_uah ?? 0);
@@ -349,7 +365,8 @@ export function orderText(o: OrderFull, last: Last, leadId: string | null): stri
   L.push("", `${LANG[o.locale] ?? tgEsc(o.locale)} · ${kyivTime(o.created_at)}`);
   const origin = originLine(o.attribution);
   if (origin) L.push(origin);
-  L.push("", statusLine(ORDER_STATUS[o.status].icon, ORDER_STATUS[o.status].label, last));
+  const flow = orderFlow(o.payment_method, o.delivery_method);
+  L.push("", statusLine(ORDER_STATUS[o.status].icon, orderLabel(o.status, flow), last));
   L.push(link(crmUrl(leadId ? `/${leadId}` : ""), "Відкрити в CRM →"));
   return L.join("\n");
 }
@@ -421,7 +438,7 @@ async function orderCard(sb: Sb, orderId: string): Promise<Card | null> {
   const leadId = (mirror.data as { id: string } | null)?.id ?? null;
   return {
     text: orderText(o, last, leadId),
-    reply_markup: orderKeyboard(o.id, o.status, o.order_number, leadId),
+    reply_markup: orderKeyboard(o.id, o.status, o.order_number, leadId, orderFlow(o.payment_method, o.delivery_method)),
     chatId: o.tg_chat_id,
     messageId: o.tg_message_id,
   };

@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import type { TgLeadItem } from "@/lib/tg-app/types";
 import {
   LEAD_META,
-  ORDER_META,
   PINK,
   TAB_OF,
   TONE,
@@ -16,6 +15,7 @@ import {
   greeting,
   kyivDay,
   num,
+  orderMeta,
   plural,
   sourceMeta,
   uah,
@@ -326,7 +326,7 @@ const THRESH = 96;
 
 function LeadCard({ item, now, onOpen }: { item: TgLeadItem; now: number; onOpen: (item: TgLeadItem) => void }) {
   const src = sourceMeta(item.source);
-  const meta = item.order ? ORDER_META[item.order.status] : LEAD_META[item.status];
+  const meta = item.order ? orderMeta(item.order.status, item.order.flow) : LEAD_META[item.status];
   const isNew = item.status === "new";
   const tel = e164(item.phone);
   const w = isNew ? waiting(item.createdAt, now) : null;

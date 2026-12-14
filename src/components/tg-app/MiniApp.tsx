@@ -220,7 +220,7 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
                 ...it,
                 status: d.lead.status,
                 value: d.order ? d.order.total : d.lead.value,
-                order: d.order ? { status: d.order.status, total: d.order.total } : it.order,
+                order: d.order ? { status: d.order.status, total: d.order.total, flow: d.order.flow } : it.order,
               }
             : it,
         ) ?? prev,

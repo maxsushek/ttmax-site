@@ -12,7 +12,8 @@ import { getMediaMap, pickPrimary } from "@/lib/media/get";
 import { cldUrl } from "@/lib/cloudinary/url";
 import { getProductBySlug } from "@/data/catalog";
 import { siteConfig } from "@/config/site";
-import { DELIVERY, PAYMENT, originText } from "@/lib/telegram/cards";
+import { DELIVERY, originText, paymentLabel } from "@/lib/telegram/cards";
+import { orderFlow } from "@/lib/crm/status";
 import type { TgEvent, TgLeadDetail, TgLeadItem, TgLine } from "./types";
 
 type Sb = SupabaseClient<Database>;
@@ -47,6 +48,8 @@ type OrderLite = {
   order_number: string;
   status: OrderStatus;
   total_uah: number;
+  payment_method: string;
+  delivery_method: string;
   order_items: { brand: string; model: string; qty: number }[] | null;
 };
 
@@ -67,7 +70,7 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
   if (nums.length) {
     const { data: od } = await sb
       .from("orders")
-      .select("order_number, status, total_uah, order_items(brand, model, qty)")
+      .select("order_number, status, total_uah, payment_method, delivery_method, order_items(brand, model, qty)")
       .in("order_number", nums);
     for (const o of (od ?? []) as unknown as OrderLite[]) orders.set(o.order_number, o);
   }
@@ -99,7 +102,9 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
       value: o ? Number(o.total_uah) : r.value_uah === null ? null : Number(r.value_uah),
       what,
       more,
-      order: o ? { status: o.status, total: Number(o.total_uah) } : null,
+      order: o
+        ? { status: o.status, total: Number(o.total_uah), flow: orderFlow(o.payment_method, o.delivery_method) }
+        : null,
     };
   });
 }
@@ -261,7 +266,8 @@ export async function leadDetail(sb: Sb, id: string): Promise<TgLeadDetail | nul
           delivery: DELIVERY[o.delivery_method] ?? o.delivery_method,
           deliveryMethod: o.delivery_method,
           place,
-          payment: PAYMENT[o.payment_method] ?? o.payment_method,
+          payment: paymentLabel(o.payment_method, o.delivery_method),
+          flow: orderFlow(o.payment_method, o.delivery_method),
           comment: o.comment,
         }
       : null,

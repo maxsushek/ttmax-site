@@ -9,7 +9,7 @@
 // Вигляд карток і кнопок — lib/telegram/cards.ts.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, LeadStatus, OrderStatus } from "@/lib/supabase/types";
-import { ORDER_TO_LEAD, leadToOrder } from "@/lib/crm/status";
+import { ORDER_TO_LEAD, leadToOrder, paymentMethodFor } from "@/lib/crm/status";
 import { refreshLeadCard, refreshOrderCard } from "./cards";
 
 type Sb = SupabaseClient<Database>;
@@ -79,6 +79,24 @@ export async function setOrderStatus(sb: Sb, orderId: string, status: OrderStatu
   if (m && m.status !== ORDER_TO_LEAD[status]) {
     const { error } = await sb.from("leads").update({ status: ORDER_TO_LEAD[status] }).eq("id", m.id);
     if (!error) await signLeadEvent(sb, m.id, by);
+  }
+  await refreshOrderCard(sb, orderId);
+  return true;
+}
+
+/**
+ * Оплата замовлення: «при отриманні» (накладений платіж / на місці) ↔ «передоплата», про яку
+ * менеджер домовився з клієнтом. Від цього залежать етапи замовлення (orderSteps) і кнопки
+ * під карткою в чаті — тому картку перемальовуємо.
+ */
+export async function setOrderPayment(sb: Sb, orderId: string, prepaid: boolean): Promise<boolean> {
+  const { data } = await sb.from("orders").select("id, payment_method, delivery_method").eq("id", orderId).maybeSingle();
+  const o = data as { id: string; payment_method: string; delivery_method: string } | null;
+  if (!o) return false;
+  const method = paymentMethodFor(prepaid, o.delivery_method);
+  if (o.payment_method !== method) {
+    const { error } = await sb.from("orders").update({ payment_method: method }).eq("id", orderId);
+    if (error) return false;
   }
   await refreshOrderCard(sb, orderId);
   return true;
