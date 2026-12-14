@@ -131,9 +131,12 @@ export const SOURCE_META: Record<string, { kind: SourceKind; label: string }> = 
 
 export const sourceMeta = (s: string) => SOURCE_META[s] ?? { kind: "consult" as const, label: "Заявка" };
 
-/** Вкладки списку: що робити зараз → що в роботі → закриті. */
-export type Tab = "new" | "work" | "done" | "all";
-export const TAB_OF: Record<LeadStatus, Exclude<Tab, "all">> = {
+/**
+ * Вкладки списку: нові → «Сьогодні» (наступний крок настав або прострочений) → в роботі → закриті.
+ * «Усі» прибрали: пошук шукає по всіх заявках.
+ */
+export type Tab = "new" | "today" | "work" | "done";
+export const TAB_OF: Record<LeadStatus, Exclude<Tab, "today">> = {
   new: "new",
   contacted: "work",
   qualified: "work",
@@ -219,6 +222,54 @@ export function waiting(iso: string, now = Date.now()): { text: string; tone: "o
 }
 
 export const TONE: Record<"ok" | "warn" | "bad", string> = { ok: "#3DDC97", warn: "#FFB547", bad: PINK };
+
+const CLOSED: LeadStatus[] = ["won", "lost", "unqualified"];
+
+/** Кінець сьогоднішнього дня за Києвом (для вкладки «Сьогодні»). */
+export function endOfKyivDay(now: number): number {
+  const p = kyivParts(new Date(now));
+  const passed = (p.hour * 60 + Number(p.time.slice(3))) * 60_000;
+  return now - passed + 86_400_000 - 1;
+}
+
+/** Чи потрапляє заявка в «Сьогодні»: відкрита й крок на сьогодні або прострочений. */
+export function dueToday(it: { status: LeadStatus; next: { at: string } | null }, now: number): boolean {
+  return !CLOSED.includes(it.status) && it.next !== null && Date.parse(it.next.at) <= endOfKyivDay(now);
+}
+
+/**
+ * Порядок у відкритих вкладках: спершу прострочене й «на зараз», далі свіжі без кроку
+ * (новіші вище — перші 5 хвилин найцінніші), далі заплановане, відкладене — в кінці.
+ */
+export function urgency(it: { status: LeadStatus; next: { kind: string; at: string } | null; createdAt: string }, now: number): number {
+  if (CLOSED.includes(it.status)) return 4e15 - Date.parse(it.createdAt);
+  if (!it.next) return 1e15 - Date.parse(it.createdAt);
+  const t = Date.parse(it.next.at);
+  if (t <= now) return t;
+  return (it.next.kind === "postpone" ? 3e15 : 2e15) + t;
+}
+
+const span = (min: number) => (min < 60 ? `${min} хв` : min < 60 * 48 ? `${Math.floor(min / 60)} год` : `${Math.floor(min / 1440)} дн`);
+
+/** Коли наступний крок: «сьогодні 18:30», «завтра 10:00», «пт, 19.12 11:00». */
+export function whenLabel(iso: string, now = Date.now()): string {
+  const t = Date.parse(iso);
+  const p = kyivParts(new Date(t));
+  const d = kyivDay(t);
+  if (d === kyivDay(now)) return `сьогодні ${p.time}`;
+  if (d === kyivDay(now + 86_400_000)) return `завтра ${p.time}`;
+  if (d === kyivDay(now - 86_400_000)) return `вчора ${p.time}`;
+  const wd = new Intl.DateTimeFormat("uk-UA", { timeZone: "Europe/Kyiv", weekday: "short" }).format(t);
+  return `${wd}, ${p.day}.${p.month} ${p.time}`;
+}
+
+/** Наскільки терміновий крок: прострочено (рожевий), скоро (бурштиновий), пізніше. */
+export function dueState(iso: string, now = Date.now()): { late: boolean; text: string; color: string } {
+  const min = Math.round((Date.parse(iso) - now) / 60000);
+  if (min < 0) return { late: true, text: `прострочено ${span(-min)}`, color: PINK };
+  if (min < 120) return { late: false, text: min < 1 ? "зараз" : `через ${span(min)}`, color: "#FFB547" };
+  return { late: false, text: whenLabel(iso, now), color: "#8E8E93" };
+}
 
 /** «Доброго ранку» / «Добрий день» / «Добрий вечір» / «Доброї ночі» — за Києвом. */
 export function greeting(now = Date.now()): string {

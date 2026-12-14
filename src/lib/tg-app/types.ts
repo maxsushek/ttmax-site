@@ -1,10 +1,16 @@
 // src/lib/tg-app/types.ts
 // Дані, якими обмінюються /api/tg/* і екрани мини-застосунку CRM (components/tg-app).
 // Лише типи й чисті константи — файл імпортує і сервер, і клієнт.
-import type { LeadStatus, OrderStatus } from "@/lib/supabase/types";
+import type { LeadStatus, NextAction, OrderStatus, TouchChannel, TouchOutcome } from "@/lib/supabase/types";
 import type { OrderFlow } from "@/lib/crm/status";
 
-export type { LeadStatus, OrderStatus, OrderFlow };
+export type { LeadStatus, OrderStatus, OrderFlow, NextAction, TouchChannel, TouchOutcome };
+
+/** Запис журналу контактів (дзвінок чи повідомлення). */
+export type TgTouch = { at: string; channel: TouchChannel; outcome: TouchOutcome; by: string | null; note: string | null };
+
+/** Наступний крок; postpone — «зацікавлений, але пізніше» (відкладено до дати). */
+export type TgNext = { kind: NextAction; at: string; note: string | null } | null;
 
 /** Рядок списку заявок. */
 export type TgLeadItem = {
@@ -14,6 +20,10 @@ export type TgLeadItem = {
   wonAt: string | null;
   /** Була «Замовив» — тоді «Відмова» показуємо як «Не викупив». */
   inProgressAt: string | null;
+  /** Спроби без відповіді після останньої розмови (для «Спроба 2 з 6»). */
+  attempts: number;
+  lastTouch: { channel: TouchChannel; outcome: TouchOutcome; at: string } | null;
+  next: TgNext;
   name: string;
   phone: string;
   source: string;
@@ -51,6 +61,8 @@ export type TgLeadDetail = {
     locale: string;
     status: LeadStatus;
     inProgressAt: string | null;
+    touches: TgTouch[];
+    next: TgNext;
     value: number | null;
     notes: string | null;
     qualificationReason: string | null;
@@ -89,6 +101,15 @@ export type TgPatch =
   | { op: "orderStatus"; status: OrderStatus }
   | { op: "payment"; prepaid: boolean }
   | { op: "close"; status: "lost" | "unqualified"; reason: string }
+  /** next не передали — сервер поставить наступний крок за ритмом спроб; null — без кроку. */
+  | {
+      op: "touch";
+      channel: TouchChannel;
+      outcome: TouchOutcome;
+      note?: string;
+      next?: { kind: NextAction; at: string; note?: string | null } | null;
+    }
+  | { op: "next"; kind: NextAction | null; at: string | null; note?: string | null }
   | { op: "notes"; value: string }
   | { op: "value"; value: number | null }
   | { op: "reason"; kind: "qualification" | "loss"; value: string };

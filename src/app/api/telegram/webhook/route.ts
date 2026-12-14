@@ -18,11 +18,20 @@ import { CODE_ACTION, applyModeration, applyReply, refreshMessage } from "@/lib/
 import { findInviteRef, findLatestByPhone, normalizePhone, type OrderInfo } from "@/lib/reviews/purchase";
 import { INVITE_VARIANTS, firstName, inviteCopy, type CopyLang } from "@/lib/reviews/invite-copy";
 import { getProductBySlug } from "@/data/catalog";
-import { BOT_COMMANDS, botChatId, tg, tgEsc, type InlineKeyboard } from "@/lib/telegram/bot";
+import { BOT_COMMANDS, botChatId, kyivTime, tg, tgEsc, type InlineKeyboard } from "@/lib/telegram/bot";
 import { closeLead, setLeadStatus, setOrderStatus } from "@/lib/telegram/crm";
-import { appUrl, ensureCrmMenuButton, leadReasonsKeyboard, refreshLeadCard, sendCardByNumber } from "@/lib/telegram/cards";
+import {
+  appUrl,
+  ensureCrmMenuButton,
+  leadReasonsKeyboard,
+  refreshLeadCard,
+  sendCardByNumber,
+  touchChannelsKeyboard,
+} from "@/lib/telegram/cards";
 import { isManager } from "@/lib/tg-app/auth";
 import { LEAD_BY_CODE, LEAD_STATUS, ORDER_BY_CODE, ORDER_STATUS, leadExits } from "@/lib/crm/status";
+import { CHANNEL_BY_CODE, MAX_ATTEMPTS, OUTCOME_BY_CODE, OUTCOME_LABEL } from "@/lib/crm/cadence";
+import { addTouch } from "@/lib/crm/touches";
 import type { ReviewRow } from "@/lib/supabase/types";
 
 export const runtime = "nodejs";
@@ -200,7 +209,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Закрити заявку: вихід (lx) → вибір причини (lr) → статус + причина; «← Назад» (lb).
-    const cx = /^(lx|lr|lb):([a-z]{0,2})(\d?):([0-9a-f-]{36})$/.exec(data);
+    const cx = /^(lx|lr|lb|lt|lw):([a-z]{0,2})(\d?):([0-9a-f-]{36})$/.exec(data);
     if (cx?.[1] && cx[4] && chatId !== undefined && cq.message) {
       const sb = getSupabaseServerClient({ useServiceRole: true });
       const id = cx[4];
@@ -220,6 +229,27 @@ export async function POST(request: NextRequest) {
         if (!done) await refreshLeadCard(sb, id);
       } else if (sb && cx[1] === "lb") {
         await refreshLeadCard(sb, id);
+      } else if (sb && cx[1] === "lw" && cx[2]) {
+        // «Написав» / «Клієнт відповів» → вибір месенджера.
+        const outcome = OUTCOME_BY_CODE[cx[2]];
+        if (outcome === "sent" || outcome === "replied") {
+          await tg("editMessageReplyMarkup", {
+            chat_id: chatId,
+            message_id: cq.message.message_id,
+            reply_markup: touchChannelsKeyboard(id, outcome),
+          });
+          note = outcome === "sent" ? "Де написали?" : "Де відповів клієнт?";
+        }
+      } else if (sb && cx[1] === "lt" && cx[2]?.length === 2) {
+        // Запис у журнал: результат + канал; наступний крок — за ритмом спроб (lib/crm/cadence.ts).
+        const outcome = OUTCOME_BY_CODE[cx[2][0]!];
+        const channel = CHANNEL_BY_CODE[cx[2][1]!];
+        if (outcome && channel) {
+          const r = await addTouch(sb, id, { channel, outcome }, `${who(cq.from)} (Telegram)`);
+          note = !r.ok
+            ? "Не вдалося записати"
+            : `${OUTCOME_LABEL[outcome]}${r.next ? ` · далі ${kyivTime(r.next.at)}` : r.attempts >= MAX_ATTEMPTS ? " · спроб досить — можна закрити" : ""}`;
+        }
       }
       await tg("answerCallbackQuery", { callback_query_id: cq.id, text: note });
       return ok();

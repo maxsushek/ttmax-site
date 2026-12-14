@@ -72,6 +72,34 @@ export const IconSend = (p: P) => (
     <path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5Z" />
   </Svg>
 );
+export const IconWhatsApp = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 20l1.3-4A8 8 0 1 1 8 18.8Z" />
+    <path d="M9.2 9.3c.2 2.4 2.3 4.6 4.8 5l1.1-1.2-1.8-.9-.8.7a4 4 0 0 1-2-2l.7-.8-.9-1.8Z" strokeWidth={1.4} />
+  </Svg>
+);
+export const IconSms = (p: P) => (
+  <Svg {...p}>
+    <rect x="3.5" y="4.5" width="17" height="12.5" rx="3" />
+    <path d="M8 20.5 10.5 17M8 10.75h.01M12 10.75h.01M16 10.75h.01" strokeWidth={2.2} />
+  </Svg>
+);
+export const IconClock = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Svg>
+);
+export const IconPause = (p: P) => (
+  <Svg {...p}>
+    <path d="M9 6v12M15 6v12" />
+  </Svg>
+);
+export const IconPlus = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Svg>
+);
 export const IconMail = (p: P) => (
   <Svg {...p}>
     <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />

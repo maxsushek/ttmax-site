@@ -3,8 +3,28 @@
 // суму, причину й нотатки. Усе зберігається тими самими функціями, що й у CRM (див. /api/tg/leads/[id]),
 // і за кілька секунд видно в CRM та в картці в чаті.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import type { LeadStatus, OrderFlow, OrderStatus, TgEvent, TgLeadDetail, TgLeadItem, TgLine, TgPatch } from "@/lib/tg-app/types";
+import type {
+  LeadStatus,
+  OrderFlow,
+  OrderStatus,
+  TgEvent,
+  TgLeadDetail,
+  TgLeadItem,
+  TgLine,
+  TgPatch,
+  TgTouch,
+  TouchChannel,
+  TouchOutcome,
+} from "@/lib/tg-app/types";
 import { LEAD_PATH, leadExits, orderSteps, type LeadExit } from "@/lib/crm/status";
+import { CHANNEL_LABEL, OUTCOME_LABEL, attemptsSinceContact, greeting } from "@/lib/crm/cadence";
+import {
+  ContactSheet,
+  NextStepBlock,
+  touchColor,
+  type ContactActions,
+  type ContactStep,
+} from "./Contacts";
 import { ApiError, fetchLead, patchLead } from "./api";
 import {
   LEAD_META,
@@ -22,6 +42,7 @@ import {
   prettyPhone,
   sourceMeta,
   uah,
+  whenLabel,
   type StatusMeta,
 } from "./format";
 import {
@@ -33,13 +54,15 @@ import {
   IconPhone,
   IconPin,
   IconSend,
+  IconSms,
   IconTag,
+  IconWhatsApp,
   IconTruck,
   SourceIcon,
   IconChat,
 } from "./icons";
 import { confirmDialog, copyText, haptic, openExternal, openTelegram } from "./telegram";
-import { Avatar, Section, SkeletonCard, Spinner, useToast } from "./ui";
+import { Avatar, Section, Sheet, SkeletonCard, Spinner, inputCls, useToast } from "./ui";
 
 const POLL_MS = 15_000;
 
@@ -61,6 +84,7 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
   const busyRef = useRef(false);
   const cta = useRef<HTMLDivElement | null>(null);
   const [ctaHidden, setCtaHidden] = useState(false);
+  const [step, setStep] = useState<ContactStep | null>(null);
 
   const load = useCallback(
     async (silent = false) => {
@@ -70,7 +94,12 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
         setFailed(null);
       } catch (e) {
         if (e instanceof ApiError && (e.status === 401 || e.status === 403)) return onAuthError(e);
-        if (!silent) setFailed(e instanceof ApiError && e.status === 404 ? "Заявку не знайдено" : "Не вдалося завантажити");
+        if (!silent)
+          setFailed(
+            e instanceof ApiError && e.status === 404
+              ? "Заявку не знайдено"
+              : "Не вдалося завантажити",
+          );
       }
     },
     [initData, id, onAuthError],
@@ -98,13 +127,19 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
   useEffect(() => {
     const el = cta.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setCtaHidden(!e?.isIntersecting), { rootMargin: "-40px 0px 0px 0px" });
+    const io = new IntersectionObserver(([e]) => setCtaHidden(!e?.isIntersecting), {
+      rootMargin: "-40px 0px 0px 0px",
+    });
     io.observe(el);
     return () => io.disconnect();
   }, [detail !== null]); // eslint-disable-line react-hooks/exhaustive-deps -- переприв'язка, коли зʼявилась кнопка
 
   const mutate = useCallback(
-    async (patch: TgPatch, key: string, okText?: string): Promise<boolean> => {
+    async (
+      patch: TgPatch,
+      key: string,
+      okText?: string | ((d: TgLeadDetail) => string),
+    ): Promise<boolean> => {
       busyRef.current = true;
       setBusy(key);
       try {
@@ -112,7 +147,7 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
         setDetail(d);
         onChanged(d);
         haptic("success");
-        if (okText) toast("ok", okText);
+        if (okText) toast("ok", typeof okText === "function" ? okText(d) : okText);
         return true;
       } catch (e) {
         if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
@@ -120,7 +155,12 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
           return false;
         }
         haptic("error");
-        toast("error", e instanceof ApiError && e.status === 0 ? "Немає звʼязку — спробуйте ще раз" : "Не вдалося зберегти");
+        toast(
+          "error",
+          e instanceof ApiError && e.status === 0
+            ? "Немає звʼязку — спробуйте ще раз"
+            : "Не вдалося зберегти",
+        );
         busyRef.current = false;
         await load(true);
         return false;
@@ -131,6 +171,66 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
     },
     [initData, id, onChanged, onAuthError, toast, load],
   );
+
+  // Повернулись після дзвінка чи месенджера → спитати, як пройшло (журнал контактів).
+  // Позначку тримаємо в localStorage: Telegram може закрити мини-застосунок, коли відкриваємо чат.
+  const reach = useCallback(
+    (channel: TouchChannel) => {
+      try {
+        localStorage.setItem(REACH_KEY, JSON.stringify({ id, channel, at: Date.now() }));
+      } catch {
+        /* приватний режим — без підказки */
+      }
+    },
+    [id],
+  );
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      let r: { id: string; channel: TouchChannel; at: number } | null = null;
+      try {
+        r = JSON.parse(localStorage.getItem(REACH_KEY) ?? "null");
+      } catch {
+        r = null;
+      }
+      if (!r || r.id !== id) return;
+      const age = Date.now() - r.at;
+      if (age < 2500) return; // ще не пішли з екрана (системне «Подзвонити?»)
+      localStorage.removeItem(REACH_KEY);
+      if (age > 45 * 60_000) return;
+      haptic("tap");
+      setStep(r.channel === "call" ? { kind: "call" } : { kind: "message", channel: r.channel });
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, [id]);
+
+  const act: ContactActions = {
+    touch: (channel, outcome, next) => {
+      setStep(null);
+      void mutate(
+        { op: "touch", channel, outcome, ...(next === undefined ? {} : { next }) },
+        "touch",
+        (d) => {
+          const n = d.lead.next;
+          const label = `${OUTCOME_LABEL[outcome]}${channel === "call" ? "" : ` · ${CHANNEL_LABEL[channel]}`}`;
+          return n ? `${label} · далі ${whenLabel(n.at)}` : label;
+        },
+      );
+    },
+    next: (n) => {
+      setStep(null);
+      void mutate(
+        { op: "next", kind: n?.kind ?? null, at: n?.at ?? null, note: n?.note ?? null },
+        "next",
+        (d) =>
+          d.lead.next
+            ? `${d.lead.next.kind === "postpone" ? "Відкладено до" : "Наступний крок:"} ${whenLabel(d.lead.next.at)}`
+            : "Крок прибрано",
+      );
+    },
+  };
 
   if (failed && !detail) {
     return (
@@ -158,7 +258,9 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
         phone: detail.lead.phone,
         email: detail.lead.email,
         locale: detail.lead.locale,
-        color: detail.order ? ORDER_META[detail.order.status].color : LEAD_META[detail.lead.status].color,
+        color: detail.order
+          ? ORDER_META[detail.order.status].color
+          : LEAD_META[detail.lead.status].color,
       }
     : preview
       ? {
@@ -169,7 +271,9 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
           phone: preview.phone,
           email: null,
           locale: null,
-          color: preview.order ? ORDER_META[preview.order.status].color : LEAD_META[preview.status].color,
+          color: preview.order
+            ? ORDER_META[preview.order.status].color
+            : LEAD_META[preview.status].color,
         }
       : null;
 
@@ -189,23 +293,60 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
 
       {head && (
         <div ref={cta} className="tg-rise mt-7" style={{ ["--i" as string]: 1 }}>
-          <ContactBar phone={head.phone} email={head.email} />
+          <ContactBar
+            phone={head.phone}
+            email={head.email}
+            text={greeting(head.name, {
+              what: detail?.lead.lines[0]?.name ?? detail?.lead.article ?? preview?.what ?? null,
+              order: head.source === "order" ? head.number : null,
+              ru: (detail?.lead.locale ?? "ua") === "ru",
+            })}
+            onReach={reach}
+          />
         </div>
       )}
 
       <div className="mt-4 space-y-3">
-        {detail ? <Body detail={detail} busy={busy} mutate={mutate} onLocal={setDetail} /> : <BodySkeleton />}
+        {detail ? (
+          <Body
+            detail={detail}
+            busy={busy}
+            mutate={mutate}
+            onLocal={setDetail}
+            now={now}
+            onStep={setStep}
+          />
+        ) : (
+          <BodySkeleton />
+        )}
       </div>
+
+      {step && (
+        <ContactSheet
+          key={JSON.stringify(step)}
+          step={step}
+          now={now}
+          attempts={detail ? attemptsSinceContact(detail.lead.touches) : 0}
+          current={detail?.lead.next ?? null}
+          onClose={() => setStep(null)}
+          onStep={setStep}
+          act={act}
+        />
+      )}
 
       {/* Плаваюча кнопка дзвінка */}
       {tel && (
         <a
           href={`tel:${tel}`}
-          onClick={() => haptic("tap")}
+          onClick={() => {
+            haptic("tap");
+            reach("call");
+          }}
           className="fixed left-1/2 z-40 flex items-center gap-2 rounded-full px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_16px_40px_-10px_rgba(242,39,126,0.9)]"
           style={{
             background: PINK,
-            bottom: "calc(20px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
+            bottom:
+              "calc(20px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
             transform: `translate(-50%, ${ctaHidden ? "0" : "140%"})`,
             opacity: ctaHidden ? 1 : 0,
             transition: "transform .45s cubic-bezier(.34,1.56,.64,1), opacity .25s",
@@ -239,7 +380,11 @@ function Hero({ head, now }: { head: Head; now: number }) {
   const rel = ago(head.createdAt, now);
   return (
     // data-hero і view-transition-name — для переходу «шапка ↔ картка в списку» (MiniApp.tsx).
-    <header data-hero className="flex flex-col items-center pt-6 text-center" style={{ viewTransitionName: "tg-hero" }}>
+    <header
+      data-hero
+      className="flex flex-col items-center pt-6 text-center"
+      style={{ viewTransitionName: "tg-hero" }}
+    >
       <Avatar name={head.name} color={head.color} size={84} glow />
       <button
         type="button"
@@ -256,7 +401,9 @@ function Hero({ head, now }: { head: Head; now: number }) {
         <span className="text-[#5A5A60]">·</span>
         <span className="tg-num tracking-[0.04em]">{head.number}</span>
       </button>
-      <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] text-white">{displayName(head.name)}</h1>
+      <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.025em] text-white">
+        {displayName(head.name)}
+      </h1>
       <p className="mt-2 text-[13px] text-[#8E8E93]">
         {kyivDateTime(head.createdAt)}
         {rel.includes(",") ? "" : ` · ${rel}`}
@@ -268,7 +415,20 @@ function Hero({ head, now }: { head: Head; now: number }) {
 
 /* ---------------- Звʼязатися ---------------- */
 
-function ContactBar({ phone, email }: { phone: string; email: string | null }) {
+const REACH_KEY = "tg-crm:reach";
+
+function ContactBar({
+  phone,
+  email,
+  text,
+  onReach,
+}: {
+  phone: string;
+  email: string | null;
+  /** Привітання: у WhatsApp і SMS підставляється, для Viber і Telegram — копіюється. */
+  text: string;
+  onReach: (channel: TouchChannel) => void;
+}) {
   const toast = useToast();
   const tel = e164(phone);
   if (!tel) {
@@ -283,11 +443,19 @@ function ContactBar({ phone, email }: { phone: string; email: string | null }) {
     ) : null;
   }
   const digits = digitsOnly(tel);
+  const body = encodeURIComponent(text);
+  // Viber і Telegram не приймають текст у посиланні — кладемо привітання в буфер, вставити одним дотиком.
+  const copyGreeting = async () => {
+    if (await copyText(text)) toast("ok", "Привітання скопійовано — вставте в чат");
+  };
   return (
     <div>
       <a
         href={`tel:${tel}`}
-        onClick={() => haptic("tap")}
+        onClick={() => {
+          haptic("tap");
+          onReach("call");
+        }}
         className="tg-press flex items-center justify-between rounded-full py-2 pl-2 pr-6 text-white shadow-[0_18px_44px_-14px_rgba(242,39,126,0.85)]"
         style={{ background: `linear-gradient(135deg, ${PINK}, #FF4D97)` }}
       >
@@ -296,25 +464,66 @@ function ContactBar({ phone, email }: { phone: string; email: string | null }) {
         </span>
         <span className="flex flex-col items-end">
           <span className="text-[15px] font-semibold">Подзвонити</span>
-          <span className="tg-num text-[13px] font-light tracking-[0.12em] text-white/85">{prettyPhone(phone)}</span>
+          <span className="tg-num text-[13px] font-light tracking-[0.12em] text-white/85">
+            {prettyPhone(phone)}
+          </span>
         </span>
       </a>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <Chip href={`viber://chat?number=%2B${digits}`} icon={<IconChat size={16} />} label="Viber" tint="#8F7CFF" />
-        <Chip onClick={() => openTelegram(`https://t.me/+${digits}`)} icon={<IconSend size={16} />} label="Telegram" tint="#3BB2F0" />
+      <div className="mt-3 grid grid-cols-4 gap-2">
         <Chip
-          onClick={async () => {
-            if (await copyText(tel)) toast("ok", "Номер скопійовано");
+          href={`viber://chat?number=%2B${digits}`}
+          onClick={() => {
+            void copyGreeting();
+            onReach("viber");
           }}
-          icon={<IconCopy size={16} />}
-          label="Копіювати"
+          icon={<IconChat size={19} />}
+          label="Viber"
+          tint="#8F7CFF"
+        />
+        <Chip
+          href={`whatsapp://send?phone=${digits}&text=${body}`}
+          onClick={() => onReach("whatsapp")}
+          icon={<IconWhatsApp size={19} />}
+          label="WhatsApp"
+          tint="#25D366"
+        />
+        <Chip
+          onClick={() => {
+            void copyGreeting();
+            onReach("telegram");
+            openTelegram(`https://t.me/+${digits}`);
+          }}
+          icon={<IconSend size={19} />}
+          label="Telegram"
+          tint="#3BB2F0"
+        />
+        <Chip
+          href={`sms:${tel}?&body=${body}`}
+          onClick={() => onReach("sms")}
+          icon={<IconSms size={19} />}
+          label="SMS"
+          tint="#A1A1A6"
         />
       </div>
-      {email && (
-        <a href={`mailto:${email}`} className="mt-3 flex items-center justify-center gap-2 text-[13px] text-[#8E8E93]">
-          <IconMail size={15} /> {email}
-        </a>
-      )}
+      <div className="mt-3 flex items-center justify-center gap-4 text-[13px] text-[#8E8E93]">
+        <button
+          type="button"
+          onClick={async () => {
+            if (await copyText(tel)) {
+              haptic("tap");
+              toast("ok", "Номер скопійовано");
+            }
+          }}
+          className="tg-press flex items-center gap-1.5"
+        >
+          <IconCopy size={14} /> Копіювати номер
+        </button>
+        {email && (
+          <a href={`mailto:${email}`} className="flex min-w-0 items-center gap-1.5">
+            <IconMail size={14} /> <span className="truncate">{email}</span>
+          </a>
+        )}
+      </div>
     </div>
   );
 }
@@ -333,26 +542,23 @@ function Chip({
   tint?: string;
 }) {
   const cls =
-    "tg-press flex h-12 items-center justify-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.03] text-[13.5px] font-medium text-[#D1D1D6]";
+    "tg-press flex h-[68px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[20px] border border-white/[0.07] bg-white/[0.03] text-[12px] font-medium text-[#D1D1D6]";
   const inner = (
     <>
       <span style={{ color: tint ?? "#8E8E93" }}>{icon}</span>
-      {label}
+      <span className="max-w-full truncate px-1">{label}</span>
     </>
   );
+  const tap = () => {
+    haptic("tap");
+    onClick?.();
+  };
   return href ? (
-    <a href={href} onClick={() => haptic("tap")} className={cls}>
+    <a href={href} onClick={tap} className={cls}>
       {inner}
     </a>
   ) : (
-    <button
-      type="button"
-      onClick={() => {
-        haptic("tap");
-        onClick?.();
-      }}
-      className={cls}
-    >
+    <button type="button" onClick={tap} className={cls}>
       {inner}
     </button>
   );
@@ -369,19 +575,27 @@ function BodySkeleton() {
   );
 }
 
-type Mutate = (patch: TgPatch, key: string, okText?: string) => Promise<boolean>;
+type Mutate = (
+  patch: TgPatch,
+  key: string,
+  okText?: string | ((d: TgLeadDetail) => string),
+) => Promise<boolean>;
 
 function Body({
   detail,
   busy,
   mutate,
   onLocal,
+  now,
+  onStep,
 }: {
   detail: TgLeadDetail;
   busy: string | null;
   mutate: Mutate;
   /** Миттєво показати зміну, не чекаючи сервера (після відповіді прийде справжній стан). */
   onLocal: (d: TgLeadDetail) => void;
+  now: number;
+  onStep: (s: ContactStep) => void;
 }) {
   const { lead, order } = detail;
 
@@ -417,8 +631,26 @@ function Body({
   const reasonMode = reasonModeFor(lead.status, Boolean(order));
   let i = 2;
 
+  // Наступний крок — для відкритої заявки; у замовлення — поки чекає підтвердження або крок уже є.
+  const open = lead.status !== "won" && lead.status !== "lost" && lead.status !== "unqualified";
+  const showNext = open && (!order || order.status === "pending" || lead.next !== null);
+  const giveUp =
+    leadExits(lead.status).find((e) => e.status === "lost" && lead.status === "new") ?? null;
+
   return (
     <>
+      {showNext && (
+        <NextStepBlock
+          i={i++}
+          next={lead.next}
+          attempts={attemptsSinceContact(lead.touches)}
+          lastTouch={lead.touches[0] ?? null}
+          now={now}
+          onStep={onStep}
+          onGiveUp={giveUp && !order ? () => setClosing(giveUp) : null}
+        />
+      )}
+
       {order ? (
         <StageTrack
           i={i++}
@@ -466,7 +698,11 @@ function Body({
             const exit = closing;
             setClosing(null);
             onLocal({ ...detail, lead: { ...lead, status: exit.status, lossReason: reason } });
-            await mutate({ op: "close", status: exit.status, reason }, "status", `${exit.label}: ${reason}`);
+            await mutate(
+              { op: "close", status: exit.status, reason },
+              "status",
+              `${exit.label}: ${reason}`,
+            );
           }}
         />
       )}
@@ -478,7 +714,9 @@ function Body({
           mode={reasonMode}
           server={reasonMode === "loss" ? lead.lossReason : lead.qualificationReason}
           saving={busy === "reason"}
-          onSave={(value) => mutate({ op: "reason", kind: reasonMode, value }, "reason", "Причину збережено")}
+          onSave={(value) =>
+            mutate({ op: "reason", kind: reasonMode, value }, "reason", "Причину збережено")
+          }
         />
       )}
 
@@ -487,7 +725,9 @@ function Body({
       ) : lead.article ? (
         <Section i={i++} title="Підбір зі статті">
           <p className="text-[16px] font-medium leading-snug text-white">{lead.article}</p>
-          <p className="mt-2 text-[13px] text-[#8E8E93]">Клієнт читав статтю й попросив допомогти з вибором.</p>
+          <p className="mt-2 text-[13px] text-[#8E8E93]">
+            Клієнт читав статтю й попросив допомогти з вибором.
+          </p>
         </Section>
       ) : lead.lines.length ? (
         <Section i={i++} title={lead.source === "cart-quick-order" ? "Кошик" : "Товар"}>
@@ -516,7 +756,9 @@ function Body({
 
       {lead.origin.length > 0 && <OriginBlock i={i++} lines={lead.origin} />}
 
-      {detail.events.length > 0 && <Timeline i={i++} events={detail.events} flow={order?.flow} />}
+      {detail.events.length + lead.touches.length > 0 && (
+        <Timeline i={i++} events={detail.events} touches={lead.touches} flow={order?.flow} />
+      )}
 
       <button
         type="button"
@@ -534,10 +776,14 @@ function Body({
 
 const ALL_ORDER = Object.keys(ORDER_META) as OrderStatus[];
 const orderMetaMap = (flow: OrderFlow) =>
-  Object.fromEntries(ALL_ORDER.map((s) => [s, orderMeta(s, flow)])) as Record<OrderStatus, StatusMeta>;
+  Object.fromEntries(ALL_ORDER.map((s) => [s, orderMeta(s, flow)])) as Record<
+    OrderStatus,
+    StatusMeta
+  >;
 
 /** Як у картці в чаті (paymentLabel у lib/telegram/cards.ts) — до відповіді сервера. */
-const payLabel = (flow: OrderFlow) => (flow.prepaid ? "Передоплата" : flow.pickup ? "Оплата на місці" : "Накладений платіж");
+const payLabel = (flow: OrderFlow) =>
+  flow.prepaid ? "Передоплата" : flow.pickup ? "Оплата на місці" : "Накладений платіж";
 
 function PaymentSwitch({
   flow,
@@ -623,7 +869,19 @@ function StageTrack<S extends string>({
   const next = !out && idx < path.length - 1 ? path[idx + 1] : null;
 
   return (
-    <Section i={i} title={title} aside={busy ? <Spinner className="text-[#8E8E93]" /> : <span className="tg-num text-[12px] text-[#5A5A60]">{out ? "закрито" : `${idx + 1} / ${path.length}`}</span>}>
+    <Section
+      i={i}
+      title={title}
+      aside={
+        busy ? (
+          <Spinner className="text-[#8E8E93]" />
+        ) : (
+          <span className="tg-num text-[12px] text-[#5A5A60]">
+            {out ? "закрито" : `${idx + 1} / ${path.length}`}
+          </span>
+        )
+      }
+    >
       {top}
       <div key={current} className="tg-fade">
         <div className="text-[24px] font-semibold tracking-[-0.02em]" style={{ color: cur.color }}>
@@ -644,7 +902,10 @@ function StageTrack<S extends string>({
             transition: "width .8s cubic-bezier(.34,1.56,.64,1), background .4s",
           }}
         />
-        <div className="relative grid" style={{ gridTemplateColumns: `repeat(${path.length}, minmax(0, 1fr))` }}>
+        <div
+          className="relative grid"
+          style={{ gridTemplateColumns: `repeat(${path.length}, minmax(0, 1fr))` }}
+        >
           {path.map((s, n) => {
             const done = !out && n < idx;
             const on = !out && n === idx;
@@ -689,7 +950,9 @@ function StageTrack<S extends string>({
           className="tg-press mt-5 flex h-[52px] w-full items-center justify-between rounded-full bg-white pl-6 pr-2 text-[15px] font-semibold text-[#09090B] disabled:opacity-60"
         >
           <span>Далі: {meta[next].label}</span>
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#09090B] text-white">→</span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#09090B] text-white">
+            →
+          </span>
         </button>
       )}
 
@@ -702,7 +965,10 @@ function StageTrack<S extends string>({
             disabled={busy}
             onClick={x.onClick}
             className="tg-press h-11 min-w-0 flex-1 truncate rounded-full px-3 text-[13.5px] font-medium text-[#8E8E93] disabled:opacity-60"
-            style={{ background: "rgba(255,255,255,0.03)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}
+            style={{
+              background: "rgba(255,255,255,0.03)",
+              boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)",
+            }}
           >
             {x.label}
           </button>
@@ -719,8 +985,16 @@ function StageTrack<S extends string>({
               className="tg-press h-11 flex-1 rounded-full text-[13.5px] font-medium disabled:opacity-60"
               style={
                 on
-                  ? { background: `${m.color}1F`, color: m.color, boxShadow: `inset 0 0 0 1.5px ${m.color}` }
-                  : { background: "rgba(255,255,255,0.03)", color: "#8E8E93", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }
+                  ? {
+                      background: `${m.color}1F`,
+                      color: m.color,
+                      boxShadow: `inset 0 0 0 1.5px ${m.color}`,
+                    }
+                  : {
+                      background: "rgba(255,255,255,0.03)",
+                      color: "#8E8E93",
+                      boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)",
+                    }
               }
             >
               {m.label}
@@ -737,7 +1011,10 @@ function StageTrack<S extends string>({
 
 const ALL_LEAD = Object.keys(LEAD_META) as LeadStatus[];
 const leadMetaMap = (inProgressAt: string | null) =>
-  Object.fromEntries(ALL_LEAD.map((s) => [s, leadMeta(s, inProgressAt)])) as Record<LeadStatus, StatusMeta>;
+  Object.fromEntries(ALL_LEAD.map((s) => [s, leadMeta(s, inProgressAt)])) as Record<
+    LeadStatus,
+    StatusMeta
+  >;
 
 function ReasonSheet({
   exit,
@@ -752,7 +1029,11 @@ function ReasonSheet({
 }) {
   const [reason, setReason] = useState("");
   return (
-    <Sheet onClose={onClose} title={exit.label} subtitle="Чому закриваємо? Це потрібно для статистики втрат.">
+    <Sheet
+      onClose={onClose}
+      title={exit.label}
+      subtitle="Чому закриваємо? Це потрібно для статистики втрат."
+    >
       <div className="flex flex-wrap gap-2">
         {exit.reasons.map((r) => {
           const on = reason === r;
@@ -768,7 +1049,11 @@ function ReasonSheet({
               style={
                 on
                   ? { background: `${color}1F`, color, boxShadow: `inset 0 0 0 1.5px ${color}` }
-                  : { background: "rgba(255,255,255,0.04)", color: "#D1D1D6", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)" }
+                  : {
+                      background: "rgba(255,255,255,0.04)",
+                      color: "#D1D1D6",
+                      boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)",
+                    }
               }
             >
               {r}
@@ -797,35 +1082,6 @@ function ReasonSheet({
   );
 }
 
-/** Нижня шторка: затемнення, поява знизу, закриття тапом поза нею. */
-export function Sheet({
-  title,
-  subtitle,
-  onClose,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="tg-fade fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm" onClick={onClose}>
-      <div
-        className="tg-rise mx-auto w-full max-w-[560px] rounded-t-[28px] border-t border-white/[0.08] bg-[#111113] px-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))] pt-3"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-label={title}
-      >
-        <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/15" />
-        <div className="text-[20px] font-semibold tracking-[-0.02em] text-white">{title}</div>
-        {subtitle && <p className="mt-1 text-[13.5px] text-[#8E8E93]">{subtitle}</p>}
-        <div className="mt-5">{children}</div>
-      </div>
-    </div>
-  );
-}
-
 /* ---------------- Причина ---------------- */
 
 type ReasonMode = "qualification" | "loss";
@@ -833,17 +1089,29 @@ type ReasonMode = "qualification" | "loss";
 /** Як у CRM (reason-input.tsx): для цільових — чому цільовий, для втрачених — чому втратили. */
 function reasonModeFor(status: LeadStatus, isOrder: boolean): ReasonMode | null {
   if (status === "lost" || status === "unqualified") return "loss";
-  if (!isOrder && ["qualified", "contacted", "in_progress", "won"].includes(status)) return "qualification";
+  if (!isOrder && ["qualified", "contacted", "in_progress", "won"].includes(status))
+    return "qualification";
   return null;
 }
 
 const REASON_PRESETS: Record<ReasonMode, string[]> = {
-  qualification: ["Серйозний інтерес", "Бюджет підтверджено", "Купить найближчим часом", "Постійний гравець", "Тренер / клуб"],
-  loss: ["Дорого", "Не підійшов товар", "Передумав", "Спам / тест", "Не додзвонились", "Купив у конкурентів", "Не забрав посилку"],
+  qualification: [
+    "Серйозний інтерес",
+    "Бюджет підтверджено",
+    "Купить найближчим часом",
+    "Постійний гравець",
+    "Тренер / клуб",
+  ],
+  loss: [
+    "Дорого",
+    "Не підійшов товар",
+    "Передумав",
+    "Спам / тест",
+    "Не додзвонились",
+    "Купив у конкурентів",
+    "Не забрав посилку",
+  ],
 };
-
-const inputCls =
-  "w-full rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 text-[16px] text-white placeholder:text-[#5A5A60] transition-colors focus:border-[#F2277E]/50 focus:bg-white/[0.05] focus:outline-none";
 
 function ReasonBlock({
   i,
@@ -871,7 +1139,11 @@ function ReasonBlock({
   const color = mode === "loss" ? "#FF6B6B" : "#6FB6FF";
 
   return (
-    <Section i={i} title={mode === "loss" ? "Причина" : "Чому цільовий"} aside={saving ? <Spinner className="text-[#8E8E93]" /> : null}>
+    <Section
+      i={i}
+      title={mode === "loss" ? "Причина" : "Чому цільовий"}
+      aside={saving ? <Spinner className="text-[#8E8E93]" /> : null}
+    >
       <div className="mb-3 flex flex-wrap gap-2">
         {REASON_PRESETS[mode].map((p) => {
           const on = draft.trim() === p;
@@ -888,7 +1160,11 @@ function ReasonBlock({
               style={
                 on
                   ? { background: `${color}1F`, color, boxShadow: `inset 0 0 0 1.5px ${color}` }
-                  : { background: "rgba(255,255,255,0.03)", color: "#A1A1A6", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }
+                  : {
+                      background: "rgba(255,255,255,0.03)",
+                      color: "#A1A1A6",
+                      boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)",
+                    }
               }
             >
               {p}
@@ -951,7 +1227,11 @@ function ValueBlock({
   };
 
   return (
-    <Section i={i} title={VALUE_TITLE[status] ?? "Очікуваний чек"} aside={saving ? <Spinner className="text-[#8E8E93]" /> : null}>
+    <Section
+      i={i}
+      title={VALUE_TITLE[status] ?? "Очікуваний чек"}
+      aside={saving ? <Spinner className="text-[#8E8E93]" /> : null}
+    >
       <div className="flex items-baseline gap-2">
         <input
           value={draft}
@@ -975,7 +1255,11 @@ function ValueBlock({
         <span className="text-[16px] font-medium text-[#5A5A60]">грн</span>
       </div>
       <div className="mt-1 h-px bg-white/[0.08]" />
-      {status === "won" && <p className="mt-3 text-[12.5px] text-[#8E8E93]">Ця сума піде у виручку й у звіти реклами.</p>}
+      {status === "won" && (
+        <p className="mt-3 text-[12.5px] text-[#8E8E93]">
+          Ця сума піде у виручку й у звіти реклами.
+        </p>
+      )}
     </Section>
   );
 }
@@ -1092,23 +1376,37 @@ function Lines({ lines }: { lines: TgLine[] }) {
             >
               {it.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- мініатюра з Cloudinary, вже потрібного розміру
-                <img src={it.photo} alt="" width={64} height={64} className="h-full w-full object-contain p-1" loading="lazy" />
+                <img
+                  src={it.photo}
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="h-full w-full object-contain p-1"
+                  loading="lazy"
+                />
               ) : (
                 <IconBag size={22} />
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 text-[15px] font-medium leading-snug text-white">{it.name}</span>
+              <span className="line-clamp-2 text-[15px] font-medium leading-snug text-white">
+                {it.name}
+              </span>
               <span className="mt-0.5 flex items-center gap-1 text-[12.5px] text-[#8E8E93]">
                 ×{it.qty}
                 {it.url && (
                   <>
-                    <span className="text-[#5A5A60]">·</span> на сайті <IconArrowUpRight size={12} />
+                    <span className="text-[#5A5A60]">·</span> на сайті{" "}
+                    <IconArrowUpRight size={12} />
                   </>
                 )}
               </span>
             </span>
-            {it.total !== null && <span className="tg-num shrink-0 text-[15px] font-semibold text-white">{uah(it.total)}</span>}
+            {it.total !== null && (
+              <span className="tg-num shrink-0 text-[15px] font-semibold text-white">
+                {uah(it.total)}
+              </span>
+            )}
           </button>
         </li>
       ))}
@@ -1134,7 +1432,9 @@ function OrderBlock({ i, order }: { i: number; order: NonNullable<TgLeadDetail["
           />
         )}
         {order.comment && (
-          <p className="rounded-2xl bg-white/[0.03] px-4 py-3 text-[13.5px] italic leading-relaxed text-[#D1D1D6]">«{order.comment}»</p>
+          <p className="rounded-2xl bg-white/[0.03] px-4 py-3 text-[13.5px] italic leading-relaxed text-[#D1D1D6]">
+            «{order.comment}»
+          </p>
         )}
       </div>
       <div className="mt-5 flex items-baseline justify-between border-t border-white/[0.07] pt-4">
@@ -1161,7 +1461,8 @@ function Row({ icon, v }: { icon: ReactNode; v: string }) {
 function OriginBlock({ i, lines }: { i: number; lines: string[] }) {
   // Рядки з lib/telegram/cards.ts (originText): «📍 …», «🕐 Перший візит: …», «🤝 …».
   const rows = lines.map((l) => {
-    if (l.startsWith("🕐")) return { k: "Перший візит", v: l.replace(/^🕐\s*Перший візит:\s*/u, "") };
+    if (l.startsWith("🕐"))
+      return { k: "Перший візит", v: l.replace(/^🕐\s*Перший візит:\s*/u, "") };
     if (l.startsWith("🤝")) return { k: "Канал", v: l.replace(/^🤝\s*/u, "") };
     return { k: "Цей візит", v: l.replace(/^📍\s*/u, "") };
   });
@@ -1183,44 +1484,56 @@ function OriginBlock({ i, lines }: { i: number; lines: string[] }) {
 
 function eventMeta(e: TgEvent, s: string | null, flow?: OrderFlow): StatusMeta | null {
   if (!s) return null;
-  if (e.kind === "order") return ORDER_META[s as OrderStatus] ? (flow ? orderMeta(s as OrderStatus, flow) : ORDER_META[s as OrderStatus]) : null;
+  if (e.kind === "order")
+    return ORDER_META[s as OrderStatus]
+      ? flow
+        ? orderMeta(s as OrderStatus, flow)
+        : ORDER_META[s as OrderStatus]
+      : null;
   return LEAD_META[s as LeadStatus] ?? null;
 }
 
-function Timeline({ i, events, flow }: { i: number; events: TgEvent[]; flow?: OrderFlow }) {
+type Row = { at: string; event?: TgEvent; touch?: TgTouch };
+
+function Timeline({
+  i,
+  events,
+  touches,
+  flow,
+}: {
+  i: number;
+  events: TgEvent[];
+  touches: TgTouch[];
+  flow?: OrderFlow;
+}) {
   const [all, setAll] = useState(false);
-  const shown = all ? events : events.slice(0, 5);
+  // Етапи й контакти — в одній стрічці, новіші вгорі.
+  const rows: Row[] = [
+    ...events.map((e) => ({ at: e.at, event: e })),
+    ...touches.map((t) => ({ at: t.at, touch: t })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const shown = all ? rows : rows.slice(0, 6);
   return (
     <Section i={i} title="Історія">
       <ol className="relative space-y-4 pl-6">
         <span className="absolute bottom-2 left-[5px] top-2 w-px bg-white/[0.08]" aria-hidden />
-        {shown.map((e, n) => {
-          const to = eventMeta(e, e.to, flow);
-          const from = eventMeta(e, e.from, flow);
-          const a = actor(e.by);
+        {shown.map((r, n) => {
+          const color = r.touch
+            ? touchColor(r.touch.outcome)
+            : (eventMeta(r.event!, r.event!.to, flow)?.color ?? "#5A5A60");
+          const a = actor(r.touch ? r.touch.by : r.event!.by);
           return (
-            <li key={`${e.at}:${n}`} className="relative">
+            <li key={`${r.at}:${n}`} className="relative">
               <span
                 className="absolute -left-6 top-[5px] h-[11px] w-[11px] rounded-full"
-                style={{ background: to?.color ?? "#5A5A60", boxShadow: `0 0 0 3px #111113, 0 0 10px ${to?.color ?? "transparent"}` }}
+                style={{ background: color, boxShadow: `0 0 0 3px #111113, 0 0 10px ${color}` }}
                 aria-hidden
               />
               <div className="text-[14px] leading-snug text-white">
-                {e.kind === "order" && <span className="text-[#8E8E93]">Замовлення · </span>}
-                {from ? (
-                  <>
-                    <span className="text-[#8E8E93]">{from.label}</span>
-                    <span className="mx-1.5 text-[#5A5A60]">→</span>
-                    <span style={{ color: to?.color }}>{to?.label ?? e.to}</span>
-                  </>
-                ) : (
-                  <span>
-                    Створено <span className="text-[#5A5A60]">·</span> <span style={{ color: to?.color }}>{to?.label ?? e.to}</span>
-                  </span>
-                )}
+                {r.touch ? <TouchLine t={r.touch} /> : <EventLine e={r.event!} flow={flow} />}
               </div>
               <div className="mt-0.5 text-[12px] text-[#5A5A60]">
-                {kyivDateTime(e.at)}
+                {kyivDateTime(r.at)}
                 {a.who ? ` · ${a.who}` : ""}
                 {a.via ? ` · ${a.via}` : ""}
               </div>
@@ -1228,11 +1541,50 @@ function Timeline({ i, events, flow }: { i: number; events: TgEvent[]; flow?: Or
           );
         })}
       </ol>
-      {events.length > 5 && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="mt-4 text-[13px] font-semibold" style={{ color: PINK }}>
-          {all ? "Згорнути" : `Показати все · ${events.length}`}
+      {rows.length > 6 && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          className="mt-4 text-[13px] font-semibold"
+          style={{ color: PINK }}
+        >
+          {all ? "Згорнути" : `Показати все · ${rows.length}`}
         </button>
       )}
     </Section>
+  );
+}
+
+function TouchLine({ t }: { t: TgTouch }) {
+  return (
+    <>
+      <span className="text-[#8E8E93]">{CHANNEL_LABEL[t.channel]} · </span>
+      <span style={{ color: touchColor(t.outcome) }}>
+        {OUTCOME_LABEL[t.outcome as TouchOutcome]}
+      </span>
+      {t.note && <span className="block text-[13px] text-[#8E8E93]">{t.note}</span>}
+    </>
+  );
+}
+
+function EventLine({ e, flow }: { e: TgEvent; flow?: OrderFlow }) {
+  const to = eventMeta(e, e.to, flow);
+  const from = eventMeta(e, e.from, flow);
+  return (
+    <>
+      {e.kind === "order" && <span className="text-[#8E8E93]">Замовлення · </span>}
+      {from ? (
+        <>
+          <span className="text-[#8E8E93]">{from.label}</span>
+          <span className="mx-1.5 text-[#5A5A60]">→</span>
+          <span style={{ color: to?.color }}>{to?.label ?? e.to}</span>
+        </>
+      ) : (
+        <span>
+          Створено <span className="text-[#5A5A60]">·</span>{" "}
+          <span style={{ color: to?.color }}>{to?.label ?? e.to}</span>
+        </span>
+      )}
+    </>
   );
 }

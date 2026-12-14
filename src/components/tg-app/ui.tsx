@@ -221,3 +221,37 @@ export function useCountUp(value: number, ms = 800): number {
   }, [value, ms]);
   return shown;
 }
+
+/* ---------------- Шторка й поле вводу ---------------- */
+
+export const inputCls =
+  "w-full rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 text-[16px] text-white placeholder:text-[#5A5A60] transition-colors focus:border-[#F2277E]/50 focus:bg-white/[0.05] focus:outline-none";
+
+/** Нижня шторка: затемнення, поява знизу, закриття тапом поза нею. */
+export function Sheet({
+  title,
+  subtitle,
+  onClose,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="tg-fade fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className="tg-rise mx-auto w-full max-w-[560px] rounded-t-[28px] border-t border-white/[0.08] bg-[#111113] px-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))] pt-3"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label={title}
+      >
+        <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/15" />
+        <div className="text-[20px] font-semibold tracking-[-0.02em] text-white">{title}</div>
+        {subtitle && <p className="mt-1 text-[13.5px] text-[#8E8E93]">{subtitle}</p>}
+        <div className="mt-5">{children}</div>
+      </div>
+    </div>
+  );
+}

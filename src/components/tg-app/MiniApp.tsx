@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { TgLeadDetail, TgLeadItem } from "@/lib/tg-app/types";
 import { ApiError, fetchLeads } from "./api";
-import { TAB_OF, type Tab } from "./format";
+import { TAB_OF, dueToday, type Tab } from "./format";
 import { LeadDetail } from "./LeadDetail";
 import { LeadList } from "./LeadList";
 import { bindBackButton, copyText, haptic, setupWebApp, webApp, type WebApp } from "./telegram";
@@ -131,7 +131,8 @@ function Workspace({ wa, initData, startLead }: { wa: WebApp; initData: string; 
         if (!tabTouched.current) {
           tabTouched.current = true;
           if (!res.items.some((i) => i.status === "new")) {
-            setTab(res.items.some((i) => TAB_OF[i.status] === "work") ? "work" : "all");
+            const now = Date.now();
+            setTab(res.items.some((i) => dueToday(i, now)) ? "today" : res.items.some((i) => TAB_OF[i.status] === "work") ? "work" : "done");
           }
         }
         if (manual) haptic("success");

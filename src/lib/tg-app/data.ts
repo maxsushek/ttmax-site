@@ -6,7 +6,9 @@
 // ⚠️ Список свідомо вузький (без attribution цілком): екран опитує його кожні 30 с, поки
 // відкритий, а egress Supabase на Free — 5 ГБ на місяць.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, LeadStatus, OrderStatus } from "@/lib/supabase/types";
+import type { Database, LeadStatus, NextAction, OrderStatus, TouchChannel, TouchOutcome } from "@/lib/supabase/types";
+import { touchSummary, type TouchLite } from "@/lib/crm/cadence";
+import { leadTouches } from "@/lib/crm/touches";
 import { productPageUrl, slugFromProductId } from "@/lib/catalog/product-url";
 import { getMediaMap, pickPrimary } from "@/lib/media/get";
 import { cldUrl } from "@/lib/cloudinary/url";
@@ -36,6 +38,9 @@ type ListRow = {
   created_at: string;
   won_at: string | null;
   in_progress_at: string | null;
+  next_action: NextAction | null;
+  next_action_at: string | null;
+  next_action_note: string | null;
   name: string;
   phone: string;
   source: string;
@@ -58,7 +63,7 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
   const { data, error } = await sb
     .from("leads")
     .select(
-      "id, lead_number, created_at, won_at, in_progress_at, name, phone, source, status, value_uah, product:attribution->>product, cart:attribution->cart_items",
+      "id, lead_number, created_at, won_at, in_progress_at, next_action, next_action_at, next_action_note, name, phone, source, status, value_uah, product:attribution->>product, cart:attribution->cart_items",
     )
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
@@ -76,8 +81,25 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
     for (const o of (od ?? []) as unknown as OrderLite[]) orders.set(o.order_number, o);
   }
 
+  // Журнал контактів для лічильника спроб — лише потрібні колонки (egress Supabase Free).
+  const touches = new Map<string, TouchLite[]>();
+  if (rows.length) {
+    const { data: td } = await sb
+      .from("lead_touches")
+      .select("lead_id, channel, outcome, created_at")
+      .in("lead_id", rows.map((r) => r.id))
+      .order("created_at", { ascending: false })
+      .limit(2000);
+    for (const t of (td ?? []) as { lead_id: string; channel: TouchChannel; outcome: TouchOutcome; created_at: string }[]) {
+      const list = touches.get(t.lead_id) ?? [];
+      list.push({ channel: t.channel, outcome: t.outcome, at: t.created_at });
+      touches.set(t.lead_id, list);
+    }
+  }
+
   return rows.map((r) => {
     const o = r.source === "order" ? orders.get(r.lead_number) : undefined;
+    const ts = touchSummary(touches.get(r.id) ?? []);
     let what: string | null = r.product ?? null;
     let more = 0;
     if (o?.order_items?.length) {
@@ -97,6 +119,9 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
       createdAt: r.created_at,
       wonAt: r.won_at,
       inProgressAt: r.in_progress_at,
+      attempts: ts.attempts,
+      lastTouch: ts.last,
+      next: r.next_action && r.next_action_at ? { kind: r.next_action, at: r.next_action_at, note: r.next_action_note } : null,
       name: r.name,
       phone: r.phone,
       source: r.source,
@@ -124,6 +149,9 @@ type LeadFull = {
   locale: string;
   status: LeadStatus;
   in_progress_at: string | null;
+  next_action: NextAction | null;
+  next_action_at: string | null;
+  next_action_note: string | null;
   value_uah: number | null;
   notes: string | null;
   qualification_reason: string | null;
@@ -150,7 +178,7 @@ type OrderFull = {
 };
 
 const LEAD_COLS =
-  "id, lead_number, created_at, name, phone, email, source, locale, status, in_progress_at, value_uah, notes, qualification_reason, loss_reason, attribution";
+  "id, lead_number, created_at, name, phone, email, source, locale, status, in_progress_at, next_action, next_action_at, next_action_note, value_uah, notes, qualification_reason, loss_reason, attribution";
 // ⚠️ promo_* і discount_uah — міграція 0012 (уже на проді, див. ORDER_COLS у lib/telegram/cards.ts).
 const ORDER_COLS =
   "id, order_number, status, subtotal_uah, shipping_uah, total_uah, discount_uah, promo_code, promo_percent, delivery_method, delivery_city, delivery_branch, payment_method, comment, order_items(product_id, brand, model, qty, line_total_uah)";
@@ -238,6 +266,8 @@ export async function leadDetail(sb: Sb, id: string): Promise<TgLeadDetail | nul
       locale: l.locale,
       status: l.status,
       inProgressAt: l.in_progress_at,
+      touches: await leadTouches(sb, l.id),
+      next: l.next_action && l.next_action_at ? { kind: l.next_action, at: l.next_action_at, note: l.next_action_note } : null,
       value: l.value_uah === null ? null : Number(l.value_uah),
       notes: l.notes,
       qualificationReason: l.qualification_reason,

@@ -8,6 +8,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, LeadStatus, OrderStatus } from "@/lib/supabase/types";
 import {
+  CHANNEL_CODE,
+  CHANNEL_LABEL,
+  MAX_ATTEMPTS,
+  OUTCOME_CODE,
+  OUTCOME_LABEL,
+  touchSummary,
+  type TouchLite,
+} from "@/lib/crm/cadence";
+import type { NextAction, TouchChannel, TouchOutcome } from "@/lib/supabase/types";
+import {
   LEAD_STATUS,
   ORDER_STATUS,
   leadExits,
@@ -240,10 +250,53 @@ export function leadKeyboard(
     inline_keyboard: [
       [b("new"), b("contacted"), b("qualified")],
       [b("in_progress"), b("won")],
+      ...touchRow(id, status),
       ...(exits.length ? [exits] : []),
       ...(closed.length ? [closed] : []),
       ...appRow(id),
       ...reviewRow(reviewRef),
+    ],
+  };
+}
+
+/** Рядки про контакти й наступний крок у картці заявки. */
+function contactLines(l: LeadFull, touches: TouchLite[]): string[] {
+  const L: string[] = [];
+  const { attempts, last, total } = touchSummary(touches);
+  if (last) {
+    const what = `${OUTCOME_LABEL[last.outcome].toLowerCase()}${last.channel === "call" ? "" : ` (${CHANNEL_LABEL[last.channel]})`}`;
+    const head = attempts > 0 && l.status === "new" ? `Спроба ${attempts} з ${MAX_ATTEMPTS}` : `Контактів: ${total}`;
+    L.push(`☎️ ${head} · ${what}, ${kyivTime(last.at)}`);
+  }
+  if (l.next_action && l.next_action_at) {
+    const when = kyivTime(l.next_action_at);
+    const note = l.next_action_note ? ` — ${tgEsc(l.next_action_note)}` : "";
+    L.push(l.next_action === "postpone" ? `⏸ Відкладено до ${when}${note}` : `⏭ Далі: ${l.next_action === "call" ? "подзвонити" : "написати"} ${when}${note}`);
+  }
+  return L;
+}
+
+/** Кнопки журналу під відкритою заявкою: «Поговорили», «Не взяв», «Написав» (→ месенджер). */
+function touchRow(id: string, status: LeadStatus): InlineButton[][] {
+  if (status === "won" || status === "lost" || status === "unqualified") return [];
+  return [
+    [
+      { text: "✅ Поговорили", callback_data: `lt:${OUTCOME_CODE.talked}${CHANNEL_CODE.call}:${id}` },
+      { text: "📵 Не взяв", callback_data: `lt:${OUTCOME_CODE.no_answer}${CHANNEL_CODE.call}:${id}` },
+      { text: "💬 Написав", callback_data: `lw:${OUTCOME_CODE.sent}:${id}` },
+    ],
+  ];
+}
+
+/** Де написали / де відповів клієнт: «lt:<результат><канал>:<id>». */
+export function touchChannelsKeyboard(id: string, outcome: "sent" | "replied"): InlineKeyboard {
+  const ch = (c: TouchChannel): InlineButton => ({ text: CHANNEL_LABEL[c], callback_data: `lt:${OUTCOME_CODE[outcome]}${CHANNEL_CODE[c]}:${id}` });
+  return {
+    inline_keyboard: [
+      [ch("viber"), ch("whatsapp")],
+      [ch("telegram"), ch("sms")],
+      ...(outcome === "sent" ? [[{ text: "↩️ Клієнт відповів", callback_data: `lw:${OUTCOME_CODE.replied}:${id}` }]] : []),
+      [{ text: "← Назад", callback_data: `lb:${id}` }],
     ],
   };
 }
@@ -350,6 +403,9 @@ type LeadFull = {
   notes: string | null;
   in_progress_at: string | null;
   loss_reason: string | null;
+  next_action: NextAction | null;
+  next_action_at: string | null;
+  next_action_note: string | null;
   tg_chat_id: number | null;
   tg_message_id: number | null;
 };
@@ -359,7 +415,7 @@ type LeadFull = {
 const ORDER_COLS =
   "id, order_number, created_at, customer_name, customer_phone, customer_email, locale, delivery_method, delivery_city, delivery_branch, payment_method, subtotal_uah, shipping_uah, total_uah, promo_code, promo_percent, discount_uah, comment, status, attribution, tg_chat_id, tg_message_id, order_items(product_id, brand, model, qty, line_total_uah)";
 const LEAD_COLS =
-  "id, lead_number, created_at, name, phone, email, source, locale, status, attribution, value_uah, notes, in_progress_at, loss_reason, tg_chat_id, tg_message_id";
+  "id, lead_number, created_at, name, phone, email, source, locale, status, attribution, value_uah, notes, in_progress_at, loss_reason, next_action, next_action_at, next_action_note, tg_chat_id, tg_message_id";
 
 const crmUrl = (path: string) => `${siteConfig.url}/admin/leads${path}`;
 
@@ -414,7 +470,7 @@ export function orderText(o: OrderFull, last: Last, leadId: string | null): stri
   return L.join("\n");
 }
 
-export async function leadText(l: LeadFull, last: Last): Promise<string> {
+export async function leadText(l: LeadFull, last: Last, extra: string[] = []): Promise<string> {
   const quick = l.source === "quick-order";
   // Заявка «в 1 клік» з кошика: склад кошика — у notes (api/leads, cartNotes), сума — у value_uah.
   const fromCart = l.source === "cart-quick-order";
@@ -461,6 +517,7 @@ export async function leadText(l: LeadFull, last: Last): Promise<string> {
   L.push("", `${LANG[l.locale] ?? tgEsc(l.locale)} · ${kyivTime(l.created_at)}`);
   const origin = originLine(l.attribution);
   if (origin) L.push(origin);
+  if (extra.length) L.push("", ...extra);
   const closedWhy = (l.status === "lost" || l.status === "unqualified") && l.loss_reason ? ` · ${tgEsc(l.loss_reason)}` : "";
   L.push("", statusLine(LEAD_STATUS[l.status].icon, `${leadLabel(l.status, l.in_progress_at)}${closedWhy}`, last));
   L.push(link(crmUrl(`/${l.id}`), "Відкрити в CRM →"));
@@ -493,8 +550,19 @@ async function leadCard(sb: Sb, leadId: string): Promise<Card | null> {
   const l = data as unknown as LeadFull | null;
   if (!l) return null;
   const reviewRef = l.source !== "order" && typeof l.attribution?.productSlug === "string" ? l.lead_number : null;
+  const { data: tt } = await sb
+    .from("lead_touches")
+    .select("channel, outcome, created_at")
+    .eq("lead_id", l.id)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  const touches = ((tt ?? []) as { channel: TouchChannel; outcome: TouchOutcome; created_at: string }[]).map((t) => ({
+    channel: t.channel,
+    outcome: t.outcome,
+    at: t.created_at,
+  }));
   return {
-    text: await leadText(l, await lastLeadEvent(sb, l.id)),
+    text: await leadText(l, await lastLeadEvent(sb, l.id), contactLines(l, touches)),
     reply_markup: leadKeyboard(l.id, l.status, reviewRef, l.in_progress_at),
     chatId: l.tg_chat_id,
     messageId: l.tg_message_id,

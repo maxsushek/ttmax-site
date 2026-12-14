@@ -12,8 +12,12 @@ import {
   displayName,
   e164,
   greeting,
+  dueState,
+  dueToday,
   kyivDay,
   leadMeta,
+  urgency,
+  whenLabel,
   num,
   orderMeta,
   plural,
@@ -24,13 +28,14 @@ import {
 } from "./format";
 import { IconClose, IconPhone, IconRefresh, IconSearch } from "./icons";
 import { haptic } from "./telegram";
+import { MAX_ATTEMPTS } from "@/lib/crm/cadence";
 import { Avatar, Logo, Mark, SkeletonCard, Spinner, StatusTag, useCountUp } from "./ui";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "new", label: "Нові" },
+  { id: "today", label: "Сьогодні" },
   { id: "work", label: "В роботі" },
   { id: "done", label: "Закриті" },
-  { id: "all", label: "Усі" },
 ];
 
 const DAYS = 14;
@@ -50,7 +55,8 @@ export function LeadList({ items, me, now, refreshing, onRefresh, onOpen, tab, o
   const [query, setQuery] = useState("");
 
   const stats = useMemo(() => {
-    const c: Record<Tab, number> = { new: 0, work: 0, done: 0, all: 0 };
+    const c: Record<Tab, number> = { new: 0, today: 0, work: 0, done: 0 };
+    let late = 0;
     let workSum = 0;
     let wonSum = 0;
     let oldestNew: string | null = null;
@@ -60,21 +66,25 @@ export function LeadList({ items, me, now, refreshing, onRefresh, onOpen, tab, o
     for (const it of items ?? []) {
       const t = TAB_OF[it.status];
       c[t] += 1;
-      c.all += 1;
+      if (dueToday(it, now)) {
+        c.today += 1;
+        if (it.next && Date.parse(it.next.at) < now) late += 1;
+      }
       if (t === "work") workSum += it.value ?? 0;
-      if (it.status === "won" && Date.parse(it.wonAt ?? it.createdAt) >= monthAgo) wonSum += it.value ?? 0;
+      if (it.status === "won" && Date.parse(it.wonAt ?? it.createdAt) >= monthAgo)
+        wonSum += it.value ?? 0;
       if (it.status === "new" && (!oldestNew || it.createdAt < oldestNew)) oldestNew = it.createdAt;
       const k = kyivDay(Date.parse(it.createdAt));
       if (days.has(k)) days.set(k, (days.get(k) ?? 0) + 1);
     }
-    return { c, workSum, wonSum, oldestNew, days: [...days.values()] };
+    return { c, late, workSum, wonSum, oldestNew, days: [...days.values()] };
   }, [items, now]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     const qd = digitsOnly(q);
-    return (items ?? []).filter((it) => {
-      if (!q) return tab === "all" || TAB_OF[it.status] === tab;
+    const list = (items ?? []).filter((it) => {
+      if (!q) return tab === "today" ? dueToday(it, now) : TAB_OF[it.status] === tab;
       return (
         it.name.toLowerCase().includes(q) ||
         it.number.toLowerCase().includes(q) ||
@@ -82,7 +92,9 @@ export function LeadList({ items, me, now, refreshing, onRefresh, onOpen, tab, o
         (qd.length >= 3 && digitsOnly(it.phone).includes(qd))
       );
     });
-  }, [items, query, tab]);
+    // Закриті й пошук — як були (новіші вгорі); відкриті — за терміновістю наступного кроку.
+    return q || tab === "done" ? list : [...list].sort((a, b) => urgency(a, now) - urgency(b, now));
+  }, [items, query, tab, now]);
 
   const newCount = useCountUp(items ? stats.c.new : 0);
   const workCount = useCountUp(items ? stats.c.work : 0);
@@ -125,7 +137,10 @@ export function LeadList({ items, me, now, refreshing, onRefresh, onOpen, tab, o
             <div className="text-[16px] font-medium leading-tight text-white">
               {plural(stats.c.new, ["нова заявка", "нові заявки", "нових заявок"])}
             </div>
-            <div className="mt-1 text-[13px] font-medium" style={{ color: wait ? TONE[wait.tone] : "#3DDC97" }}>
+            <div
+              className="mt-1 text-[13px] font-medium"
+              style={{ color: wait ? TONE[wait.tone] : "#3DDC97" }}
+            >
               {items === null ? " " : wait ? `найдовше чекає ${wait.text}` : "усі опрацьовані"}
             </div>
           </div>
@@ -143,15 +158,29 @@ export function LeadList({ items, me, now, refreshing, onRefresh, onOpen, tab, o
         </div>
       </section>
 
-      {/* В роботі / Викуплено */}
-      <section className="tg-rise mt-6 grid grid-cols-2 gap-3" style={{ ["--i" as string]: 3 }}>
+      {/* Сьогодні / В роботі / Викуплено */}
+      <section className="tg-rise mt-6 grid grid-cols-3 gap-2.5" style={{ ["--i" as string]: 3 }}>
+        <StatTile
+          label="Сьогодні"
+          value={String(stats.c.today)}
+          sub={stats.late ? `${stats.late} прострочено` : "за планом"}
+          subColor={stats.late ? PINK : undefined}
+          color={stats.late ? PINK : "#F5F5F7"}
+          onClick={() => onTab("today")}
+        />
         <StatTile
           label="В роботі"
           value={String(Math.round(workCount))}
           sub={stats.workSum ? uah(stats.workSum) : "—"}
           onClick={() => onTab("work")}
         />
-        <StatTile label="Викуплено · 30 дн" value={num(wonSum)} sub="грн" color="#3DDC97" onClick={() => onTab("done")} />
+        <StatTile
+          label="Викуплено"
+          value={num(wonSum)}
+          sub="грн · 30 дн"
+          color="#3DDC97"
+          onClick={() => onTab("done")}
+        />
       </section>
 
       {/* Пошук */}
@@ -200,7 +229,13 @@ export function LeadList({ items, me, now, refreshing, onRefresh, onOpen, tab, o
               <Mark size={34} />
             </div>
             <div className="text-[15px] text-[#8E8E93]">
-              {query ? "Нічого не знайшли" : tab === "new" ? "Нових заявок немає — усе опрацьовано" : "Тут поки порожньо"}
+              {query
+                ? "Нічого не знайшли"
+                : tab === "new"
+                  ? "Нових заявок немає — усе опрацьовано"
+                  : tab === "today"
+                    ? "На сьогодні все — дзвінків за планом немає"
+                    : "Тут поки порожньо"}
             </div>
           </div>
         ) : (
@@ -215,7 +250,9 @@ export function LeadList({ items, me, now, refreshing, onRefresh, onOpen, tab, o
       </div>
 
       {items && items.length > 0 && !query && (
-        <p className="mt-8 text-center text-[12px] text-[#5A5A60]">Свайп картки вправо — подзвонити</p>
+        <p className="mt-8 text-center text-[12px] text-[#5A5A60]">
+          Свайп картки вправо — подзвонити
+        </p>
       )}
     </div>
   );
@@ -258,28 +295,50 @@ function StatTile({
   value,
   sub,
   color = "#F5F5F7",
+  subColor,
   onClick,
 }: {
   label: string;
   value: string;
   sub: string;
   color?: string;
+  subColor?: string;
   onClick: () => void;
 }) {
   return (
-    <button type="button" onClick={onClick} className="tg-surface tg-press min-w-0 px-4 py-3.5 text-left">
+    <button
+      type="button"
+      onClick={onClick}
+      className="tg-surface tg-press min-w-0 px-3.5 py-3.5 text-left"
+    >
       <div className="tg-label truncate !text-[9.5px]">{label}</div>
-      <div className="tg-num mt-1.5 truncate text-[26px] font-semibold leading-none tracking-[-0.02em]" style={{ color }}>
+      <div
+        className="tg-num mt-1.5 truncate text-[26px] font-semibold leading-none tracking-[-0.02em]"
+        style={{ color }}
+      >
         {value}
       </div>
-      <div className="mt-1.5 truncate text-[12px] text-[#8E8E93]">{sub}</div>
+      <div
+        className="mt-1.5 truncate text-[12px] text-[#8E8E93]"
+        style={subColor ? { color: subColor } : undefined}
+      >
+        {sub}
+      </div>
     </button>
   );
 }
 
 /* ---------------- Вкладки ---------------- */
 
-function Tabs({ tab, counts, onTab }: { tab: Tab; counts: Record<Tab, number>; onTab: (t: Tab) => void }) {
+function Tabs({
+  tab,
+  counts,
+  onTab,
+}: {
+  tab: Tab;
+  counts: Record<Tab, number>;
+  onTab: (t: Tab) => void;
+}) {
   const idx = TABS.findIndex((t) => t.id === tab);
   return (
     <div className="relative grid grid-cols-4 rounded-full border border-white/[0.07] bg-white/[0.03] p-1">
@@ -310,8 +369,10 @@ function Tabs({ tab, counts, onTab }: { tab: Tab; counts: Record<Tab, number>; o
             }`}
           >
             {t.label}
-            {t.id !== "all" && counts[t.id] > 0 && (
-              <span className={`tg-num text-[11px] ${active ? "text-white/75" : "text-[#5A5A60]"}`}>{counts[t.id]}</span>
+            {t.id !== "done" && counts[t.id] > 0 && (
+              <span className={`tg-num text-[11px] ${active ? "text-white/75" : "text-[#5A5A60]"}`}>
+                {counts[t.id]}
+              </span>
             )}
           </button>
         );
@@ -324,12 +385,31 @@ function Tabs({ tab, counts, onTab }: { tab: Tab; counts: Record<Tab, number>; o
 
 const THRESH = 96;
 
-function LeadCard({ item, now, onOpen }: { item: TgLeadItem; now: number; onOpen: (item: TgLeadItem) => void }) {
+function LeadCard({
+  item,
+  now,
+  onOpen,
+}: {
+  item: TgLeadItem;
+  now: number;
+  onOpen: (item: TgLeadItem) => void;
+}) {
   const src = sourceMeta(item.source);
-  const meta = item.order ? orderMeta(item.order.status, item.order.flow) : leadMeta(item.status, item.inProgressAt);
+  const meta = item.order
+    ? orderMeta(item.order.status, item.order.flow)
+    : leadMeta(item.status, item.inProgressAt);
   const isNew = item.status === "new";
   const tel = e164(item.phone);
-  const w = isNew ? waiting(item.createdAt, now) : null;
+  const closed = item.status === "won" || item.status === "lost" || item.status === "unqualified";
+  const due = !closed && item.next ? dueState(item.next.at, now) : null;
+  // Чекає першого контакту — показуємо, скільки; після першої спроби — план і лічильник спроб.
+  const w = isNew && !item.lastTouch ? waiting(item.createdAt, now) : null;
+  // Відкрита заявка в роботі без наступного кроку — «зависла»: підсвічуємо бурштиновим.
+  const stale =
+    !closed &&
+    !item.next &&
+    !item.order &&
+    (item.status === "contacted" || item.status === "qualified" || (isNew && item.lastTouch));
 
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -439,7 +519,9 @@ function LeadCard({ item, now, onOpen }: { item: TgLeadItem; now: number; onOpen
         <Avatar name={item.name} color={meta.color} glow={isNew} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
-            <h3 className="truncate text-[16px] font-semibold tracking-[-0.01em] text-white">{displayName(item.name)}</h3>
+            <h3 className="truncate text-[16px] font-semibold tracking-[-0.01em] text-white">
+              {displayName(item.name)}
+            </h3>
             <span className="shrink-0 text-[12px] text-[#5A5A60]">{ago(item.createdAt, now)}</span>
           </div>
           <p className="mt-0.5 truncate text-[13.5px] text-[#A1A1A6]">
@@ -454,8 +536,35 @@ function LeadCard({ item, now, onOpen }: { item: TgLeadItem; now: number; onOpen
                   · {w.text}
                 </span>
               )}
+              {due && item.next && (
+                <span
+                  className="truncate text-[12px] font-medium"
+                  style={{ color: due.late ? due.color : "#8E8E93" }}
+                >
+                  ·{" "}
+                  {due.late
+                    ? due.text
+                    : item.next.kind === "postpone"
+                      ? `відкладено · ${whenLabel(item.next.at, now)}`
+                      : due.text}
+                </span>
+              )}
+              {stale && (
+                <span className="truncate text-[12px] font-medium" style={{ color: TONE.warn }}>
+                  · без кроку
+                </span>
+              )}
+              {isNew && item.attempts > 0 && (
+                <span className="tg-num shrink-0 text-[12px] text-[#5A5A60]">
+                  · {item.attempts}/{MAX_ATTEMPTS}
+                </span>
+              )}
             </span>
-            {item.value ? <span className="tg-num shrink-0 text-[14px] font-semibold text-white">{uah(item.value)}</span> : null}
+            {item.value ? (
+              <span className="tg-num shrink-0 text-[14px] font-semibold text-white">
+                {uah(item.value)}
+              </span>
+            ) : null}
           </div>
         </div>
       </article>

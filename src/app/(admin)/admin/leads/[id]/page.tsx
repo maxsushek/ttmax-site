@@ -11,7 +11,8 @@ import { ValueInput } from "./value-input";
 import { ReasonInput } from "./reason-input";
 import { AttributionPanel } from "./attribution-panel";
 import { Timeline } from "./timeline";
-import type { LeadEventRow, LeadRow } from "@/lib/supabase/types";
+import type { LeadEventRow, LeadRow, LeadTouchRow } from "@/lib/supabase/types";
+import { NextStepCard } from "./next-step";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -68,6 +69,16 @@ export default async function LeadDetailPage({ params }: PageProps) {
 
   const events = (eventsData ?? []) as LeadEventRow[];
 
+  // ─── Журнал контактів (дзвінки й повідомлення з Telegram) ─────
+  const { data: touchesData } = await supabase
+    .from("lead_touches")
+    .select("*")
+    .eq("lead_id", id)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  const touches = (touchesData ?? []) as LeadTouchRow[];
+
   // ─── Normalize attribution ────────────────────────────────────
   const attribution: Record<string, unknown> =
     lead.attribution && typeof lead.attribution === "object"
@@ -90,6 +101,14 @@ export default async function LeadDetailPage({ params }: PageProps) {
 
               <StatusControl leadId={lead.id} currentStatus={lead.status} inProgressAt={lead.in_progress_at} />
 
+              <NextStepCard
+                status={lead.status}
+                kind={lead.next_action}
+                at={lead.next_action_at}
+                note={lead.next_action_note}
+                touches={touches}
+              />
+
               <ValueInput
                 leadId={lead.id}
                 initialValue={lead.value_uah}
@@ -105,7 +124,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
 
               <NotesEditor leadId={lead.id} initialNotes={lead.notes} />
 
-              <Timeline events={events} />
+              <Timeline events={events} touches={touches} />
             </div>
 
             {/* ── SIDEBAR (desktop only at top, on mobile attribution goes below) ── */}

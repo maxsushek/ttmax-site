@@ -14,6 +14,8 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { authTgRequest } from "@/lib/tg-app/auth";
 import { leadDetail } from "@/lib/tg-app/data";
 import { closeLead, setLeadStatus, setOrderPayment, setOrderStatus } from "@/lib/telegram/crm";
+import { refreshLeadCard } from "@/lib/telegram/cards";
+import { NEXT_NOTE_MAX, TOUCH_NOTE_MAX, addTouch, setNextAction } from "@/lib/crm/touches";
 import { NOTES_MAX, REASON_MAX, VALUE_MAX, saveLeadNotes, saveLeadReason, saveLeadValue } from "@/lib/crm/lead-fields";
 import type { TgError, TgLeadDetail } from "@/lib/tg-app/types";
 
@@ -30,6 +32,26 @@ const PatchSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("status"), status: z.enum(LEAD_STATUSES) }),
   z.object({ op: z.literal("orderStatus"), status: z.enum(ORDER_STATUSES) }),
   z.object({ op: z.literal("payment"), prepaid: z.boolean() }),
+  z.object({
+    op: z.literal("touch"),
+    channel: z.enum(["call", "whatsapp", "viber", "telegram", "sms"]),
+    outcome: z.enum(["talked", "no_answer", "declined", "unreachable", "callback", "sent", "replied"]),
+    note: z.string().max(TOUCH_NOTE_MAX).optional(),
+    next: z
+      .object({
+        kind: z.enum(["call", "message", "postpone"]),
+        at: z.string().datetime(),
+        note: z.string().max(NEXT_NOTE_MAX).nullable().optional(),
+      })
+      .nullable()
+      .optional(),
+  }),
+  z.object({
+    op: z.literal("next"),
+    kind: z.enum(["call", "message", "postpone"]).nullable(),
+    at: z.string().datetime().nullable(),
+    note: z.string().max(NEXT_NOTE_MAX).nullable().optional(),
+  }),
   z.object({ op: z.literal("close"), status: z.enum(["lost", "unqualified"]), reason: z.string().trim().min(1).max(REASON_MAX) }),
   z.object({ op: z.literal("notes"), value: z.string().max(NOTES_MAX) }),
   z.object({ op: z.literal("value"), value: z.number().int().min(0).max(VALUE_MAX).nullable() }),
@@ -84,6 +106,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     case "orderStatus": {
       const orderId = await orderIdOf(sb, id);
       if (!orderId || !(await setOrderStatus(sb, orderId, body.status, auth.by))) error = "Не вдалося змінити статус";
+      break;
+    }
+    case "touch": {
+      const r = await addTouch(sb, id, { channel: body.channel, outcome: body.outcome, note: body.note }, auth.by, body.next);
+      if (!r.ok) error = "Не вдалося записати";
+      break;
+    }
+    case "next": {
+      if (!(await setNextAction(sb, id, body.kind, body.at, body.note ?? null))) error = "Не вдалося зберегти крок";
+      else await refreshLeadCard(sb, id);
       break;
     }
     case "close": {
