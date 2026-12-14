@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentAdmin } from "@/lib/auth/admin";
 import { signLeadEvent, syncAfterLeadChange } from "@/lib/telegram/crm";
+import { saveLeadNotes, saveLeadReason, saveLeadValue } from "@/lib/crm/lead-fields";
 import type { LeadStatus } from "@/lib/supabase/types";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
@@ -78,17 +79,9 @@ export async function updateLeadNotesAction(
   const auth = await getAuthedClient();
   if (!auth.ok) return { ok: false, error: auth.error };
 
-  const value = notes.trim().length === 0 ? null : notes;
-
-  const { error } = await auth.supabase
-    .from("leads")
-    .update({ notes: value })
-    .eq("id", leadId);
-
-  if (error) {
-    console.error("updateLeadNotes failed:", error.code);
-    return { ok: false, error: "Не удалось сохранить заметки" };
-  }
+  // Спільна логіка з мини-застосунком у Telegram (lib/crm/lead-fields.ts).
+  const res = await saveLeadNotes(auth.supabase, leadId, notes);
+  if (!res.ok) return { ok: false, error: "Не удалось сохранить заметки" };
 
   revalidate(leadId);
   return { ok: true };
@@ -109,15 +102,8 @@ export async function updateLeadValueAction(
   const auth = await getAuthedClient();
   if (!auth.ok) return { ok: false, error: auth.error };
 
-  const { error } = await auth.supabase
-    .from("leads")
-    .update({ value_uah: value })
-    .eq("id", leadId);
-
-  if (error) {
-    console.error("updateLeadValue failed:", error.code);
-    return { ok: false, error: "Не удалось сохранить сумму" };
-  }
+  const res = await saveLeadValue(auth.supabase, leadId, value);
+  if (!res.ok) return { ok: false, error: "Не удалось сохранить сумму" };
 
   revalidate(leadId);
   return { ok: true };
@@ -133,17 +119,8 @@ export async function updateLeadQualificationReasonAction(
   const auth = await getAuthedClient();
   if (!auth.ok) return { ok: false, error: auth.error };
 
-  const value = reason.trim().length === 0 ? null : reason.trim();
-
-  const { error } = await auth.supabase
-    .from("leads")
-    .update({ qualification_reason: value })
-    .eq("id", leadId);
-
-  if (error) {
-    console.error("updateLeadQualificationReason failed:", error.code);
-    return { ok: false, error: "Не удалось сохранить причину" };
-  }
+  const res = await saveLeadReason(auth.supabase, leadId, "qualification", reason);
+  if (!res.ok) return { ok: false, error: "Не удалось сохранить причину" };
 
   revalidate(leadId);
   return { ok: true };
@@ -159,17 +136,8 @@ export async function updateLeadLossReasonAction(
   const auth = await getAuthedClient();
   if (!auth.ok) return { ok: false, error: auth.error };
 
-  const value = reason.trim().length === 0 ? null : reason.trim();
-
-  const { error } = await auth.supabase
-    .from("leads")
-    .update({ loss_reason: value })
-    .eq("id", leadId);
-
-  if (error) {
-    console.error("updateLeadLossReason failed:", error.code);
-    return { ok: false, error: "Не удалось сохранить причину" };
-  }
+  const res = await saveLeadReason(auth.supabase, leadId, "loss", reason);
+  if (!res.ok) return { ok: false, error: "Не удалось сохранить причину" };
 
   revalidate(leadId);
   return { ok: true };

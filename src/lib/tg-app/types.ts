@@ -1,0 +1,88 @@
+// src/lib/tg-app/types.ts
+// Дані, якими обмінюються /api/tg/* і екрани мини-застосунку CRM (components/tg-app).
+// Лише типи й чисті константи — файл імпортує і сервер, і клієнт.
+import type { LeadStatus, OrderStatus } from "@/lib/supabase/types";
+
+export type { LeadStatus, OrderStatus };
+
+/** Рядок списку заявок. */
+export type TgLeadItem = {
+  id: string;
+  number: string;
+  createdAt: string;
+  wonAt: string | null;
+  name: string;
+  phone: string;
+  source: string;
+  status: LeadStatus;
+  value: number | null;
+  /** Що хоче клієнт: товар швидкого замовлення, перша позиція кошика / замовлення, стаття. */
+  what: string | null;
+  /** Ще позицій, крім what. */
+  more: number;
+  order: { status: OrderStatus; total: number } | null;
+};
+
+export type TgLeadsResponse = { items: TgLeadItem[]; me: { name: string } };
+
+export type TgLine = { name: string; qty: number; total: number | null; url: string | null; photo: string | null };
+
+export type TgEvent = {
+  at: string;
+  kind: "lead" | "order";
+  from: string | null;
+  to: string;
+  by: string | null;
+};
+
+export type TgLeadDetail = {
+  lead: {
+    id: string;
+    number: string;
+    createdAt: string;
+    name: string;
+    phone: string;
+    email: string | null;
+    source: string;
+    locale: string;
+    status: LeadStatus;
+    value: number | null;
+    notes: string | null;
+    qualificationReason: string | null;
+    lossReason: string | null;
+    /** Товар швидкого замовлення або склад «1 клік» з кошика. */
+    lines: TgLine[];
+    /** Стаття блогу, з якої прийшов запит на підбір. */
+    article: string | null;
+    origin: string[];
+  };
+  order: {
+    id: string;
+    number: string;
+    status: OrderStatus;
+    lines: TgLine[];
+    subtotal: number;
+    shipping: number;
+    discount: number;
+    total: number;
+    promoCode: string | null;
+    promoPercent: number | null;
+    delivery: string;
+    deliveryMethod: string;
+    place: string | null;
+    payment: string;
+    comment: string | null;
+  } | null;
+  events: TgEvent[];
+  crmUrl: string;
+};
+
+/** Одна зміна за запит — так простіше відкотити на екрані, якщо не вдалося. */
+export type TgPatch =
+  | { op: "status"; status: LeadStatus }
+  | { op: "orderStatus"; status: OrderStatus }
+  | { op: "notes"; value: string }
+  | { op: "value"; value: number | null }
+  | { op: "reason"; kind: "qualification" | "loss"; value: string };
+
+export type TgError = { error: string; userId?: number };

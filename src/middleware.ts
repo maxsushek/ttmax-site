@@ -79,6 +79,13 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     return NextResponse.next();
   }
 
+  // ===== /tg — мини-застосунок CRM у Telegram (app/(tg)) =====
+  // ⚠️ Без локалі в адресі: правило «немає локалі → /ua» нижче завернуло б його на /ua/tg (404).
+  // Доступ перевіряє /api/tg/* за підписом Telegram, тут — нічого.
+  if (pathname === "/tg" || pathname.startsWith("/tg/")) {
+    return NextResponse.next();
+  }
+
   // ===== /admin/* — авторизация =====
   if (pathname.startsWith("/admin")) {
     const { response, user, isAdmin } = await updateSession(request);

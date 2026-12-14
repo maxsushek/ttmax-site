@@ -10,7 +10,8 @@ Next.js 15.5 (App Router) · React 19 · TypeScript 5.6 · Tailwind 3.4 · zod �
 ## Карта проекта
 - `src/app/(site)/[locale]/` — сайт, локали `ua` | `ru`. Каталог, хабы и карточки — один catch-all `[...segments]/page.tsx`; маршрутизация — `src/lib/catalog/routing.ts`.
 - `src/app/(admin)/admin/` — админка: отдельный корневой layout, всегда динамическая. Доступ — `src/middleware.ts` + `requireAdmin()` (`src/lib/auth/admin.ts`, RPC `is_admin`).
-- `src/app/api/` — `orders`, `leads`, `reviews`, `promo`, `telegram/{webhook,setup,card}`, `admin/*` (везде `requireAdmin`).
+- `src/app/api/` — `orders`, `leads`, `reviews`, `promo`, `telegram/{webhook,setup,card}`, `admin/*` (везде `requireAdmin`), `tg/*`.
+- Мини-апп CRM в Telegram `/tg` — `src/app/(tg)/`, `components/tg-app/`, API `api/tg/*`. Доступ — подпись Telegram (initData) + владелец `TELEGRAM_CHAT_ID` и `TELEGRAM_MANAGER_IDS` (`lib/tg-app/auth.ts`). Статусы — `lib/telegram/crm.ts`, поля заявки — `lib/crm/lead-fields.ts`: общие с CRM, менять только там. Вход — кнопка «📱 Картка клієнта» под заявкой и команда `/crm` (кнопка меню).
 - Гравці `/igroki` — `src/data/playerProfiles.ts` (типи, порядок) + `playerProfilesData.ts` (генерується з перевірених JSON: `node scripts/gen-player-profiles.mjs scripts/player-profiles`); інвентар — лише з офіційних сторінок Butterfly з датою; імена й фото — `players.ts`.
 - `src/data/catalog/` — каталог в TS (товары, тексты, хабы в `hubContent/`); `src/data/blog.ts` — статьи (работа с ними — skill `ttmax-blog`); `src/data/legal.ts` — политики; `src/i18n/messages/{ua,ru}.ts` — строки UI.
 - Supabase поверх файлов: `product_overrides` (актуальные цены и наличие; цифры в коде — запасные), `content_blocks` (CMS-тексты категорий, перебивают файлы), `site_settings` (контакты, ID счётчиков), `entity_media` (фото в Cloudinary), `promo_codes` (промокоды, владелец ведёт в /admin/promo). Категории в CMS владелец правит сам через /admin.

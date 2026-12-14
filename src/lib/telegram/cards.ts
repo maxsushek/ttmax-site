@@ -27,7 +27,7 @@ const link = (url: string | null | undefined, text: string) =>
   url ? `<a href="${tgEscAttr(url)}">${tgEsc(text)}</a>` : tgEsc(text);
 
 /** +380990470907 — Telegram сам робить номер «натисни й подзвони». */
-function phone(raw: string): string {
+export function phone(raw: string): string {
   const d = raw.replace(/\D/g, "");
   const nine = d.length >= 9 ? d.slice(-9) : null;
   return nine ? `+380${nine}` : raw;
@@ -35,8 +35,8 @@ function phone(raw: string): string {
 
 const LANG: Record<string, string> = { uk: "🇺🇦 UA", ua: "🇺🇦 UA", ru: "🇷🇺 RU" };
 
-const DELIVERY: Record<string, string> = { np: "Нова Пошта", ukrposhta: "Укрпошта", pickup: "Самовивіз" };
-const PAYMENT: Record<string, string> = { cod: "Накладений платіж", card: "Картка онлайн", apple: "Apple Pay", cash: "Готівка" };
+export const DELIVERY: Record<string, string> = { np: "Нова Пошта", ukrposhta: "Укрпошта", pickup: "Самовивіз" };
+export const PAYMENT: Record<string, string> = { cod: "Накладений платіж", card: "Картка онлайн", apple: "Apple Pay", cash: "Готівка" };
 
 /** google.com.ua → Google, chatgpt.com → ChatGPT; невідоме — як є. */
 function sourceName(host: string): string {
@@ -56,6 +56,11 @@ function sourceName(host: string): string {
   return known.find(([re]) => re.test(h))?.[1] ?? host;
 }
 
+/** Як оформлювати текст: HTML для чату, простий текст для мини-застосунку (/tg). */
+type Fmt = { link: (url: string, text: string) => string; esc: (s: string) => string };
+const HTML_FMT: Fmt = { link, esc: tgEsc };
+const PLAIN_FMT: Fmt = { link: (_url, text) => text, esc: (s) => s };
+
 /** Сторінка входу + джерело (utm, рекламний клік або сайт-реферер) — одним рядком. */
 function describeTouch(t: {
   landing: string | null;
@@ -64,18 +69,18 @@ function describeTouch(t: {
   gclid: string | null;
   fbclid: string | null;
   referrer: string | null;
-}): string | null {
+}, f: Fmt = HTML_FMT): string | null {
   const parts: string[] = [];
   if (t.landing) {
     try {
       const u = new URL(t.landing, siteConfig.url);
       const path = decodeURIComponent(u.pathname).replace(/\/$/, "") || "/";
-      parts.push(link(`${siteConfig.url}${u.pathname}`, path.length > 48 ? `${path.slice(0, 47)}…` : path));
+      parts.push(f.link(`${siteConfig.url}${u.pathname}`, path.length > 48 ? `${path.slice(0, 47)}…` : path));
     } catch {
       /* битий URL — пропускаємо */
     }
   }
-  if (t.utm) parts.push(tgEsc(t.medium ? `${sourceName(t.utm)} / ${t.medium}` : sourceName(t.utm)));
+  if (t.utm) parts.push(f.esc(t.medium ? `${sourceName(t.utm)} / ${t.medium}` : sourceName(t.utm)));
   else if (t.gclid) parts.push("Google Ads");
   else if (t.fbclid) parts.push("Facebook / Instagram");
   else {
@@ -85,7 +90,7 @@ function describeTouch(t: {
     } catch {
       /* ігноруємо */
     }
-    if (host && !host.endsWith("ttmax.com.ua")) parts.push(tgEsc(sourceName(host)));
+    if (host && !host.endsWith("ttmax.com.ua")) parts.push(f.esc(sourceName(host)));
     else if (!host) parts.push("прямий захід");
   }
   return parts.length ? parts.join(" · ") : null;
@@ -100,7 +105,7 @@ function describeTouch(t: {
  * (visit_*, attribution.ts), а перший — під ним, лише якщо він інший. Старі заявки без
  * visit_* показуються як раніше.
  */
-function originLine(attr: Record<string, unknown> | null | undefined): string | null {
+function originLine(attr: Record<string, unknown> | null | undefined, f: Fmt = HTML_FMT): string | null {
   if (!attr) return null;
   // Замовлення, внесене вручну (продаж наживо знайомим, спецціна) — без сторінки входу й джерела.
   if (attr.channel === "offline") return "🤝 Продаж наживо (внесено вручну)";
@@ -112,7 +117,7 @@ function originLine(attr: Record<string, unknown> | null | undefined): string | 
     gclid: str("gclid"),
     fbclid: str("fbclid"),
     referrer: str("referrer"),
-  });
+  }, f);
   if (!str("visit_landing")) return first ? `📍 ${first}` : null;
   const visit = describeTouch({
     landing: str("visit_landing"),
@@ -121,11 +126,16 @@ function originLine(attr: Record<string, unknown> | null | undefined): string | 
     gclid: str("visit_gclid"),
     fbclid: str("visit_fbclid"),
     referrer: str("visit_referrer"),
-  });
+  }, f);
   const L: string[] = [];
   if (visit) L.push(`📍 ${visit}`);
   if (first && first !== visit) L.push(`🕐 Перший візит: ${first}`);
   return L.length ? L.join("\n") : null;
+}
+
+/** «Звідки клієнт» простим текстом — для мини-застосунку CRM (/tg). Рядки, як у картці в чаті. */
+export function originText(attr: Record<string, unknown> | null | undefined): string[] {
+  return originLine(attr, PLAIN_FMT)?.split("\n") ?? [];
 }
 
 type Last = { by: string | null; at: string } | null;
@@ -143,6 +153,24 @@ function statusLine(icon: string, label: string, last: Last): string {
 const reviewRow = (ref: string | null): InlineButton[][] =>
   process.env.REVIEWS_SECRET && ref ? [[{ text: "⭐ Посилання на відгук", callback_data: `inv:${ref}` }]] : [];
 
+/**
+ * «📱 Картка клієнта» — відкриває мини-застосунок CRM (/tg) одразу на цій заявці.
+ *
+ * ⚠️ Лише в ОСОБИСТОМУ робочому чаті (TELEGRAM_CHAT_ID > 0) і лише з https-адресою сайту:
+ * кнопки web_app Telegram не приймає в групах і з http — і тоді відхилив би ВСЕ повідомлення,
+ * тобто картка заявки просто не прийшла б. Для групи потрібне посилання t.me/<бот>/<app>.
+ */
+export function appUrl(leadId?: string | null): string | null {
+  if (!siteConfig.url.startsWith("https://")) return null;
+  return `${siteConfig.url}/tg${leadId ? `?lead=${leadId}` : ""}`;
+}
+
+const appRow = (leadId: string | null): InlineButton[][] => {
+  const chat = botChatId();
+  const url = leadId ? appUrl(leadId) : null;
+  return url && chat && /^\d+$/.test(chat) ? [[{ text: "📱 Картка клієнта", web_app: { url } }]] : [];
+};
+
 export function leadKeyboard(id: string, status: LeadStatus, reviewRef: string | null): InlineKeyboard {
   const b = (s: LeadStatus): InlineButton => ({
     text: `${status === s ? "● " : ""}${LEAD_STATUS[s].icon} ${LEAD_STATUS[s].label}`,
@@ -153,12 +181,13 @@ export function leadKeyboard(id: string, status: LeadStatus, reviewRef: string |
       [b("new"), b("contacted"), b("qualified")],
       [b("in_progress"), b("won"), b("lost")],
       [b("unqualified")],
+      ...appRow(id),
       ...reviewRow(reviewRef),
     ],
   };
 }
 
-export function orderKeyboard(id: string, status: OrderStatus, orderNumber: string): InlineKeyboard {
+export function orderKeyboard(id: string, status: OrderStatus, orderNumber: string, leadId: string | null): InlineKeyboard {
   const b = (s: OrderStatus): InlineButton => ({
     text: `${status === s ? "● " : ""}${ORDER_STATUS[s].icon} ${ORDER_STATUS[s].label}`,
     callback_data: `os:${ORDER_STATUS[s].code}:${id}`,
@@ -168,6 +197,7 @@ export function orderKeyboard(id: string, status: OrderStatus, orderNumber: stri
       [b("pending"), b("processing"), b("paid")],
       [b("shipped"), b("delivered")],
       [b("cancelled"), b("refunded")],
+      ...appRow(leadId),
       ...reviewRow(orderNumber),
     ],
   };
@@ -370,7 +400,7 @@ async function orderCard(sb: Sb, orderId: string): Promise<Card | null> {
   const leadId = (mirror.data as { id: string } | null)?.id ?? null;
   return {
     text: orderText(o, last, leadId),
-    reply_markup: orderKeyboard(o.id, o.status, o.order_number),
+    reply_markup: orderKeyboard(o.id, o.status, o.order_number, leadId),
     chatId: o.tg_chat_id,
     messageId: o.tg_message_id,
   };

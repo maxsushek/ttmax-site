@@ -6,7 +6,7 @@
 
 const TG_API = "https://api.telegram.org";
 
-export type InlineButton = { text: string; callback_data?: string; url?: string };
+export type InlineButton = { text: string; callback_data?: string; url?: string; web_app?: { url: string } };
 export type InlineKeyboard = { inline_keyboard: InlineButton[][] };
 
 export function botChatId(): string | null {
@@ -42,6 +42,13 @@ export async function tg<T = unknown>(method: string, payload: Record<string, un
     return null;
   }
 }
+
+/** Команди в меню бота (setup-маршрут і /crm ставлять той самий список). */
+export const BOT_COMMANDS = [
+  { command: "crm", description: "CRM у Telegram: заявки, статуси, нотатки" },
+  { command: "status", description: "Кнопки статусів: /status TT-… або /status Z-…" },
+  { command: "link", description: "Посилання на відгук: /link TT-…, Z-… або телефон" },
+];
 
 /** Екранування під parse_mode=HTML. */
 export const tgEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

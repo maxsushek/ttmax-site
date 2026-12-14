@@ -74,7 +74,8 @@ const CSP_REPORT_ONLY = [
   // Ahrefs Web Analytics (analytics.ahrefs.com): скрипт /analytics.js і його запити /api/event.
   // У коді сайту його немає — підключений поза репозиторієм, тож у CSP про нього забули, і
   // PageSpeed (17.11.2026) показував порушення політики на кожній сторінці.
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://va.vercel-scripts.com https://eu-assets.i.posthog.com https://e.ttmax.com.ua https://analytics.ahrefs.com",
+  // telegram.org — скрипт мини-застосунку CRM (/tg, app/(tg)/tg/layout.tsx).
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://va.vercel-scripts.com https://eu-assets.i.posthog.com https://e.ttmax.com.ua https://analytics.ahrefs.com https://telegram.org",
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://res.cloudinary.com https://www.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://i.ytimg.com",
@@ -222,6 +223,16 @@ const nextConfig: NextConfig = {
           // Report-Only: нічого не блокує. Див. коментар до CSP_REPORT_ONLY вище.
           { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
         ],
+      },
+      /**
+       * Мини-застосунок CRM у Telegram (/tg): Telegram Web (web.telegram.org) відкриває його в iframe,
+       * а X-Frame-Options: SAMEORIGIN вище це забороняє. Справжній (не Report-Only) CSP з
+       * frame-ancestors браузери ставлять вище за X-Frame-Options — тож дозволяємо лише Telegram.
+       * Мобільні й десктопні клієнти Telegram відкривають у власному WebView, їх це не стосується.
+       */
+      {
+        source: "/tg",
+        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self' https://web.telegram.org" }],
       },
     ];
   },

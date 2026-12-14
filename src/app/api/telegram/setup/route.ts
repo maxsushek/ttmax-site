@@ -9,7 +9,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { siteConfig } from "@/config/site";
 import { checkTelegramSecret, telegramWebhookSecret } from "@/lib/reviews/secret";
-import { isBotConfigured, tg } from "@/lib/telegram/bot";
+import { BOT_COMMANDS, isBotConfigured, tg } from "@/lib/telegram/bot";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,12 +36,7 @@ export async function POST(request: NextRequest) {
     max_connections: 5,
   });
   // Підказка в меню команд бота.
-  await tg("setMyCommands", {
-    commands: [
-      { command: "status", description: "Кнопки статусів: /status TT-… або /status Z-…" },
-      { command: "link", description: "Посилання на відгук: /link TT-…, Z-… або телефон" },
-    ],
-  });
+  await tg("setMyCommands", { commands: BOT_COMMANDS });
   const after = await tg<WebhookInfo>("getWebhookInfo", {});
   return NextResponse.json({
     ok: Boolean(set),

@@ -7,7 +7,8 @@
 // Що вміє:
 //  • кнопки під відгуком: опублікувати / відхилити / спам / повернути на модерацію;
 //  • Reply на повідомлення з відгуком → відповідь магазину на сайті («-» — прибрати);
-//  • кнопка «⭐ Посилання на відгук» під замовленням і команда /link TT-… → персональне посилання.
+//  • кнопка «⭐ Посилання на відгук» під замовленням і команда /link TT-… → персональне посилання;
+//  • /crm (і /start) від менеджера в особистому чаті → кнопка меню «CRM» (мини-застосунок /tg).
 //
 // Завжди відповідаємо 200: інакше Telegram повторює той самий апдейт.
 import { NextResponse, type NextRequest } from "next/server";
@@ -17,9 +18,10 @@ import { CODE_ACTION, applyModeration, applyReply, refreshMessage } from "@/lib/
 import { findInviteRef, findLatestByPhone, normalizePhone, type OrderInfo } from "@/lib/reviews/purchase";
 import { INVITE_VARIANTS, firstName, inviteCopy, type CopyLang } from "@/lib/reviews/invite-copy";
 import { getProductBySlug } from "@/data/catalog";
-import { botChatId, tg, tgEsc, type InlineKeyboard } from "@/lib/telegram/bot";
+import { BOT_COMMANDS, botChatId, tg, tgEsc, type InlineKeyboard } from "@/lib/telegram/bot";
 import { setLeadStatus, setOrderStatus } from "@/lib/telegram/crm";
-import { sendCardByNumber } from "@/lib/telegram/cards";
+import { appUrl, sendCardByNumber } from "@/lib/telegram/cards";
+import { isManager } from "@/lib/tg-app/auth";
 import { LEAD_BY_CODE, LEAD_STATUS, ORDER_BY_CODE, ORDER_STATUS } from "@/lib/crm/status";
 import type { ReviewRow } from "@/lib/supabase/types";
 
@@ -110,6 +112,32 @@ async function sendInvite(chatId: number, ref: string, replyTo?: number): Promis
     parse_mode: "HTML",
     disable_web_page_preview: true,
     ...built,
+  });
+}
+
+/**
+ * /crm — кнопка меню «CRM» у цьому чаті (лишається назавжди, поруч із полем вводу) і повідомлення
+ * з кнопкою відкриття. Меню ставимо саме для чату менеджера, а не всім: стороннім людям,
+ * які напишуть боту, кнопка CRM не потрібна (та й доступу в них немає — див. lib/tg-app/auth.ts).
+ */
+async function sendCrmEntry(chatId: number, replyTo?: number): Promise<void> {
+  const url = appUrl();
+  if (!url) return;
+  await tg("setChatMenuButton", { chat_id: chatId, menu_button: { type: "web_app", text: "CRM", web_app: { url } } });
+  await tg("setMyCommands", { commands: BOT_COMMANDS });
+  await tg("sendMessage", {
+    chat_id: chatId,
+    reply_to_message_id: replyTo,
+    parse_mode: "HTML",
+    text: [
+      "📱 <b>CRM у Telegram</b>",
+      "",
+      "Усі заявки й замовлення: подзвонити в один дотик, змінити статус, записати суму й нотатки.",
+      "Усе синхронізується з CRM на сайті й з картками в цьому чаті.",
+      "",
+      "Кнопка <b>CRM</b> тепер завжди внизу, біля поля вводу. Під кожною новою заявкою — «📱 Картка клієнта».",
+    ].join("\n"),
+    reply_markup: { inline_keyboard: [[{ text: "📱 Відкрити CRM", web_app: { url } }]] },
   });
 }
 
@@ -221,6 +249,14 @@ export async function POST(request: NextRequest) {
 
   /* ---------- Повідомлення ---------- */
   const msg = update.message;
+
+  // /crm і /start — менеджерам в особистому чаті з ботом (не лише в робочому: так можна
+  // додати другого менеджера через TELEGRAM_MANAGER_IDS без зміни робочого чату).
+  if (msg?.text && msg.from && msg.chat.id === msg.from.id && /^\/(crm|start)(?:@\w+)?(?:\s|$)/i.test(msg.text.trim())) {
+    if (isManager(msg.from.id)) await sendCrmEntry(msg.chat.id, msg.message_id);
+    return ok();
+  }
+
   if (!msg || !isWorkChat(msg.chat.id) || !msg.text) return ok();
   const text = msg.text.trim();
 

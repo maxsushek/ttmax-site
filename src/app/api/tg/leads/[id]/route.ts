@@ -1,0 +1,106 @@
+// GET   /api/tg/leads/:id — картка заявки (і замовлення, якщо це його копія в CRM).
+// PATCH /api/tg/leads/:id — одна зміна: статус, статус замовлення, сума, причина, нотатки.
+//
+// Зміни йдуть тими самими функціями, що й у CRM і кнопках у чаті:
+//  • статус заявки — setLeadStatus (історія з підписом «Імʼя (Telegram)», синхронізація
+//    із замовленням, перемальовування картки в чаті);
+//  • статус замовлення — setOrderStatus (+ етап його копії в CRM);
+//  • поля — lib/crm/lead-fields.ts (спільні з /admin/leads/[id]).
+// Відповідь — свіжа картка, тож екран одразу показує те, що реально записано в базу.
+import { NextResponse, type NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { authTgRequest } from "@/lib/tg-app/auth";
+import { leadDetail } from "@/lib/tg-app/data";
+import { setLeadStatus, setOrderStatus } from "@/lib/telegram/crm";
+import { NOTES_MAX, REASON_MAX, VALUE_MAX, saveLeadNotes, saveLeadReason, saveLeadValue } from "@/lib/crm/lead-fields";
+import type { TgError, TgLeadDetail } from "@/lib/tg-app/types";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const NO_STORE = { "Cache-Control": "no-store" };
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const LEAD_STATUSES = ["new", "contacted", "qualified", "unqualified", "in_progress", "won", "lost"] as const;
+const ORDER_STATUSES = ["pending", "processing", "paid", "shipped", "delivered", "cancelled", "refunded"] as const;
+
+const PatchSchema = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("status"), status: z.enum(LEAD_STATUSES) }),
+  z.object({ op: z.literal("orderStatus"), status: z.enum(ORDER_STATUSES) }),
+  z.object({ op: z.literal("notes"), value: z.string().max(NOTES_MAX) }),
+  z.object({ op: z.literal("value"), value: z.number().int().min(0).max(VALUE_MAX).nullable() }),
+  z.object({ op: z.literal("reason"), kind: z.enum(["qualification", "loss"]), value: z.string().max(REASON_MAX) }),
+]);
+
+const fail = (error: string, status: number, userId?: number) =>
+  NextResponse.json<TgError>({ error, userId }, { status, headers: NO_STORE });
+
+async function prepare(request: NextRequest, params: Promise<{ id: string }>) {
+  const auth = authTgRequest(request);
+  if (!auth.ok) return { res: fail(auth.error, auth.status, auth.userId) } as const;
+  const { id } = await params;
+  if (!UUID_RE.test(id)) return { res: fail("not-found", 404) } as const;
+  const sb = getSupabaseServerClient({ useServiceRole: true });
+  if (!sb) return { res: fail("db-unavailable", 503) } as const;
+  return { auth, id, sb } as const;
+}
+
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const p = await prepare(request, params);
+  if ("res" in p) return p.res;
+  const detail = await leadDetail(p.sb, p.id);
+  return detail ? NextResponse.json<TgLeadDetail>(detail, { headers: NO_STORE }) : fail("not-found", 404);
+}
+
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const p = await prepare(request, params);
+  if ("res" in p) return p.res;
+  const parsed = PatchSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return fail("bad-request", 400);
+  const body = parsed.data;
+  const { sb, id, auth } = p;
+
+  let error: string | null = null;
+  switch (body.op) {
+    case "status": {
+      if (!(await setLeadStatus(sb, id, body.status, auth.by))) error = "Не вдалося змінити статус";
+      break;
+    }
+    case "orderStatus": {
+      // Замовлення шукаємо через його копію в CRM: id замовлення з клієнта не приймаємо.
+      const { data } = await sb.from("leads").select("lead_number, source").eq("id", id).maybeSingle();
+      const lead = data as { lead_number: string; source: string } | null;
+      const { data: od } = lead?.source === "order"
+        ? await sb.from("orders").select("id").eq("order_number", lead.lead_number).maybeSingle()
+        : { data: null };
+      const orderId = (od as { id: string } | null)?.id;
+      if (!orderId || !(await setOrderStatus(sb, orderId, body.status, auth.by))) error = "Не вдалося змінити статус";
+      break;
+    }
+    case "notes": {
+      const r = await saveLeadNotes(sb, id, body.value);
+      if (!r.ok) error = r.error;
+      break;
+    }
+    case "value": {
+      const r = await saveLeadValue(sb, id, body.value);
+      if (!r.ok) error = r.error;
+      break;
+    }
+    case "reason": {
+      const r = await saveLeadReason(sb, id, body.kind, body.value);
+      if (!r.ok) error = r.error;
+      break;
+    }
+  }
+  if (error) return fail(error, 409);
+
+  // CRM динамічна, але сторінки могли лишитись у клієнтському кеші роутера — скидаємо.
+  revalidatePath(`/admin/leads/${id}`);
+  revalidatePath("/admin/leads");
+
+  const detail = await leadDetail(sb, id);
+  return detail ? NextResponse.json<TgLeadDetail>(detail, { headers: NO_STORE }) : fail("not-found", 404);
+}
