@@ -17,7 +17,7 @@ import {
   kyivDay,
   leadMeta,
   urgency,
-  whenLabel,
+  shortWhen,
   num,
   orderMeta,
   plural,
@@ -309,7 +309,7 @@ function StatTile({
     <button
       type="button"
       onClick={onClick}
-      className="tg-surface tg-press min-w-0 px-3.5 py-3.5 text-left"
+      className="tg-surface tg-press min-w-0 px-3 py-3.5 text-left"
     >
       <div className="tg-label truncate !text-[9.5px]">{label}</div>
       <div
@@ -319,7 +319,7 @@ function StatTile({
         {value}
       </div>
       <div
-        className="mt-1.5 truncate text-[12px] text-[#8E8E93]"
+        className="mt-1.5 truncate text-[11px] text-[#8E8E93]"
         style={subColor ? { color: subColor } : undefined}
       >
         {sub}
@@ -369,7 +369,7 @@ function Tabs({
             }`}
           >
             {t.label}
-            {t.id !== "done" && counts[t.id] > 0 && (
+            {(t.id === "new" || t.id === "today") && counts[t.id] > 0 && (
               <span className={`tg-num text-[11px] ${active ? "text-white/75" : "text-[#5A5A60]"}`}>
                 {counts[t.id]}
               </span>
@@ -545,8 +545,10 @@ function LeadCard({
                   {due.late
                     ? due.text
                     : item.next.kind === "postpone"
-                      ? `відкладено · ${whenLabel(item.next.at, now)}`
-                      : due.text}
+                      ? `відкладено до ${shortWhen(item.next.at, now).replace(/^о /, "")}`
+                      : Date.parse(item.next.at) - now < 2 * 3_600_000
+                        ? due.text
+                        : shortWhen(item.next.at, now)}
                 </span>
               )}
               {stale && (

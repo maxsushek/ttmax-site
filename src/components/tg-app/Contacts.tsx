@@ -102,14 +102,16 @@ export function NextStepBlock({
               {postponed ? "Відкладено" : next.kind === "call" ? "Подзвонити" : "Написати"}
               <span className="font-normal text-[#8E8E93]"> · {whenLabel(next.at, now)}</span>
             </span>
-            <span
-              className="mt-0.5 block truncate text-[13px]"
-              style={{ color: due.late ? due.color : "#8E8E93" }}
-            >
-              {due.late ? due.text : next.note || (postponed ? "клієнт просив пізніше" : due.text)}
-            </span>
-            {due.late && next.note && (
-              <span className="mt-0.5 block truncate text-[13px] text-[#8E8E93]">{next.note}</span>
+            {/* Другий рядок — лише коли додає щось до часу: «прострочено», «через 40 хв», нотатка. */}
+            {(due.late || Date.parse(next.at) - now < 2 * 3_600_000) && (
+              <span className="mt-0.5 block truncate text-[13px]" style={{ color: due.color }}>
+                {due.text}
+              </span>
+            )}
+            {(next.note || postponed) && (
+              <span className="mt-0.5 block truncate text-[13px] text-[#8E8E93]">
+                {next.note || "клієнт просив пізніше"}
+              </span>
             )}
           </span>
         </button>
@@ -149,7 +151,7 @@ export function NextStepBlock({
           Записати
         </MiniButton>
         <MiniButton onClick={tap({ kind: "next" })} icon={<IconClock size={15} />}>
-          {next && !postponed ? "Змінити" : "Запланувати"}
+          {next ? "Змінити" : "Додати"}
         </MiniButton>
         <MiniButton onClick={tap({ kind: "postpone" })} icon={<IconPause size={15} />}>
           Відкласти

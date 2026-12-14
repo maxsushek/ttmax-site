@@ -263,6 +263,15 @@ export function whenLabel(iso: string, now = Date.now()): string {
   return `${wd}, ${p.day}.${p.month} ${p.time}`;
 }
 
+/** Коротко для списку: «о 18:30», «завтра 10:00», «22.12». */
+export function shortWhen(iso: string, now = Date.now()): string {
+  const t = Date.parse(iso);
+  const p = kyivParts(new Date(t));
+  if (kyivDay(t) === kyivDay(now)) return `о ${p.time}`;
+  if (kyivDay(t) === kyivDay(now + 86_400_000)) return `завтра ${p.time}`;
+  return `${p.day}.${p.month}`;
+}
+
 /** Наскільки терміновий крок: прострочено (рожевий), скоро (бурштиновий), пізніше. */
 export function dueState(iso: string, now = Date.now()): { late: boolean; text: string; color: string } {
   const min = Math.round((Date.parse(iso) - now) / 60000);

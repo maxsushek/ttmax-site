@@ -170,6 +170,14 @@ export function leadExits(status: LeadStatus): LeadExit[] {
 }
 
 /** Статуси, які можна поставити з поточного: будь-який етап шляху + виходи цього етапу. */
+/** Готові причини для вже закритої заявки (щоб виправити причину тими ж словами, що й при закритті). */
+export function closeReasons(status: LeadStatus, inProgressAt: string | null): string[] {
+  const from: LeadStatus[] =
+    status === "unqualified" ? ["new", "contacted"] : inProgressAt ? ["in_progress"] : ["new", "contacted"];
+  const all = from.flatMap((s) => leadExits(s).filter((e) => e.status === status).flatMap((e) => e.reasons));
+  return [...new Set(all)];
+}
+
 export function leadAllowed(from: LeadStatus, to: LeadStatus): boolean {
   if (from === to || LEAD_PATH.includes(to)) return true;
   return leadExits(from).some((e) => e.status === to);

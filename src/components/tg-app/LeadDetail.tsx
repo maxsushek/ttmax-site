@@ -16,7 +16,7 @@ import type {
   TouchChannel,
   TouchOutcome,
 } from "@/lib/tg-app/types";
-import { LEAD_PATH, leadExits, orderSteps, type LeadExit } from "@/lib/crm/status";
+import { LEAD_PATH, closeReasons, leadExits, orderSteps, type LeadExit } from "@/lib/crm/status";
 import { CHANNEL_LABEL, OUTCOME_LABEL, attemptsSinceContact, greeting } from "@/lib/crm/cadence";
 import {
   ContactSheet,
@@ -713,6 +713,7 @@ function Body({
           key={`${lead.id}:${reasonMode}`}
           mode={reasonMode}
           server={reasonMode === "loss" ? lead.lossReason : lead.qualificationReason}
+          presets={reasonMode === "loss" ? closeReasons(lead.status, lead.inProgressAt) : undefined}
           saving={busy === "reason"}
           onSave={(value) =>
             mutate({ op: "reason", kind: reasonMode, value }, "reason", "Причину збережено")
@@ -1102,15 +1103,8 @@ const REASON_PRESETS: Record<ReasonMode, string[]> = {
     "Постійний гравець",
     "Тренер / клуб",
   ],
-  loss: [
-    "Дорого",
-    "Не підійшов товар",
-    "Передумав",
-    "Спам / тест",
-    "Не додзвонились",
-    "Купив у конкурентів",
-    "Не забрав посилку",
-  ],
+  // Для закритої заявки — причини з lib/crm/status.ts (closeReasons), ті самі, що при закритті.
+  loss: [],
 };
 
 function ReasonBlock({
@@ -1119,9 +1113,11 @@ function ReasonBlock({
   server,
   saving,
   onSave,
+  presets,
 }: {
   i: number;
   mode: ReasonMode;
+  presets?: string[];
   server: string | null;
   saving: boolean;
   onSave: (v: string) => Promise<boolean>;
@@ -1145,7 +1141,7 @@ function ReasonBlock({
       aside={saving ? <Spinner className="text-[#8E8E93]" /> : null}
     >
       <div className="mb-3 flex flex-wrap gap-2">
-        {REASON_PRESETS[mode].map((p) => {
+        {(presets ?? REASON_PRESETS[mode]).map((p) => {
           const on = draft.trim() === p;
           return (
             <button
