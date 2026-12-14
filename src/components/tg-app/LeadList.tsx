@@ -29,6 +29,7 @@ import {
 import { IconClose, IconPhone, IconRefresh, IconSearch } from "./icons";
 import { haptic, openApp } from "./telegram";
 import { MAX_ATTEMPTS } from "@/lib/crm/cadence";
+import { matchesQuery, searchKey } from "@/lib/crm/search";
 import { Avatar, Logo, Mark, SkeletonCard, Spinner, StatusTag, useCountUp } from "./ui";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -83,12 +84,15 @@ export function LeadList({ items, me, now, refreshing, onRefresh, onOpen, tab, o
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     const qd = digitsOnly(q);
+    const qKey = searchKey(q);
     const list = (items ?? []).filter((it) => {
       if (!q) return tab === "today" ? dueToday(it, now) : TAB_OF[it.status] === tab;
+      // Пошук іде по всіх вкладках; «Корбел» знаходить «Korbel» (lib/crm/search.ts).
       return (
-        it.name.toLowerCase().includes(q) ||
+        matchesQuery(it.name, q, qKey) ||
         it.number.toLowerCase().includes(q) ||
-        (it.what ?? "").toLowerCase().includes(q) ||
+        matchesQuery(it.what, q, qKey) ||
+        matchesQuery(it.rest, q, qKey) ||
         (qd.length >= 3 && digitsOnly(it.phone).includes(qd))
       );
     });

@@ -48,6 +48,8 @@ export type TgLeadItem = {
   what: string | null;
   /** Ще позицій, крім what. */
   more: number;
+  /** Назви решти позицій — лише для пошуку («Корбел» у другому рядку замовлення). */
+  rest: string | null;
   /** flow — передоплата / самовивіз: від них залежать етапи й підписи (lib/crm/status.ts, orderSteps). */
   order: { status: OrderStatus; total: number; flow: OrderFlow } | null;
 };

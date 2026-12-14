@@ -6,6 +6,7 @@ import { getAllProducts, isInStock } from "@/data/catalog";
 import { applyOverrides, getOverrides } from "@/lib/catalog/overrides";
 import { isWithdrawn } from "@/lib/catalog/hidden";
 import { effectivePrice } from "@/lib/crm/price";
+import { searchKey } from "@/lib/crm/search";
 import { getMediaMap, pickPrimary } from "@/lib/media/get";
 import { cldUrl } from "@/lib/cloudinary/url";
 import type { TgError, TgProduct } from "@/lib/tg-app/types";
@@ -16,13 +17,6 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store" };
 const MAX_RESULTS = 12;
 
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/ё/g, "е")
-    .replace(/[^a-z0-9а-яіїєґ]+/g, " ")
-    .trim();
-
 export async function GET(request: NextRequest) {
   const auth = authTgRequest(request);
   if (!auth.ok) {
@@ -31,7 +25,8 @@ export async function GET(request: NextRequest) {
       { status: auth.status, headers: NO_STORE },
     );
   }
-  const tokens = norm(request.nextUrl.searchParams.get("q") ?? "")
+  // Кирилиця й латиниця — однаково: «корбел» знайде «Petr Korbel» (lib/crm/search.ts).
+  const tokens = searchKey(request.nextUrl.searchParams.get("q") ?? "")
     .split(" ")
     .filter(Boolean)
     .slice(0, 6);
@@ -40,8 +35,8 @@ export async function GET(request: NextRequest) {
   const scored = getAllProducts()
     .filter((p) => !isWithdrawn(p))
     .map((p) => {
-      const name = norm(p.name.ua);
-      const hay = `${name} ${norm(p.name.ru)} ${norm(p.model)} ${p.slug.replace(/-/g, " ")}`;
+      const name = searchKey(p.name.ua);
+      const hay = `${name} ${searchKey(p.name.ru)} ${searchKey(p.model)} ${searchKey(p.slug)}`;
       let score = 0;
       for (const t of tokens) {
         if (name.includes(t)) score += 2;

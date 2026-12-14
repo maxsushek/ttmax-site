@@ -124,17 +124,12 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
           ov,
         ));
     let what: string | null = r.source === "blog-consult" ? r.product : null;
-    let more = 0;
-    const first = o?.order_items?.length
-      ? {
-          name: `${o.order_items[0]!.brand} ${o.order_items[0]!.model}`.trim(),
-          qty: o.order_items[0]!.qty,
-        }
-      : lineItems[0];
-    if (first) {
-      what = `${first.name}${first.qty > 1 ? ` ×${first.qty}` : ""}`;
-      more = (o?.order_items?.length ?? lineItems.length) - 1;
-    }
+    const names = o?.order_items?.length
+      ? o.order_items.map((i) => ({ name: `${i.brand} ${i.model}`.trim(), qty: i.qty }))
+      : lineItems;
+    const first = names[0];
+    if (first) what = `${first.name}${first.qty > 1 ? ` ×${first.qty}` : ""}`;
+    const more = Math.max(0, names.length - 1);
     return {
       id: r.id,
       number: r.lead_number,
@@ -159,6 +154,12 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
           : Number(r.value_uah),
       what,
       more,
+      rest: more
+        ? names
+            .slice(1)
+            .map((i) => i.name)
+            .join(" · ")
+        : null,
       order: o
         ? {
             status: o.status,
