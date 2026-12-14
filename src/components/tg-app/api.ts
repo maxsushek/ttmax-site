@@ -1,6 +1,12 @@
 // src/components/tg-app/api.ts
 // Запити мини-застосунку до /api/tg/*: кожен несе підписаний Telegram рядок initData.
-import type { TgError, TgLeadDetail, TgLeadsResponse, TgPatch } from "@/lib/tg-app/types";
+import type {
+  TgError,
+  TgLeadDetail,
+  TgLeadsResponse,
+  TgPatch,
+  TgProduct,
+} from "@/lib/tg-app/types";
 
 export class ApiError extends Error {
   constructor(
@@ -18,7 +24,11 @@ async function call<T>(initData: string, path: string, init?: RequestInit): Prom
     res = await fetch(path, {
       ...init,
       cache: "no-store",
-      headers: { Authorization: `tma ${initData}`, "Content-Type": "application/json", ...init?.headers },
+      headers: {
+        Authorization: `tma ${initData}`,
+        "Content-Type": "application/json",
+        ...init?.headers,
+      },
     });
   } catch {
     throw new ApiError(0, "network");
@@ -30,7 +40,16 @@ async function call<T>(initData: string, path: string, init?: RequestInit): Prom
 
 export const fetchLeads = (initData: string) => call<TgLeadsResponse>(initData, "/api/tg/leads");
 
-export const fetchLead = (initData: string, id: string) => call<TgLeadDetail>(initData, `/api/tg/leads/${id}`);
+export const fetchLead = (initData: string, id: string) =>
+  call<TgLeadDetail>(initData, `/api/tg/leads/${id}`);
+
+export const searchProducts = (initData: string, q: string, signal?: AbortSignal) =>
+  call<{ items: TgProduct[] }>(initData, `/api/tg/products?q=${encodeURIComponent(q)}`, {
+    signal,
+  }).then((r) => r.items);
 
 export const patchLead = (initData: string, id: string, patch: TgPatch) =>
-  call<TgLeadDetail>(initData, `/api/tg/leads/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+  call<TgLeadDetail>(initData, `/api/tg/leads/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });

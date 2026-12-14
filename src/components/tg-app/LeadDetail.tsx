@@ -12,6 +12,7 @@ import type {
   TgLeadItem,
   TgLine,
   TgPatch,
+  TgProduct,
   TgTouch,
   TouchChannel,
   TouchOutcome,
@@ -25,7 +26,8 @@ import {
   type ContactActions,
   type ContactStep,
 } from "./Contacts";
-import { ApiError, fetchLead, patchLead } from "./api";
+import { ApiError, fetchLead, patchLead, searchProducts } from "./api";
+import { AddItemButton, ItemSheet, Lines, type ItemSheetMode } from "./Items";
 import {
   LEAD_META,
   ORDER_META,
@@ -47,7 +49,6 @@ import {
 } from "./format";
 import {
   IconArrowUpRight,
-  IconBag,
   IconCard,
   IconCopy,
   IconMail,
@@ -168,7 +169,10 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
           "error",
           e instanceof ApiError && e.status === 0
             ? "Немає звʼязку — спробуйте ще раз"
-            : "Не вдалося зберегти",
+            : // 409 — сервер пояснює словами («Це остання позиція…»), показуємо як є.
+              e instanceof ApiError && e.status === 409 && e.code
+              ? e.code
+              : "Не вдалося зберегти",
         );
         busyRef.current = false;
         await load(true);
@@ -223,6 +227,11 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
       wa?.offEvent("activated", check);
     };
   }, [id]);
+
+  const search = useCallback(
+    (q: string, signal: AbortSignal) => searchProducts(initData, q, signal),
+    [initData],
+  );
 
   const act: ContactActions = {
     touch: (channel, outcome, next) => {
@@ -334,6 +343,7 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
             onLocal={setDetail}
             now={now}
             onStep={setStep}
+            search={search}
           />
         ) : (
           <BodySkeleton />
@@ -618,6 +628,7 @@ function Body({
   onLocal,
   now,
   onStep,
+  search,
 }: {
   detail: TgLeadDetail;
   busy: string | null;
@@ -626,10 +637,22 @@ function Body({
   onLocal: (d: TgLeadDetail) => void;
   now: number;
   onStep: (s: ContactStep) => void;
+  search: (q: string, signal: AbortSignal) => Promise<TgProduct[]>;
 }) {
   const { lead, order } = detail;
 
   const [closing, setClosing] = useState<LeadExit | null>(null);
+  const [itemSheet, setItemSheet] = useState<ItemSheetMode | null>(null);
+  // Після зміни складу — нова сума в підказці: чек заявки або «разом» замовлення.
+  const sumText = (d: TgLeadDetail) =>
+    d.order
+      ? ` · разом ${uah(d.order.total)}`
+      : d.lead.value !== null
+        ? ` · чек ${uah(d.lead.value)}`
+        : "";
+  const itemsLocked = Boolean(
+    order && (order.status === "cancelled" || order.status === "refunded"),
+  );
 
   const changeLead = async (s: LeadStatus) => {
     if (s === lead.status || busy) return;
@@ -751,22 +774,83 @@ function Body({
         />
       )}
 
-      {order ? (
-        <OrderBlock i={i++} order={order} />
-      ) : lead.article ? (
+      {!order && lead.article && (
         <Section i={i++} title="Підбір зі статті">
           <p className="text-[16px] font-medium leading-snug text-white">{lead.article}</p>
           <p className="mt-2 text-[13px] text-[#8E8E93]">
             Клієнт читав статтю й попросив допомогти з вибором.
           </p>
         </Section>
-      ) : lead.lines.length ? (
-        <Section i={i++} title={lead.source === "cart-quick-order" ? "Кошик" : "Товар"}>
-          <Lines lines={lead.lines} />
-        </Section>
-      ) : null}
+      )}
 
-      {!order && lead.status !== "unqualified" && (
+      {order ? (
+        <OrderBlock
+          i={i++}
+          order={order}
+          busy={busy === "items"}
+          onEdit={itemsLocked ? undefined : (line) => setItemSheet({ kind: "edit", line })}
+          onAdd={itemsLocked ? undefined : () => setItemSheet({ kind: "add" })}
+        />
+      ) : (
+        <Section
+          i={i++}
+          title={lead.lines.length ? `Товари · ${lead.lines.length}` : "Товари"}
+          aside={busy === "items" ? <Spinner className="text-[#8E8E93]" /> : null}
+        >
+          {lead.lines.length ? (
+            <Lines lines={lead.lines} onEdit={(line) => setItemSheet({ kind: "edit", line })} />
+          ) : (
+            <p className="text-[13.5px] leading-relaxed text-[#8E8E93]">
+              Що бере клієнт — додайте, і чек порахується сам.
+            </p>
+          )}
+          <AddItemButton
+            onClick={() => setItemSheet({ kind: "add" })}
+            disabled={busy === "items"}
+          />
+          {lead.valueFromLines && lead.value !== null && (
+            <div className="mt-5 flex items-baseline justify-between border-t border-white/[0.07] pt-4">
+              <span className="tg-label">{VALUE_TITLE[lead.status] ?? "Очікуваний чек"}</span>
+              <span
+                className="tg-num text-[28px] font-semibold tracking-[-0.02em] text-white"
+                style={{ color: lead.status === "won" ? "#3DDC97" : undefined }}
+              >
+                {num(lead.value)}{" "}
+                <span className="text-[16px] font-medium text-[#8E8E93]">грн</span>
+              </span>
+            </div>
+          )}
+        </Section>
+      )}
+
+      {itemSheet && (
+        <ItemSheet
+          key={itemSheet.kind === "edit" ? itemSheet.line.key : "add"}
+          mode={itemSheet}
+          isOrder={Boolean(order)}
+          search={search}
+          onClose={() => setItemSheet(null)}
+          onAdd={(d) => {
+            setItemSheet(null);
+            void mutate({ op: "addItem", ...d }, "items", (r) => `Додано${sumText(r)}`);
+          }}
+          onSave={(key, qty, price) => {
+            setItemSheet(null);
+            void mutate(
+              { op: "updateItem", key, qty, price },
+              "items",
+              (r) => `Збережено${sumText(r)}`,
+            );
+          }}
+          onRemove={(key) => {
+            setItemSheet(null);
+            void mutate({ op: "removeItem", key }, "items", (r) => `Прибрано${sumText(r)}`);
+          }}
+        />
+      )}
+
+      {/* Чек руками — лише коли товарів із ціною немає (консультація); інакше він рахується з них. */}
+      {!order && lead.status !== "unqualified" && !lead.valueFromLines && (
         <ValueBlock
           i={i++}
           key={lead.id}
@@ -1384,66 +1468,28 @@ function NotesBlock({
 
 /* ---------------- Замовлення / товари ---------------- */
 
-function Lines({ lines }: { lines: TgLine[] }) {
+function OrderBlock({
+  i,
+  order,
+  busy,
+  onEdit,
+  onAdd,
+}: {
+  i: number;
+  order: NonNullable<TgLeadDetail["order"]>;
+  busy: boolean;
+  /** Немає — замовлення скасоване, склад не правиться. */
+  onEdit?: (line: TgLine) => void;
+  onAdd?: () => void;
+}) {
   return (
-    <ul className="space-y-3">
-      {lines.map((it, n) => (
-        <li key={`${it.name}:${n}`}>
-          <button
-            type="button"
-            disabled={!it.url}
-            onClick={() => it.url && openExternal(it.url)}
-            className="tg-press flex w-full items-center gap-3.5 text-left disabled:cursor-default"
-          >
-            <span
-              className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl ${
-                it.photo ? "bg-white" : "border border-white/[0.07] bg-white/[0.03] text-[#5A5A60]"
-              }`}
-            >
-              {it.photo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- мініатюра з Cloudinary, вже потрібного розміру
-                <img
-                  src={it.photo}
-                  alt=""
-                  width={64}
-                  height={64}
-                  className="h-full w-full object-contain p-1"
-                  loading="lazy"
-                />
-              ) : (
-                <IconBag size={22} />
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 text-[15px] font-medium leading-snug text-white">
-                {it.name}
-              </span>
-              <span className="mt-0.5 flex items-center gap-1 text-[12.5px] text-[#8E8E93]">
-                ×{it.qty}
-                {it.url && (
-                  <>
-                    <span className="text-[#5A5A60]">·</span> на сайті{" "}
-                    <IconArrowUpRight size={12} />
-                  </>
-                )}
-              </span>
-            </span>
-            {it.total !== null && (
-              <span className="tg-num shrink-0 text-[15px] font-semibold text-white">
-                {uah(it.total)}
-              </span>
-            )}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function OrderBlock({ i, order }: { i: number; order: NonNullable<TgLeadDetail["order"]> }) {
-  return (
-    <Section i={i} title={`Склад · ${order.lines.length}`}>
-      <Lines lines={order.lines} />
+    <Section
+      i={i}
+      title={`Склад · ${order.lines.length}`}
+      aside={busy ? <Spinner className="text-[#8E8E93]" /> : null}
+    >
+      <Lines lines={order.lines} onEdit={onEdit} />
+      {onAdd && <AddItemButton onClick={onAdd} disabled={busy} />}
       <div className="mt-5 space-y-3 border-t border-white/[0.07] pt-4 text-[14px]">
         <Row
           icon={<IconTruck size={16} />}

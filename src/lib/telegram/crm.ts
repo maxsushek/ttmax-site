@@ -9,8 +9,15 @@
 // Вигляд карток і кнопок — lib/telegram/cards.ts.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, LeadStatus, OrderStatus } from "@/lib/supabase/types";
-import { ORDER_TO_LEAD, leadAllowed, leadExits, leadToOrder, paymentMethodFor } from "@/lib/crm/status";
+import {
+  ORDER_TO_LEAD,
+  leadAllowed,
+  leadExits,
+  leadToOrder,
+  paymentMethodFor,
+} from "@/lib/crm/status";
 import { REASON_MAX } from "@/lib/crm/lead-fields";
+import { settleLeadItems } from "@/lib/crm/lead-items";
 import { refreshLeadCard, refreshOrderCard } from "./cards";
 
 type Sb = SupabaseClient<Database>;
@@ -19,7 +26,11 @@ type LeadLite = { id: string; status: LeadStatus; source: string; lead_number: s
 type OrderLite = { id: string; status: OrderStatus; order_number: string };
 
 async function getLead(sb: Sb, id: string): Promise<LeadLite | null> {
-  const { data } = await sb.from("leads").select("id, status, source, lead_number").eq("id", id).maybeSingle();
+  const { data } = await sb
+    .from("leads")
+    .select("id, status, source, lead_number")
+    .eq("id", id)
+    .maybeSingle();
   return (data as unknown as LeadLite) ?? null;
 }
 
@@ -39,7 +50,11 @@ export async function signLeadEvent(sb: Sb, leadId: string, by: string): Promise
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (data) await sb.from("lead_events").update({ changed_by: by.slice(0, 80) }).eq("id", (data as { id: string }).id);
+  if (data)
+    await sb
+      .from("lead_events")
+      .update({ changed_by: by.slice(0, 80) })
+      .eq("id", (data as { id: string }).id);
 }
 
 async function signOrderEvent(sb: Sb, orderId: string, by: string): Promise<void> {
@@ -50,11 +65,20 @@ async function signOrderEvent(sb: Sb, orderId: string, by: string): Promise<void
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (data) await sb.from("order_events").update({ changed_by: by.slice(0, 80) }).eq("id", (data as { id: string }).id);
+  if (data)
+    await sb
+      .from("order_events")
+      .update({ changed_by: by.slice(0, 80) })
+      .eq("id", (data as { id: string }).id);
 }
 
 /** Статус заявки з Telegram. Для копії замовлення — міняє й саме замовлення. */
-export async function setLeadStatus(sb: Sb, leadId: string, status: LeadStatus, by: string): Promise<boolean> {
+export async function setLeadStatus(
+  sb: Sb,
+  leadId: string,
+  status: LeadStatus,
+  by: string,
+): Promise<boolean> {
   const l = await getLead(sb, leadId);
   if (!l) return false;
   // Ті самі правила, що й на кнопках: «Не викупив» не можна поставити заявці, з якою ще не говорили.
@@ -63,6 +87,9 @@ export async function setLeadStatus(sb: Sb, leadId: string, status: LeadStatus, 
     const { error } = await sb.from("leads").update({ status }).eq("id", leadId);
     if (error) return false;
     await signLeadEvent(sb, leadId, by);
+    // «Замовив» / «Купив» без чека → фіксуємо склад і суму з каталогу (інакше виручка — нуль).
+    if (status === "in_progress" || status === "won")
+      await settleLeadItems(sb, leadId).catch(() => undefined);
   }
   await syncAfterLeadChange(sb, leadId, by);
   return true;
@@ -93,7 +120,12 @@ export async function closeLead(
 }
 
 /** Статус замовлення з Telegram + його копії в CRM. */
-export async function setOrderStatus(sb: Sb, orderId: string, status: OrderStatus, by: string): Promise<boolean> {
+export async function setOrderStatus(
+  sb: Sb,
+  orderId: string,
+  status: OrderStatus,
+  by: string,
+): Promise<boolean> {
   const o = await getOrder(sb, { id: orderId });
   if (!o) return false;
   if (o.status !== status) {
@@ -101,10 +133,17 @@ export async function setOrderStatus(sb: Sb, orderId: string, status: OrderStatu
     if (error) return false;
     await signOrderEvent(sb, orderId, by);
   }
-  const { data: mirror } = await sb.from("leads").select("id, status").eq("lead_number", o.order_number).maybeSingle();
+  const { data: mirror } = await sb
+    .from("leads")
+    .select("id, status")
+    .eq("lead_number", o.order_number)
+    .maybeSingle();
   const m = mirror as { id: string; status: LeadStatus } | null;
   if (m && m.status !== ORDER_TO_LEAD[status]) {
-    const { error } = await sb.from("leads").update({ status: ORDER_TO_LEAD[status] }).eq("id", m.id);
+    const { error } = await sb
+      .from("leads")
+      .update({ status: ORDER_TO_LEAD[status] })
+      .eq("id", m.id);
     if (!error) await signLeadEvent(sb, m.id, by);
   }
   await refreshOrderCard(sb, orderId);
@@ -117,7 +156,11 @@ export async function setOrderStatus(sb: Sb, orderId: string, status: OrderStatu
  * під карткою в чаті — тому картку перемальовуємо.
  */
 export async function setOrderPayment(sb: Sb, orderId: string, prepaid: boolean): Promise<boolean> {
-  const { data } = await sb.from("orders").select("id, payment_method, delivery_method").eq("id", orderId).maybeSingle();
+  const { data } = await sb
+    .from("orders")
+    .select("id, payment_method, delivery_method")
+    .eq("id", orderId)
+    .maybeSingle();
   const o = data as { id: string; payment_method: string; delivery_method: string } | null;
   if (!o) return false;
   const method = paymentMethodFor(prepaid, o.delivery_method);

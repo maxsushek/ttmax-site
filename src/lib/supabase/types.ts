@@ -46,9 +46,18 @@ export type LeadRow = {
   next_action_at: string | null;
   next_action: NextAction | null;
   next_action_note: string | null;
+  /**
+   * Склад заявки (міграція 0015): що бере клієнт, кількість і ціна за одиницю, грн.
+   * null — ще не правили: склад береться з форми (товар швидкого замовлення / кошик).
+   * У копії замовлення не використовується — там склад у order_items.
+   */
+  items?: LeadItem[] | null;
 };
 
 export type NextAction = "call" | "message" | "postpone";
+
+/** Позиція заявки (leads.items). slug — товар каталогу; null — свій рядок менеджера. */
+export type LeadItem = { id: string; slug: string | null; name: string; qty: number; price: number | null };
 
 export type LeadInsert = {
   id?: string;
@@ -71,6 +80,7 @@ export type LeadInsert = {
   next_action_at?: string | null;
   next_action?: NextAction | null;
   next_action_note?: string | null;
+  items?: LeadItem[] | null;
 };
 
 /** Журнал контактів (міграція 0014): кожен дзвінок і повідомлення з результатом. */

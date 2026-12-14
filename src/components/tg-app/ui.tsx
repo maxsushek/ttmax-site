@@ -1,6 +1,14 @@
 "use client";
 // src/components/tg-app/ui.tsx — спільні елементи мини-застосунку CRM у стилі візитки TT-MAX.
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { PINK, initials, type StatusMeta } from "./format";
 import { IconCheck } from "./icons";
 
@@ -49,10 +57,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
+      {/* Над плаваючою кнопкою «Подзвонити» (52 px + 20 px відступ), щоб її не перекривати. */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
-        style={{ bottom: "calc(20px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))" }}
+        className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4"
+        style={{
+          bottom: "calc(84px + var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
+        }}
       >
         {toast && (
           <div
@@ -63,7 +74,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               className="flex h-6 w-6 items-center justify-center rounded-full text-white"
               style={{ background: toast.kind === "ok" ? PINK : "#FF6B6B" }}
             >
-              {toast.kind === "ok" ? <IconCheck size={14} strokeWidth={2.5} /> : <span className="text-[13px] font-bold">!</span>}
+              {toast.kind === "ok" ? (
+                <IconCheck size={14} strokeWidth={2.5} />
+              ) : (
+                <span className="text-[13px] font-bold">!</span>
+              )}
             </span>
             {toast.text}
           </div>
@@ -85,7 +100,10 @@ export function StatusTag({ meta, size = "sm" }: { meta: StatusMeta; size?: "sm"
       }`}
       style={{ color: meta.color }}
     >
-      <span className="h-[7px] w-[7px] rounded-full" style={{ background: meta.color, boxShadow: `0 0 10px ${meta.color}` }} />
+      <span
+        className="h-[7px] w-[7px] rounded-full"
+        style={{ background: meta.color, boxShadow: `0 0 10px ${meta.color}` }}
+      />
       {meta.label}
     </span>
   );
@@ -93,7 +111,17 @@ export function StatusTag({ meta, size = "sm" }: { meta: StatusMeta; size?: "sm"
 
 /* ---------------- Аватар з ініціалами ---------------- */
 
-export function Avatar({ name, color, size = 44, glow = false }: { name: string; color: string; size?: number; glow?: boolean }) {
+export function Avatar({
+  name,
+  color,
+  size = 44,
+  glow = false,
+}: {
+  name: string;
+  color: string;
+  size?: number;
+  glow?: boolean;
+}) {
   return (
     <span
       className="flex shrink-0 items-center justify-center rounded-full font-semibold tracking-wide text-white"
@@ -165,7 +193,15 @@ export function Spinner({ className = "" }: { className?: string }) {
 
 /* ---------------- Повноекранне повідомлення ---------------- */
 
-export function Notice({ title, text, action }: { title: string; text: ReactNode; action?: ReactNode }) {
+export function Notice({
+  title,
+  text,
+  action,
+}: {
+  title: string;
+  text: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="tg-fade flex min-h-[80vh] flex-col items-center justify-center px-8 text-center">
       <div className="mb-8">
@@ -240,7 +276,10 @@ export function Sheet({
   children: ReactNode;
 }) {
   return (
-    <div className="tg-fade fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm" onClick={onClose}>
+    <div
+      className="tg-fade fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+    >
       <div
         className="tg-rise mx-auto w-full max-w-[560px] rounded-t-[28px] border-t border-white/[0.08] bg-[#111113] px-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))] pt-3"
         onClick={(e) => e.stopPropagation()}

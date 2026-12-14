@@ -1,14 +1,26 @@
 // src/lib/tg-app/types.ts
 // Дані, якими обмінюються /api/tg/* і екрани мини-застосунку CRM (components/tg-app).
 // Лише типи й чисті константи — файл імпортує і сервер, і клієнт.
-import type { LeadStatus, NextAction, OrderStatus, TouchChannel, TouchOutcome } from "@/lib/supabase/types";
+import type {
+  LeadStatus,
+  NextAction,
+  OrderStatus,
+  TouchChannel,
+  TouchOutcome,
+} from "@/lib/supabase/types";
 import type { GoChannel } from "./go";
 import type { OrderFlow } from "@/lib/crm/status";
 
 export type { LeadStatus, OrderStatus, OrderFlow, NextAction, TouchChannel, TouchOutcome };
 
 /** Запис журналу контактів (дзвінок чи повідомлення). */
-export type TgTouch = { at: string; channel: TouchChannel; outcome: TouchOutcome; by: string | null; note: string | null };
+export type TgTouch = {
+  at: string;
+  channel: TouchChannel;
+  outcome: TouchOutcome;
+  by: string | null;
+  note: string | null;
+};
 
 /** Наступний крок; postpone — «зацікавлений, але пізніше» (відкладено до дати). */
 export type TgNext = { kind: NextAction; at: string; note: string | null } | null;
@@ -42,7 +54,30 @@ export type TgLeadItem = {
 
 export type TgLeadsResponse = { items: TgLeadItem[]; me: { name: string } };
 
-export type TgLine = { name: string; qty: number; total: number | null; url: string | null; photo: string | null };
+/**
+ * Позиція заявки чи замовлення. key — id для правки (leads.items / order_items); null — не правиться.
+ * price — за одиницю, total — за рядок; null — ціни немає (менеджер уточнює).
+ */
+export type TgLine = {
+  key: string | null;
+  slug: string | null;
+  name: string;
+  qty: number;
+  price: number | null;
+  total: number | null;
+  url: string | null;
+  photo: string | null;
+};
+
+/** Товар каталогу в пошуку «Додати товар» (/api/tg/products). */
+export type TgProduct = {
+  slug: string;
+  name: string;
+  price: number | null;
+  inStock: boolean;
+  onOrder: boolean;
+  photo: string | null;
+};
 
 export type TgEvent = {
   at: string;
@@ -70,8 +105,10 @@ export type TgLeadDetail = {
     notes: string | null;
     qualificationReason: string | null;
     lossReason: string | null;
-    /** Товар швидкого замовлення або склад «1 клік» з кошика. */
+    /** Склад заявки: товар швидкого замовлення, кошик «1 клік» або додане менеджером. */
     lines: TgLine[];
+    /** Чек рахується з товарів (є позиції з ціною) — тоді суму руками не вписують. */
+    valueFromLines: boolean;
     /** Стаття блогу, з якої прийшов запит на підбір. */
     article: string | null;
     origin: string[];
@@ -117,6 +154,9 @@ export type TgPatch =
   | { op: "next"; kind: NextAction | null; at: string | null; note?: string | null }
   | { op: "notes"; value: string }
   | { op: "value"; value: number | null }
-  | { op: "reason"; kind: "qualification" | "loss"; value: string };
+  | { op: "reason"; kind: "qualification" | "loss"; value: string }
+  | { op: "addItem"; slug: string | null; name: string; qty: number; price: number | null }
+  | { op: "updateItem"; key: string; qty: number; price: number | null }
+  | { op: "removeItem"; key: string };
 
 export type TgError = { error: string; userId?: number };

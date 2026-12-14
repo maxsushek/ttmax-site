@@ -12,6 +12,9 @@ import {
   reportRejection,
 } from "@/lib/analytics/posthog-server";
 import { UA_PHONE } from "@/utils/phone";
+import { getOverrides } from "@/lib/catalog/overrides";
+import { derivedItems, itemsTotal } from "@/lib/crm/items";
+import type { LeadItem } from "@/lib/supabase/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -77,11 +80,34 @@ const LeadSchema = z.object({
     .optional(),
 });
 
-/** Склад кошика одним текстом — у leads.notes (його показують CRM і картка в Telegram). */
-function cartNotes(cart: NonNullable<z.infer<typeof LeadSchema>["cart"]>): string {
-  const uah = (n: number) => `${new Intl.NumberFormat("uk-UA").format(n)} грн`;
-  const lines = cart.items.map((i) => `• ${i.name} ×${i.qty} — ${uah(i.price * i.qty)}`);
-  return [`Кошик (ціни з сайту):`, ...lines, `Разом: ${uah(cart.total)}`].join("\n");
+/**
+ * Склад заявки й чек (leads.items, value_uah; lib/crm/lead-items.ts). Кошик — з цінами сайту
+ * (як бачив клієнт), товар швидкого замовлення — з ціною каталогу. Збій цін не має права
+ * зупинити заявку: тоді склад порожній, а менеджер допише його в CRM.
+ */
+async function leadItems(
+  source: string,
+  attribution: Record<string, unknown>,
+  cart: z.infer<typeof LeadSchema>["cart"],
+): Promise<{ items: LeadItem[] | null; value_uah: number | null }> {
+  if (cart) {
+    const items = cart.items.map((i, n) => ({
+      id: `c${n}`,
+      slug: i.slug ?? null,
+      name: i.name,
+      qty: i.qty,
+      price: Math.round(i.price),
+    }));
+    return { items, value_uah: Math.round(cart.total) };
+  }
+  try {
+    const items = derivedItems(source, attribution, await getOverrides());
+    return items.length
+      ? { items, value_uah: itemsTotal(items) }
+      : { items: null, value_uah: null };
+  } catch {
+    return { items: null, value_uah: null };
+  }
 }
 
 const buckets = new Map<string, { count: number; reset: number }>();
@@ -141,7 +167,11 @@ export async function POST(request: NextRequest) {
   if (!supabase) {
     console.error("[leads] supabase client unavailable");
     // Людина бачить «Дякуємо», а заявки немає ніде — тож хоч подія в PostHog.
-    reportRejection(ph, "lead_rejected", { status: 200, reason: "no_db", source: parsed.data.source });
+    reportRejection(ph, "lead_rejected", {
+      status: 200,
+      reason: "no_db",
+      source: parsed.data.source,
+    });
     return NextResponse.json({ ok: true, persisted: false });
   }
 
@@ -159,6 +189,7 @@ export async function POST(request: NextRequest) {
   // (і в наявних рядках) — "uk". Значення коректне для БД; тип лишаємо не чіпати (він
   // спільний з іншими таблицями, де 'ua' валідний).
   const dbLocale = localeToLang[parsed.data.locale] as "ua" | "ru";
+  const { items, value_uah } = await leadItems(parsed.data.source, attribution, parsed.data.cart);
 
   const { data: leadRow, error } = await supabase
     .from("leads")
@@ -178,9 +209,9 @@ export async function POST(request: NextRequest) {
               .map((i) => ({ slug: i.slug, name: i.name, qty: i.qty })),
           }
         : attribution,
-      ...(parsed.data.cart
-        ? { notes: cartNotes(parsed.data.cart), value_uah: Math.round(parsed.data.cart.total) }
-        : {}),
+      // Склад кошика раніше писався текстом у notes; тепер — у items (його показують CRM,
+      // мини-застосунок і картка в Telegram), а нотатки лишаються менеджеру.
+      ...(items ? { items, value_uah } : {}),
     })
     .select("id, lead_number")
     .single();

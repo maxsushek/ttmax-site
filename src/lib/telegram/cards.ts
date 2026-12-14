@@ -30,17 +30,29 @@ import {
 import { getProductBySlug, getMinPrice } from "@/data/catalog";
 import { applyOverrides, getOverrides } from "@/lib/catalog/overrides";
 import { productPageUrl, slugFromProductId } from "@/lib/catalog/product-url";
+import { readItems } from "@/lib/crm/items";
 import { siteConfig } from "@/config/site";
 import { getMediaMap, pickPrimary } from "@/lib/media/get";
 import { cldUrl } from "@/lib/cloudinary/url";
-import { botChatId, kyivTime, tg, tgEsc, tgEscAttr, type InlineButton, type InlineKeyboard } from "./bot";
+import {
+  botChatId,
+  kyivTime,
+  tg,
+  tgEsc,
+  tgEscAttr,
+  type InlineButton,
+  type InlineKeyboard,
+} from "./bot";
 
 type Sb = SupabaseClient<Database>;
 
 /* ---------------- Дрібниці форматування ---------------- */
 
 /** 12500 → «12 500 грн» (без Intl/ICU). */
-const uah = (n: number) => `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} грн`;
+const uah = (n: number) =>
+  `${Math.round(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, " ")} грн`;
 
 const link = (url: string | null | undefined, text: string) =>
   url ? `<a href="${tgEscAttr(url)}">${tgEsc(text)}</a>` : tgEsc(text);
@@ -54,7 +66,11 @@ export function phone(raw: string): string {
 
 const LANG: Record<string, string> = { uk: "🇺🇦 UA", ua: "🇺🇦 UA", ru: "🇷🇺 RU" };
 
-export const DELIVERY: Record<string, string> = { np: "Нова Пошта", ukrposhta: "Укрпошта", pickup: "Самовивіз" };
+export const DELIVERY: Record<string, string> = {
+  np: "Нова Пошта",
+  ukrposhta: "Укрпошта",
+  pickup: "Самовивіз",
+};
 export const PAYMENT: Record<string, string> = {
   cod: "Накладений платіж",
   prepay: "Передоплата",
@@ -93,20 +109,25 @@ const HTML_FMT: Fmt = { link, esc: tgEsc };
 const PLAIN_FMT: Fmt = { link: (_url, text) => text, esc: (s) => s };
 
 /** Сторінка входу + джерело (utm, рекламний клік або сайт-реферер) — одним рядком. */
-function describeTouch(t: {
-  landing: string | null;
-  utm: string | null;
-  medium: string | null;
-  gclid: string | null;
-  fbclid: string | null;
-  referrer: string | null;
-}, f: Fmt = HTML_FMT): string | null {
+function describeTouch(
+  t: {
+    landing: string | null;
+    utm: string | null;
+    medium: string | null;
+    gclid: string | null;
+    fbclid: string | null;
+    referrer: string | null;
+  },
+  f: Fmt = HTML_FMT,
+): string | null {
   const parts: string[] = [];
   if (t.landing) {
     try {
       const u = new URL(t.landing, siteConfig.url);
       const path = decodeURIComponent(u.pathname).replace(/\/$/, "") || "/";
-      parts.push(f.link(`${siteConfig.url}${u.pathname}`, path.length > 48 ? `${path.slice(0, 47)}…` : path));
+      parts.push(
+        f.link(`${siteConfig.url}${u.pathname}`, path.length > 48 ? `${path.slice(0, 47)}…` : path),
+      );
     } catch {
       /* битий URL — пропускаємо */
     }
@@ -136,28 +157,38 @@ function describeTouch(t: {
  * (visit_*, attribution.ts), а перший — під ним, лише якщо він інший. Старі заявки без
  * visit_* показуються як раніше.
  */
-function originLine(attr: Record<string, unknown> | null | undefined, f: Fmt = HTML_FMT): string | null {
+function originLine(
+  attr: Record<string, unknown> | null | undefined,
+  f: Fmt = HTML_FMT,
+): string | null {
   if (!attr) return null;
   // Замовлення, внесене вручну (продаж наживо знайомим, спецціна) — без сторінки входу й джерела.
   if (attr.channel === "offline") return "🤝 Продаж наживо (внесено вручну)";
-  const str = (k: string) => (typeof attr[k] === "string" && (attr[k] as string).trim() ? (attr[k] as string).trim() : null);
-  const first = describeTouch({
-    landing: str("landing_page"),
-    utm: str("utm_source"),
-    medium: str("utm_medium"),
-    gclid: str("gclid"),
-    fbclid: str("fbclid"),
-    referrer: str("referrer"),
-  }, f);
+  const str = (k: string) =>
+    typeof attr[k] === "string" && (attr[k] as string).trim() ? (attr[k] as string).trim() : null;
+  const first = describeTouch(
+    {
+      landing: str("landing_page"),
+      utm: str("utm_source"),
+      medium: str("utm_medium"),
+      gclid: str("gclid"),
+      fbclid: str("fbclid"),
+      referrer: str("referrer"),
+    },
+    f,
+  );
   if (!str("visit_landing")) return first ? `📍 ${first}` : null;
-  const visit = describeTouch({
-    landing: str("visit_landing"),
-    utm: str("visit_utm_source"),
-    medium: str("visit_utm_medium"),
-    gclid: str("visit_gclid"),
-    fbclid: str("visit_fbclid"),
-    referrer: str("visit_referrer"),
-  }, f);
+  const visit = describeTouch(
+    {
+      landing: str("visit_landing"),
+      utm: str("visit_utm_source"),
+      medium: str("visit_utm_medium"),
+      gclid: str("visit_gclid"),
+      fbclid: str("visit_fbclid"),
+      referrer: str("visit_referrer"),
+    },
+    f,
+  );
   const L: string[] = [];
   if (visit) L.push(`📍 ${visit}`);
   if (first && first !== visit) L.push(`🕐 Перший візит: ${first}`);
@@ -174,7 +205,9 @@ type Last = { by: string | null; at: string } | null;
 function statusLine(icon: string, label: string, last: Last): string {
   // «Імʼя (Telegram)» → «Імʼя»; «mail@x.com (CRM)» → «mail».
   const by =
-    last?.by && last.by !== "system" ? last.by.replace(/\s*\((Telegram|CRM)\)$/, "").replace(/@.*$/, "") : null;
+    last?.by && last.by !== "system"
+      ? last.by.replace(/\s*\((Telegram|CRM)\)$/, "").replace(/@.*$/, "")
+      : null;
   return `📌 <b>Статус: ${icon} ${label}</b>${last ? ` · ${by ? `${tgEsc(by)}, ` : ""}${kyivTime(last.at)}` : ""}`;
 }
 
@@ -182,7 +215,9 @@ function statusLine(icon: string, label: string, last: Last): string {
 
 /** «⭐ Посилання на відгук» — лише коли відгуки ввімкнені й є що оцінювати. */
 const reviewRow = (ref: string | null): InlineButton[][] =>
-  process.env.REVIEWS_SECRET && ref ? [[{ text: "⭐ Посилання на відгук", callback_data: `inv:${ref}` }]] : [];
+  process.env.REVIEWS_SECRET && ref
+    ? [[{ text: "⭐ Посилання на відгук", callback_data: `inv:${ref}` }]]
+    : [];
 
 /**
  * «📱 Картка клієнта» — відкриває мини-застосунок CRM (/tg) одразу на цій заявці.
@@ -199,7 +234,9 @@ export function appUrl(leadId?: string | null): string | null {
 const appRow = (leadId: string | null): InlineButton[][] => {
   const chat = botChatId();
   const url = leadId ? appUrl(leadId) : null;
-  return url && chat && /^\d+$/.test(chat) ? [[{ text: "📱 Картка клієнта", web_app: { url } }]] : [];
+  return url && chat && /^\d+$/.test(chat)
+    ? [[{ text: "📱 Картка клієнта", web_app: { url } }]]
+    : [];
 };
 
 /**
@@ -239,12 +276,20 @@ export function leadKeyboard(
   });
   const from = LEAD_STATUS[status].code;
   const exits = leadExits(status).map(
-    (e): InlineButton => ({ text: `${LEAD_STATUS[e.status].icon} ${e.label}`, callback_data: `lx:${from}${LEAD_STATUS[e.status].code}:${id}` }),
+    (e): InlineButton => ({
+      text: `${LEAD_STATUS[e.status].icon} ${e.label}`,
+      callback_data: `lx:${from}${LEAD_STATUS[e.status].code}:${id}`,
+    }),
   );
   // Закрита заявка: показуємо, чим закрита; відкрити знову — кнопкою етапу вище.
   const closed: InlineButton[] =
     status === "lost" || status === "unqualified"
-      ? [{ text: `● ${LEAD_STATUS[status].icon} ${leadLabel(status, inProgressAt)}`, callback_data: "noop" }]
+      ? [
+          {
+            text: `● ${LEAD_STATUS[status].icon} ${leadLabel(status, inProgressAt)}`,
+            callback_data: "noop",
+          },
+        ]
       : [];
   return {
     inline_keyboard: [
@@ -265,13 +310,20 @@ function contactLines(l: LeadFull, touches: TouchLite[]): string[] {
   const { attempts, last, total } = touchSummary(touches);
   if (last) {
     const what = `${OUTCOME_LABEL[last.outcome].toLowerCase()}${last.channel === "call" ? "" : ` (${CHANNEL_LABEL[last.channel]})`}`;
-    const head = attempts > 0 && l.status === "new" ? `Спроба ${attempts} з ${MAX_ATTEMPTS}` : `Контактів: ${total}`;
+    const head =
+      attempts > 0 && l.status === "new"
+        ? `Спроба ${attempts} з ${MAX_ATTEMPTS}`
+        : `Контактів: ${total}`;
     L.push(`☎️ ${head} · ${what}, ${kyivTime(last.at)}`);
   }
   if (l.next_action && l.next_action_at) {
     const when = kyivTime(l.next_action_at);
     const note = l.next_action_note ? ` — ${tgEsc(l.next_action_note)}` : "";
-    L.push(l.next_action === "postpone" ? `⏸ Відкладено до ${when}${note}` : `⏭ Далі: ${l.next_action === "call" ? "подзвонити" : "написати"} ${when}${note}`);
+    L.push(
+      l.next_action === "postpone"
+        ? `⏸ Відкладено до ${when}${note}`
+        : `⏭ Далі: ${l.next_action === "call" ? "подзвонити" : "написати"} ${when}${note}`,
+    );
   }
   return L;
 }
@@ -281,8 +333,14 @@ function touchRow(id: string, status: LeadStatus): InlineButton[][] {
   if (status === "won" || status === "lost" || status === "unqualified") return [];
   return [
     [
-      { text: "✅ Поговорили", callback_data: `lt:${OUTCOME_CODE.talked}${CHANNEL_CODE.call}:${id}` },
-      { text: "📵 Не взяв", callback_data: `lt:${OUTCOME_CODE.no_answer}${CHANNEL_CODE.call}:${id}` },
+      {
+        text: "✅ Поговорили",
+        callback_data: `lt:${OUTCOME_CODE.talked}${CHANNEL_CODE.call}:${id}`,
+      },
+      {
+        text: "📵 Не взяв",
+        callback_data: `lt:${OUTCOME_CODE.no_answer}${CHANNEL_CODE.call}:${id}`,
+      },
       { text: "💬 Написав", callback_data: `lw:${OUTCOME_CODE.sent}:${id}` },
     ],
   ];
@@ -290,25 +348,36 @@ function touchRow(id: string, status: LeadStatus): InlineButton[][] {
 
 /** Де написали / де відповів клієнт: «lt:<результат><канал>:<id>». */
 export function touchChannelsKeyboard(id: string, outcome: "sent" | "replied"): InlineKeyboard {
-  const ch = (c: TouchChannel): InlineButton => ({ text: CHANNEL_LABEL[c], callback_data: `lt:${OUTCOME_CODE[outcome]}${CHANNEL_CODE[c]}:${id}` });
+  const ch = (c: TouchChannel): InlineButton => ({
+    text: CHANNEL_LABEL[c],
+    callback_data: `lt:${OUTCOME_CODE[outcome]}${CHANNEL_CODE[c]}:${id}`,
+  });
   return {
     inline_keyboard: [
       [ch("viber"), ch("whatsapp")],
       [ch("telegram"), ch("sms")],
-      ...(outcome === "sent" ? [[{ text: "↩️ Клієнт відповів", callback_data: `lw:${OUTCOME_CODE.replied}:${id}` }]] : []),
+      ...(outcome === "sent"
+        ? [[{ text: "↩️ Клієнт відповів", callback_data: `lw:${OUTCOME_CODE.replied}:${id}` }]]
+        : []),
       [{ text: "← Назад", callback_data: `lb:${id}` }],
     ],
   };
 }
 
 /** Вибір причини закриття: «lr:<звідки><куди><№>:<id>», «← Назад» повертає звичайні кнопки. */
-export function leadReasonsKeyboard(id: string, from: LeadStatus, to: LeadStatus): InlineKeyboard | null {
+export function leadReasonsKeyboard(
+  id: string,
+  from: LeadStatus,
+  to: LeadStatus,
+): InlineKeyboard | null {
   const exit = leadExits(from).find((e) => e.status === to);
   if (!exit) return null;
   const code = `${LEAD_STATUS[from].code}${LEAD_STATUS[to].code}`;
   return {
     inline_keyboard: [
-      ...exit.reasons.map((r, i): InlineButton[] => [{ text: r, callback_data: `lr:${code}${i}:${id}` }]),
+      ...exit.reasons.map((r, i): InlineButton[] => [
+        { text: r, callback_data: `lr:${code}${i}:${id}` },
+      ]),
       [{ text: "← Назад", callback_data: `lb:${id}` }],
     ],
   };
@@ -385,7 +454,9 @@ type OrderFull = {
   attribution: Record<string, unknown> | null;
   tg_chat_id: number | null;
   tg_message_id: number | null;
-  order_items: { product_id: string; brand: string; model: string; qty: number; line_total_uah: number }[] | null;
+  order_items:
+    | { product_id: string; brand: string; model: string; qty: number; line_total_uah: number }[]
+    | null;
 };
 
 type LeadFull = {
@@ -406,6 +477,8 @@ type LeadFull = {
   next_action: NextAction | null;
   next_action_at: string | null;
   next_action_note: string | null;
+  /** Склад заявки (міграція 0015, lib/crm/items.ts). */
+  items: unknown;
   tg_chat_id: number | null;
   tg_message_id: number | null;
 };
@@ -414,8 +487,9 @@ type LeadFull = {
 // інакше вибірка впаде й картки замовлень перестануть приходити (подія telegram_card_failed).
 const ORDER_COLS =
   "id, order_number, created_at, customer_name, customer_phone, customer_email, locale, delivery_method, delivery_city, delivery_branch, payment_method, subtotal_uah, shipping_uah, total_uah, promo_code, promo_percent, discount_uah, comment, status, attribution, tg_chat_id, tg_message_id, order_items(product_id, brand, model, qty, line_total_uah)";
+// ⚠️ items — міграція 0015: накатити її ДО деплою, інакше картки заявок перестануть приходити.
 const LEAD_COLS =
-  "id, lead_number, created_at, name, phone, email, source, locale, status, attribution, value_uah, notes, in_progress_at, loss_reason, next_action, next_action_at, next_action_note, tg_chat_id, tg_message_id";
+  "id, lead_number, created_at, name, phone, email, source, locale, status, attribution, value_uah, notes, in_progress_at, loss_reason, next_action, next_action_at, next_action_note, items, tg_chat_id, tg_message_id";
 
 const crmUrl = (path: string) => `${siteConfig.url}/admin/leads${path}`;
 
@@ -431,7 +505,9 @@ export function orderText(o: OrderFull, last: Last, leadId: string | null): stri
   L.push("", "🛒 <b>Товари</b>");
   for (const it of o.order_items ?? []) {
     const url = productPageUrl(slugFromProductId(it.product_id));
-    L.push(`• ${link(url, `${it.brand} ${it.model}`)} ×${it.qty} — ${uah(Number(it.line_total_uah))}`);
+    L.push(
+      `• ${link(url, `${it.brand} ${it.model}`.trim())} ×${it.qty} — ${uah(Number(it.line_total_uah))}`,
+    );
   }
 
   const place = [o.delivery_city, o.delivery_branch]
@@ -442,7 +518,9 @@ export function orderText(o: OrderFull, last: Last, leadId: string | null): stri
   L.push(
     "",
     `📦 ${DELIVERY[o.delivery_method] ?? tgEsc(o.delivery_method)}${
-      o.delivery_method === "pickup" ? "" : ` — ${Number(o.shipping_uah) > 0 ? uah(Number(o.shipping_uah)) : "безкоштовно"}`
+      o.delivery_method === "pickup"
+        ? ""
+        : ` — ${Number(o.shipping_uah) > 0 ? uah(Number(o.shipping_uah)) : "безкоштовно"}`
     }`,
   );
   if (place) L.push(`      ${place}`);
@@ -480,7 +558,11 @@ export async function leadText(l: LeadFull, last: Last, extra: string[] = []): P
     ? "🛒 <b>Замовлення в 1 клік (кошик)</b>"
     : fromBlog
       ? "🎯 <b>Підбір інвентарю (зі статті блогу)</b>"
-      : quick ? "⚡ <b>Швидке замовлення</b>" : l.source === "consultation" ? "📩 <b>Консультація</b>" : "📩 <b>Заявка</b>";
+      : quick
+        ? "⚡ <b>Швидке замовлення</b>"
+        : l.source === "consultation"
+          ? "📩 <b>Консультація</b>"
+          : "📩 <b>Заявка</b>";
   const L: string[] = [`${title} · <code>${tgEsc(l.lead_number)}</code>`, ""];
 
   const placeholder = /^(швидке замовлення|быстрый заказ)$/i.test(l.name.trim());
@@ -491,42 +573,76 @@ export async function leadText(l: LeadFull, last: Last, extra: string[] = []): P
   // Товар зі швидкого замовлення: посилання + актуальна ціна з каталогу (з адмінки).
   const slug = typeof l.attribution?.productSlug === "string" ? l.attribution.productSlug : null;
   const productName = typeof l.attribution?.product === "string" ? l.attribution.product : null;
+  // Склад, записаний формою чи менеджером (lib/crm/items.ts): товари з кількістю й ціною.
+  const items = readItems(l.items);
   if (fromBlog && productName) {
     L.push("", `📖 Стаття: ${tgEsc(productName)}`);
-  } else if (slug || productName) {
+  }
+  if (items?.length) {
+    L.push("", "🛒 <b>Товари</b>");
+    for (const it of items) {
+      const price = it.price === null ? " — ціну уточнити" : ` — ${uah(it.price * it.qty)}`;
+      L.push(`• ${link(productPageUrl(it.slug), it.name)} ×${it.qty}${price}`);
+    }
+  } else if (!fromBlog && (slug || productName)) {
     const p = slug ? getProductBySlug(slug) : undefined;
     let price = "";
     if (p) {
       // Ціна з адмінки (оверрайди); якщо кеш недоступний — ціна з коду, картка не падає.
       const ov = await getOverrides().catch(() => ({}));
       const ep = applyOverrides(p, ov);
-      const prices = ep.variants.map((v) => v.price).filter((n): n is number => typeof n === "number" && n > 0);
+      const prices = ep.variants
+        .map((v) => v.price)
+        .filter((n): n is number => typeof n === "number" && n > 0);
       const min = getMinPrice(ep);
       if (typeof min === "number" && min > 0) {
         price = ` — ${prices.length > 1 && Math.max(...prices) > min ? "від " : ""}${uah(min)}`;
       }
     }
-    L.push("", "🛒 <b>Товар</b>", `• ${link(productPageUrl(slug), productName ?? p?.name.ua ?? slug ?? "")}${price}`);
+    L.push(
+      "",
+      "🛒 <b>Товар</b>",
+      `• ${link(productPageUrl(slug), productName ?? p?.name.ua ?? slug ?? "")}${price}`,
+    );
   }
 
-  if (l.value_uah && Number(l.value_uah) > 0) L.push("", `💰 <b>Сума угоди: ${uah(Number(l.value_uah))}</b>`);
+  if (l.value_uah && Number(l.value_uah) > 0)
+    L.push("", `💰 <b>Сума угоди: ${uah(Number(l.value_uah))}</b>`);
   // Для кошика notes — це склад замовлення (до 30 позицій), тож не обрізаємо на 300 символах.
   const notesMax = fromCart ? 2000 : 300;
-  if (l.notes) L.push(`📝 <i>${tgEsc(l.notes.length > notesMax ? `${l.notes.slice(0, notesMax - 1)}…` : l.notes)}</i>`);
+  if (l.notes)
+    L.push(
+      `📝 <i>${tgEsc(l.notes.length > notesMax ? `${l.notes.slice(0, notesMax - 1)}…` : l.notes)}</i>`,
+    );
 
   L.push("", `${LANG[l.locale] ?? tgEsc(l.locale)} · ${kyivTime(l.created_at)}`);
   const origin = originLine(l.attribution);
   if (origin) L.push(origin);
   if (extra.length) L.push("", ...extra);
-  const closedWhy = (l.status === "lost" || l.status === "unqualified") && l.loss_reason ? ` · ${tgEsc(l.loss_reason)}` : "";
-  L.push("", statusLine(LEAD_STATUS[l.status].icon, `${leadLabel(l.status, l.in_progress_at)}${closedWhy}`, last));
+  const closedWhy =
+    (l.status === "lost" || l.status === "unqualified") && l.loss_reason
+      ? ` · ${tgEsc(l.loss_reason)}`
+      : "";
+  L.push(
+    "",
+    statusLine(
+      LEAD_STATUS[l.status].icon,
+      `${leadLabel(l.status, l.in_progress_at)}${closedWhy}`,
+      last,
+    ),
+  );
   L.push(link(crmUrl(`/${l.id}`), "Відкрити в CRM →"));
   return L.join("\n");
 }
 
 /* ---------------- Зібрати / надіслати / перемалювати ---------------- */
 
-type Card = { text: string; reply_markup: InlineKeyboard; chatId: number | null; messageId: number | null };
+type Card = {
+  text: string;
+  reply_markup: InlineKeyboard;
+  chatId: number | null;
+  messageId: number | null;
+};
 
 async function orderCard(sb: Sb, orderId: string): Promise<Card | null> {
   const { data } = await sb.from("orders").select(ORDER_COLS).eq("id", orderId).maybeSingle();
@@ -539,7 +655,13 @@ async function orderCard(sb: Sb, orderId: string): Promise<Card | null> {
   const leadId = (mirror.data as { id: string } | null)?.id ?? null;
   return {
     text: orderText(o, last, leadId),
-    reply_markup: orderKeyboard(o.id, o.status, o.order_number, leadId, orderFlow(o.payment_method, o.delivery_method)),
+    reply_markup: orderKeyboard(
+      o.id,
+      o.status,
+      o.order_number,
+      leadId,
+      orderFlow(o.payment_method, o.delivery_method),
+    ),
     chatId: o.tg_chat_id,
     messageId: o.tg_message_id,
   };
@@ -549,14 +671,17 @@ async function leadCard(sb: Sb, leadId: string): Promise<Card | null> {
   const { data } = await sb.from("leads").select(LEAD_COLS).eq("id", leadId).maybeSingle();
   const l = data as unknown as LeadFull | null;
   if (!l) return null;
-  const reviewRef = l.source !== "order" && typeof l.attribution?.productSlug === "string" ? l.lead_number : null;
+  const reviewRef =
+    l.source !== "order" && typeof l.attribution?.productSlug === "string" ? l.lead_number : null;
   const { data: tt } = await sb
     .from("lead_touches")
     .select("channel, outcome, created_at")
     .eq("lead_id", l.id)
     .order("created_at", { ascending: false })
     .limit(20);
-  const touches = ((tt ?? []) as { channel: TouchChannel; outcome: TouchOutcome; created_at: string }[]).map((t) => ({
+  const touches = (
+    (tt ?? []) as { channel: TouchChannel; outcome: TouchOutcome; created_at: string }[]
+  ).map((t) => ({
     channel: t.channel,
     outcome: t.outcome,
     at: t.created_at,
@@ -611,7 +736,12 @@ async function sendPhotos(chatId: string, items: PhotoItem[], replyTo?: number):
     const reply = replyTo ? { reply_to_message_id: replyTo } : {};
     const first = photos[0]!;
     if (photos.length === 1) {
-      await tg("sendPhoto", { chat_id: chatId, photo: first.media, caption: first.caption, ...reply });
+      await tg("sendPhoto", {
+        chat_id: chatId,
+        photo: first.media,
+        caption: first.caption,
+        ...reply,
+      });
     } else {
       // sendMediaGroup приймає 2–10 елементів.
       await tg("sendMediaGroup", { chat_id: chatId, media: photos.slice(0, 10), ...reply });
@@ -622,9 +752,16 @@ async function sendPhotos(chatId: string, items: PhotoItem[], replyTo?: number):
 }
 
 async function orderPhotoItems(sb: Sb, orderId: string): Promise<PhotoItem[]> {
-  const { data } = await sb.from("orders").select("order_items(product_id, brand, model, qty)").eq("id", orderId).maybeSingle();
-  const items = (data as { order_items: { product_id: string; brand: string; model: string; qty: number }[] | null } | null)
-    ?.order_items;
+  const { data } = await sb
+    .from("orders")
+    .select("order_items(product_id, brand, model, qty)")
+    .eq("id", orderId)
+    .maybeSingle();
+  const items = (
+    data as {
+      order_items: { product_id: string; brand: string; model: string; qty: number }[] | null;
+    } | null
+  )?.order_items;
   return (items ?? []).map((it) => ({
     slug: slugFromProductId(it.product_id),
     caption: `${it.brand} ${it.model} ×${it.qty}`,
@@ -632,7 +769,11 @@ async function orderPhotoItems(sb: Sb, orderId: string): Promise<PhotoItem[]> {
 }
 
 async function leadPhotoItems(sb: Sb, leadId: string): Promise<PhotoItem[]> {
-  const { data } = await sb.from("leads").select("source, attribution").eq("id", leadId).maybeSingle();
+  const { data } = await sb
+    .from("leads")
+    .select("source, attribution")
+    .eq("id", leadId)
+    .maybeSingle();
   const l = data as { source: string; attribution: Record<string, unknown> | null } | null;
   // «1 клік» з кошика: склад у attribution.cart_items (api/leads пише його після валідації).
   if (l?.source === "cart-quick-order") {
@@ -641,7 +782,9 @@ async function leadPhotoItems(sb: Sb, leadId: string): Promise<PhotoItem[]> {
     return raw
       .filter((i): i is { slug: string; name: string; qty: number } => {
         const o = i as Record<string, unknown>;
-        return typeof o.slug === "string" && typeof o.name === "string" && typeof o.qty === "number";
+        return (
+          typeof o.slug === "string" && typeof o.name === "string" && typeof o.qty === "number"
+        );
       })
       .map((i) => ({ slug: i.slug, caption: `${i.name} ×${i.qty}` }));
   }
@@ -652,7 +795,10 @@ async function leadPhotoItems(sb: Sb, leadId: string): Promise<PhotoItem[]> {
   return [{ slug, caption: name }];
 }
 
-async function send(card: Card, replyTo?: number): Promise<{ chatId: number; messageId: number } | null> {
+async function send(
+  card: Card,
+  replyTo?: number,
+): Promise<{ chatId: number; messageId: number } | null> {
   const chatId = botChatId();
   if (!chatId) return null;
   const msg = await tg<{ message_id: number; chat: { id: number } }>("sendMessage", {
@@ -674,7 +820,11 @@ export async function sendOrderCard(sb: Sb, orderId: string, replyTo?: number): 
   const chatId = botChatId();
   if (card && chatId) await sendPhotos(chatId, await orderPhotoItems(sb, orderId), replyTo);
   const sent = card ? await send(card, replyTo) : null;
-  if (sent) await sb.from("orders").update({ tg_chat_id: sent.chatId, tg_message_id: sent.messageId }).eq("id", orderId);
+  if (sent)
+    await sb
+      .from("orders")
+      .update({ tg_chat_id: sent.chatId, tg_message_id: sent.messageId })
+      .eq("id", orderId);
   return Boolean(sent);
 }
 
@@ -683,7 +833,11 @@ export async function sendLeadCard(sb: Sb, leadId: string, replyTo?: number): Pr
   const chatId = botChatId();
   if (card && chatId) await sendPhotos(chatId, await leadPhotoItems(sb, leadId), replyTo);
   const sent = card ? await send(card, replyTo) : null;
-  if (sent) await sb.from("leads").update({ tg_chat_id: sent.chatId, tg_message_id: sent.messageId }).eq("id", leadId);
+  if (sent)
+    await sb
+      .from("leads")
+      .update({ tg_chat_id: sent.chatId, tg_message_id: sent.messageId })
+      .eq("id", leadId);
   return Boolean(sent);
 }
 
@@ -699,7 +853,8 @@ async function redraw(card: Card | null): Promise<void> {
   });
 }
 
-export const refreshOrderCard = async (sb: Sb, orderId: string) => redraw(await orderCard(sb, orderId));
+export const refreshOrderCard = async (sb: Sb, orderId: string) =>
+  redraw(await orderCard(sb, orderId));
 export const refreshLeadCard = async (sb: Sb, leadId: string) => redraw(await leadCard(sb, leadId));
 
 /** Картка за номером: TT-… — замовлення, Z-… — заявка. false — не знайдено або не надіслано. */

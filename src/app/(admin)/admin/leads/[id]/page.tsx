@@ -13,6 +13,7 @@ import { AttributionPanel } from "./attribution-panel";
 import { Timeline } from "./timeline";
 import type { LeadEventRow, LeadRow, LeadTouchRow } from "@/lib/supabase/types";
 import { NextStepCard } from "./next-step";
+import { ItemsCard } from "./items-card";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -108,6 +109,8 @@ export default async function LeadDetailPage({ params }: PageProps) {
                 note={lead.next_action_note}
                 touches={touches}
               />
+
+              <ItemsCard lead={lead} />
 
               <ValueInput
                 leadId={lead.id}
