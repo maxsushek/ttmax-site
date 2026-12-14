@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentAdmin } from "@/lib/auth/admin";
-import { signLeadEvent, syncAfterLeadChange } from "@/lib/telegram/crm";
+import { closeLead, signLeadEvent, syncAfterLeadChange } from "@/lib/telegram/crm";
+import { leadAllowed } from "@/lib/crm/status";
 import { saveLeadNotes, saveLeadReason, saveLeadValue } from "@/lib/crm/lead-fields";
 import type { LeadStatus } from "@/lib/supabase/types";
 
@@ -49,6 +50,13 @@ export async function updateLeadStatusAction(
 
   const auth = await getAuthedClient();
   if (!auth.ok) return { ok: false, error: auth.error };
+
+  // Ті самі правила етапів, що в боті й мини-застосунку (lib/crm/status.ts).
+  const { data: cur } = await auth.supabase.from("leads").select("status").eq("id", leadId).maybeSingle();
+  const from = (cur as { status: LeadStatus } | null)?.status;
+  if (from && !leadAllowed(from, status)) {
+    return { ok: false, error: "Этот статус недоступен на текущем этапе" };
+  }
 
   const { error } = await auth.supabase
     .from("leads")
@@ -139,6 +147,21 @@ export async function updateLeadLossReasonAction(
   const res = await saveLeadReason(auth.supabase, leadId, "loss", reason);
   if (!res.ok) return { ok: false, error: "Не удалось сохранить причину" };
 
+  revalidate(leadId);
+  return { ok: true };
+}
+
+/** Закрити заявку з причиною — та сама функція, що в боті й мини-застосунку. */
+export async function closeLeadAction(
+  leadId: string,
+  status: "lost" | "unqualified",
+  reason: string
+): Promise<ActionResult> {
+  if (!leadId || !reason.trim()) return { ok: false, error: "Укажи причину" };
+  const auth = await getAuthedClient();
+  if (!auth.ok) return { ok: false, error: auth.error };
+  const done = await closeLead(auth.supabase, leadId, status, reason, `${auth.admin.email} (CRM)`);
+  if (!done) return { ok: false, error: "Не удалось закрыть — статус уже изменился" };
   revalidate(leadId);
   return { ok: true };
 }

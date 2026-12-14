@@ -1,7 +1,7 @@
 // src/components/tg-app/format.ts
 // Підписи, кольори й форматування для мини-застосунку CRM. Назви статусів — ті самі, що на
 // кнопках у чаті (lib/crm/status.ts); кольори — палітра візитки TT-MAX: рожевий = «треба діяти».
-import { LEAD_STATUS, ORDER_STATUS, orderLabel } from "@/lib/crm/status";
+import { LEAD_STATUS, ORDER_STATUS, leadLabel, orderLabel } from "@/lib/crm/status";
 import type { LeadStatus, OrderFlow, OrderStatus } from "@/lib/tg-app/types";
 
 export const PINK = "#F2277E";
@@ -34,7 +34,7 @@ export const LEAD_META: Record<LeadStatus, StatusMeta> = {
   lost: {
     label: LEAD_STATUS.lost.label,
     color: "#FF6B6B",
-    hint: "Відмовився, не забрав посилку, не додзвонились. Вкажіть причину.",
+    hint: "Клієнт відмовився або не вийшли на звʼязок. Причина — нижче.",
     terminal: true,
   },
   unqualified: {
@@ -46,8 +46,12 @@ export const LEAD_META: Record<LeadStatus, StatusMeta> = {
 };
 
 /** Шлях угоди (шкала етапів) і два можливі «виходи» з нього. */
-export const LEAD_PATH: LeadStatus[] = ["new", "contacted", "qualified", "in_progress", "won"];
-export const LEAD_EXITS: LeadStatus[] = ["lost", "unqualified"];
+/** Етап заявки для показу: «Відмова» після «Замовив» — «Не викупив» (як у боті й CRM). */
+export function leadMeta(status: LeadStatus, inProgressAt: string | null): StatusMeta {
+  const base = LEAD_META[status];
+  if (status !== "lost" || !inProgressAt) return base;
+  return { ...base, label: leadLabel(status, inProgressAt), hint: "Замовив, але не забрав або скасував." };
+}
 
 export const ORDER_META: Record<OrderStatus, StatusMeta> = {
   pending: { label: ORDER_STATUS.pending.label, color: PINK, hint: "Подзвоніть і підтвердіть склад, доставку й оплату." },

@@ -12,6 +12,8 @@ export type TgLeadItem = {
   number: string;
   createdAt: string;
   wonAt: string | null;
+  /** Була «Замовив» — тоді «Відмова» показуємо як «Не викупив». */
+  inProgressAt: string | null;
   name: string;
   phone: string;
   source: string;
@@ -48,6 +50,7 @@ export type TgLeadDetail = {
     source: string;
     locale: string;
     status: LeadStatus;
+    inProgressAt: string | null;
     value: number | null;
     notes: string | null;
     qualificationReason: string | null;
@@ -85,6 +88,7 @@ export type TgPatch =
   | { op: "status"; status: LeadStatus }
   | { op: "orderStatus"; status: OrderStatus }
   | { op: "payment"; prepaid: boolean }
+  | { op: "close"; status: "lost" | "unqualified"; reason: string }
   | { op: "notes"; value: string }
   | { op: "value"; value: number | null }
   | { op: "reason"; kind: "qualification" | "loss"; value: string };

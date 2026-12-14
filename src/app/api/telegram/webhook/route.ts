@@ -19,10 +19,10 @@ import { findInviteRef, findLatestByPhone, normalizePhone, type OrderInfo } from
 import { INVITE_VARIANTS, firstName, inviteCopy, type CopyLang } from "@/lib/reviews/invite-copy";
 import { getProductBySlug } from "@/data/catalog";
 import { BOT_COMMANDS, botChatId, tg, tgEsc, type InlineKeyboard } from "@/lib/telegram/bot";
-import { setLeadStatus, setOrderStatus } from "@/lib/telegram/crm";
-import { appUrl, ensureCrmMenuButton, sendCardByNumber } from "@/lib/telegram/cards";
+import { closeLead, setLeadStatus, setOrderStatus } from "@/lib/telegram/crm";
+import { appUrl, ensureCrmMenuButton, leadReasonsKeyboard, refreshLeadCard, sendCardByNumber } from "@/lib/telegram/cards";
 import { isManager } from "@/lib/tg-app/auth";
-import { LEAD_BY_CODE, LEAD_STATUS, ORDER_BY_CODE, ORDER_STATUS } from "@/lib/crm/status";
+import { LEAD_BY_CODE, LEAD_STATUS, ORDER_BY_CODE, ORDER_STATUS, leadExits } from "@/lib/crm/status";
 import type { ReviewRow } from "@/lib/supabase/types";
 
 export const runtime = "nodejs";
@@ -196,6 +196,32 @@ export async function POST(request: NextRequest) {
       }
       await tg("answerCallbackQuery", { callback_query_id: cq.id, text: done ? `Статус: ${label}` : "Не вдалося змінити статус" });
       await ensureCrmMenuButton().catch(() => undefined);
+      return ok();
+    }
+
+    // Закрити заявку: вихід (lx) → вибір причини (lr) → статус + причина; «← Назад» (lb).
+    const cx = /^(lx|lr|lb):([a-z]{0,2})(\d?):([0-9a-f-]{36})$/.exec(data);
+    if (cx?.[1] && cx[4] && chatId !== undefined && cq.message) {
+      const sb = getSupabaseServerClient({ useServiceRole: true });
+      const id = cx[4];
+      const from = cx[2]?.[0] ? LEAD_BY_CODE[cx[2][0]] : undefined;
+      const to = cx[2]?.[1] ? LEAD_BY_CODE[cx[2][1]] : undefined;
+      let note: string | undefined;
+      if (sb && cx[1] === "lx" && from && to) {
+        const kb = leadReasonsKeyboard(id, from, to);
+        if (kb) {
+          await tg("editMessageReplyMarkup", { chat_id: chatId, message_id: cq.message.message_id, reply_markup: kb });
+          note = "Оберіть причину";
+        }
+      } else if (sb && cx[1] === "lr" && from && (to === "lost" || to === "unqualified")) {
+        const reason = leadExits(from).find((e) => e.status === to)?.reasons[Number(cx[3])];
+        const done = reason ? await closeLead(sb, id, to, reason, `${who(cq.from)} (Telegram)`) : false;
+        note = done ? `Закрито: ${reason}` : "Не вдалося — статус уже змінився";
+        if (!done) await refreshLeadCard(sb, id);
+      } else if (sb && cx[1] === "lb") {
+        await refreshLeadCard(sb, id);
+      }
+      await tg("answerCallbackQuery", { callback_query_id: cq.id, text: note });
       return ok();
     }
 

@@ -13,7 +13,7 @@ import { z } from "zod";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { authTgRequest } from "@/lib/tg-app/auth";
 import { leadDetail } from "@/lib/tg-app/data";
-import { setLeadStatus, setOrderPayment, setOrderStatus } from "@/lib/telegram/crm";
+import { closeLead, setLeadStatus, setOrderPayment, setOrderStatus } from "@/lib/telegram/crm";
 import { NOTES_MAX, REASON_MAX, VALUE_MAX, saveLeadNotes, saveLeadReason, saveLeadValue } from "@/lib/crm/lead-fields";
 import type { TgError, TgLeadDetail } from "@/lib/tg-app/types";
 
@@ -30,6 +30,7 @@ const PatchSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("status"), status: z.enum(LEAD_STATUSES) }),
   z.object({ op: z.literal("orderStatus"), status: z.enum(ORDER_STATUSES) }),
   z.object({ op: z.literal("payment"), prepaid: z.boolean() }),
+  z.object({ op: z.literal("close"), status: z.enum(["lost", "unqualified"]), reason: z.string().trim().min(1).max(REASON_MAX) }),
   z.object({ op: z.literal("notes"), value: z.string().max(NOTES_MAX) }),
   z.object({ op: z.literal("value"), value: z.number().int().min(0).max(VALUE_MAX).nullable() }),
   z.object({ op: z.literal("reason"), kind: z.enum(["qualification", "loss"]), value: z.string().max(REASON_MAX) }),
@@ -83,6 +84,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     case "orderStatus": {
       const orderId = await orderIdOf(sb, id);
       if (!orderId || !(await setOrderStatus(sb, orderId, body.status, auth.by))) error = "Не вдалося змінити статус";
+      break;
+    }
+    case "close": {
+      if (!(await closeLead(sb, id, body.status, body.reason, auth.by))) error = "Не вдалося закрити — статус уже змінився";
       break;
     }
     case "payment": {

@@ -35,6 +35,7 @@ type ListRow = {
   lead_number: string;
   created_at: string;
   won_at: string | null;
+  in_progress_at: string | null;
   name: string;
   phone: string;
   source: string;
@@ -57,7 +58,7 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
   const { data, error } = await sb
     .from("leads")
     .select(
-      "id, lead_number, created_at, won_at, name, phone, source, status, value_uah, product:attribution->>product, cart:attribution->cart_items",
+      "id, lead_number, created_at, won_at, in_progress_at, name, phone, source, status, value_uah, product:attribution->>product, cart:attribution->cart_items",
     )
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
@@ -95,6 +96,7 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
       number: r.lead_number,
       createdAt: r.created_at,
       wonAt: r.won_at,
+      inProgressAt: r.in_progress_at,
       name: r.name,
       phone: r.phone,
       source: r.source,
@@ -121,6 +123,7 @@ type LeadFull = {
   source: string;
   locale: string;
   status: LeadStatus;
+  in_progress_at: string | null;
   value_uah: number | null;
   notes: string | null;
   qualification_reason: string | null;
@@ -147,7 +150,7 @@ type OrderFull = {
 };
 
 const LEAD_COLS =
-  "id, lead_number, created_at, name, phone, email, source, locale, status, value_uah, notes, qualification_reason, loss_reason, attribution";
+  "id, lead_number, created_at, name, phone, email, source, locale, status, in_progress_at, value_uah, notes, qualification_reason, loss_reason, attribution";
 // ⚠️ promo_* і discount_uah — міграція 0012 (уже на проді, див. ORDER_COLS у lib/telegram/cards.ts).
 const ORDER_COLS =
   "id, order_number, status, subtotal_uah, shipping_uah, total_uah, discount_uah, promo_code, promo_percent, delivery_method, delivery_city, delivery_branch, payment_method, comment, order_items(product_id, brand, model, qty, line_total_uah)";
@@ -234,6 +237,7 @@ export async function leadDetail(sb: Sb, id: string): Promise<TgLeadDetail | nul
       source: l.source,
       locale: l.locale,
       status: l.status,
+      inProgressAt: l.in_progress_at,
       value: l.value_uah === null ? null : Number(l.value_uah),
       notes: l.notes,
       qualificationReason: l.qualification_reason,

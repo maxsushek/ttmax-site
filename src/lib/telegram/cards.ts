@@ -7,7 +7,16 @@
 // («📌 Статус: …, хто, коли»), під повідомленням — лише кнопки вибору.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, LeadStatus, OrderStatus } from "@/lib/supabase/types";
-import { LEAD_STATUS, ORDER_STATUS, orderFlow, orderLabel, orderSteps, type OrderFlow } from "@/lib/crm/status";
+import {
+  LEAD_STATUS,
+  ORDER_STATUS,
+  leadExits,
+  leadLabel,
+  orderFlow,
+  orderLabel,
+  orderSteps,
+  type OrderFlow,
+} from "@/lib/crm/status";
 import { getProductBySlug, getMinPrice } from "@/data/catalog";
 import { applyOverrides, getOverrides } from "@/lib/catalog/overrides";
 import { productPageUrl, slugFromProductId } from "@/lib/catalog/product-url";
@@ -204,18 +213,50 @@ export async function ensureCrmMenuButton(): Promise<void> {
   if (ok) crmMenuReady = true;
 }
 
-export function leadKeyboard(id: string, status: LeadStatus, reviewRef: string | null): InlineKeyboard {
+/**
+ * Кнопки під заявкою: етапи шляху + виходи, свої для поточного етапу (lib/crm/status.ts,
+ * leadExits). Вихід відкриває вибір причини (leadReasonsKeyboard) — без причини не закриваємо.
+ */
+export function leadKeyboard(
+  id: string,
+  status: LeadStatus,
+  reviewRef: string | null,
+  inProgressAt: string | null = null,
+): InlineKeyboard {
   const b = (s: LeadStatus): InlineButton => ({
     text: `${status === s ? "● " : ""}${LEAD_STATUS[s].icon} ${LEAD_STATUS[s].label}`,
     callback_data: `ls:${LEAD_STATUS[s].code}:${id}`,
   });
+  const from = LEAD_STATUS[status].code;
+  const exits = leadExits(status).map(
+    (e): InlineButton => ({ text: `${LEAD_STATUS[e.status].icon} ${e.label}`, callback_data: `lx:${from}${LEAD_STATUS[e.status].code}:${id}` }),
+  );
+  // Закрита заявка: показуємо, чим закрита; відкрити знову — кнопкою етапу вище.
+  const closed: InlineButton[] =
+    status === "lost" || status === "unqualified"
+      ? [{ text: `● ${LEAD_STATUS[status].icon} ${leadLabel(status, inProgressAt)}`, callback_data: "noop" }]
+      : [];
   return {
     inline_keyboard: [
       [b("new"), b("contacted"), b("qualified")],
-      [b("in_progress"), b("won"), b("lost")],
-      [b("unqualified")],
+      [b("in_progress"), b("won")],
+      ...(exits.length ? [exits] : []),
+      ...(closed.length ? [closed] : []),
       ...appRow(id),
       ...reviewRow(reviewRef),
+    ],
+  };
+}
+
+/** Вибір причини закриття: «lr:<звідки><куди><№>:<id>», «← Назад» повертає звичайні кнопки. */
+export function leadReasonsKeyboard(id: string, from: LeadStatus, to: LeadStatus): InlineKeyboard | null {
+  const exit = leadExits(from).find((e) => e.status === to);
+  if (!exit) return null;
+  const code = `${LEAD_STATUS[from].code}${LEAD_STATUS[to].code}`;
+  return {
+    inline_keyboard: [
+      ...exit.reasons.map((r, i): InlineButton[] => [{ text: r, callback_data: `lr:${code}${i}:${id}` }]),
+      [{ text: "← Назад", callback_data: `lb:${id}` }],
     ],
   };
 }
@@ -307,6 +348,8 @@ type LeadFull = {
   attribution: Record<string, unknown> | null;
   value_uah: number | null;
   notes: string | null;
+  in_progress_at: string | null;
+  loss_reason: string | null;
   tg_chat_id: number | null;
   tg_message_id: number | null;
 };
@@ -316,7 +359,7 @@ type LeadFull = {
 const ORDER_COLS =
   "id, order_number, created_at, customer_name, customer_phone, customer_email, locale, delivery_method, delivery_city, delivery_branch, payment_method, subtotal_uah, shipping_uah, total_uah, promo_code, promo_percent, discount_uah, comment, status, attribution, tg_chat_id, tg_message_id, order_items(product_id, brand, model, qty, line_total_uah)";
 const LEAD_COLS =
-  "id, lead_number, created_at, name, phone, email, source, locale, status, attribution, value_uah, notes, tg_chat_id, tg_message_id";
+  "id, lead_number, created_at, name, phone, email, source, locale, status, attribution, value_uah, notes, in_progress_at, loss_reason, tg_chat_id, tg_message_id";
 
 const crmUrl = (path: string) => `${siteConfig.url}/admin/leads${path}`;
 
@@ -418,7 +461,8 @@ export async function leadText(l: LeadFull, last: Last): Promise<string> {
   L.push("", `${LANG[l.locale] ?? tgEsc(l.locale)} · ${kyivTime(l.created_at)}`);
   const origin = originLine(l.attribution);
   if (origin) L.push(origin);
-  L.push("", statusLine(LEAD_STATUS[l.status].icon, LEAD_STATUS[l.status].label, last));
+  const closedWhy = (l.status === "lost" || l.status === "unqualified") && l.loss_reason ? ` · ${tgEsc(l.loss_reason)}` : "";
+  L.push("", statusLine(LEAD_STATUS[l.status].icon, `${leadLabel(l.status, l.in_progress_at)}${closedWhy}`, last));
   L.push(link(crmUrl(`/${l.id}`), "Відкрити в CRM →"));
   return L.join("\n");
 }
@@ -451,7 +495,7 @@ async function leadCard(sb: Sb, leadId: string): Promise<Card | null> {
   const reviewRef = l.source !== "order" && typeof l.attribution?.productSlug === "string" ? l.lead_number : null;
   return {
     text: await leadText(l, await lastLeadEvent(sb, l.id)),
-    reply_markup: leadKeyboard(l.id, l.status, reviewRef),
+    reply_markup: leadKeyboard(l.id, l.status, reviewRef, l.in_progress_at),
     chatId: l.tg_chat_id,
     messageId: l.tg_message_id,
   };

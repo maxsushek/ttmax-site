@@ -11,7 +11,8 @@ export const LEAD_STATUS: Record<LeadStatus, { label: string; icon: string; code
   unqualified: { label: "Не наш", icon: "🚫", code: "u" },
   in_progress: { label: "Замовив", icon: "🛒", code: "i" },
   won: { label: "Викупив", icon: "✅", code: "w" },
-  lost: { label: "Не викупив", icon: "❌", code: "l" },
+  // Загальна назва — «Відмова»; якщо заявка вже була «Замовив», показуємо «Не викупив» (leadLabel).
+  lost: { label: "Відмова", icon: "❌", code: "l" },
 };
 
 export const ORDER_STATUS: Record<OrderStatus, { label: string; icon: string; code: string }> = {
@@ -119,4 +120,63 @@ export function orderSteps(flow: OrderFlow, current?: OrderStatus): { path: Orde
 export function orderLabel(status: OrderStatus, flow: OrderFlow): string {
   if (status === "delivered" && flow.pickup) return "Видано";
   return ORDER_STATUS[status].label;
+}
+
+/* ---------------- Етапи заявки: шлях і виходи, свої на кожному етапі ---------------- */
+
+/**
+ * Шлях заявки (не замовлення з сайту — у нього свої етапи, див. orderSteps):
+ * Новий → Звʼязались → Цільовий → Замовив → Викупив.
+ * «Звʼязались» ставиться сам, коли в журналі контактів зʼявляється «Поговорили» або
+ * «Клієнт відповів» (lib/crm/touches.ts). Назад по шляху можна завжди — щоб виправити помилку.
+ */
+export const LEAD_PATH: LeadStatus[] = ["new", "contacted", "qualified", "in_progress", "won"];
+
+export type LeadExit = {
+  status: "unqualified" | "lost";
+  /** Назва кнопки саме на цьому етапі. */
+  label: string;
+  /** Причини на вибір — без причини не закриваємо (для статистики «чому втрачаємо»). */
+  reasons: string[];
+};
+
+const NOT_OURS_NEW = ["Спам / тест", "Дубль заявки", "Помилка в номері", "Шукає не наш товар"];
+const NOT_OURS_TALKED = ["Просто питав", "Шукає не наш товар", "Опт / перепродаж", "Дубль заявки"];
+const REFUSED = ["Дорого", "Купив в іншому місці", "Передумав", "Немає в наявності", "Довга доставка"];
+
+/**
+ * Як можна закрити заявку на цьому етапі. «Не наш» — лише поки не підтвердили інтерес;
+ * «Не викупив» — лише після «Замовив»; «Не вийшли на звʼязок» — лише до розмови.
+ */
+export function leadExits(status: LeadStatus): LeadExit[] {
+  switch (status) {
+    case "new":
+      return [
+        { status: "unqualified", label: "Не наш", reasons: NOT_OURS_NEW },
+        { status: "lost", label: "Не вийшли на звʼязок", reasons: ["Не відповідає на дзвінки й повідомлення", "Номер недоступний"] },
+      ];
+    case "contacted":
+      return [
+        { status: "unqualified", label: "Не наш", reasons: NOT_OURS_TALKED },
+        { status: "lost", label: "Відмова", reasons: REFUSED },
+      ];
+    case "qualified":
+      return [{ status: "lost", label: "Відмова", reasons: REFUSED }];
+    case "in_progress":
+      return [{ status: "lost", label: "Не викупив", reasons: ["Не забрав посилку", "Скасував замовлення", "Повернув товар", "Не вийшли на звʼязок"] }];
+    default:
+      return [];
+  }
+}
+
+/** Статуси, які можна поставити з поточного: будь-який етап шляху + виходи цього етапу. */
+export function leadAllowed(from: LeadStatus, to: LeadStatus): boolean {
+  if (from === to || LEAD_PATH.includes(to)) return true;
+  return leadExits(from).some((e) => e.status === to);
+}
+
+/** Назва статусу заявки: «Відмова» після «Замовив» — це «Не викупив». */
+export function leadLabel(status: LeadStatus, inProgressAt: string | null | undefined): string {
+  if (status === "lost" && inProgressAt) return "Не викупив";
+  return LEAD_STATUS[status].label;
 }

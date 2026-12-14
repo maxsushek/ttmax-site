@@ -42,7 +42,13 @@ export type LeadRow = {
   updated_at: string;
   synced_to_google_ads_at: string | null;
   synced_to_meta_ads_at: string | null;
+  /** Наступний крок (міграція 0014): що й коли робити далі; postpone — відкладено до дати. */
+  next_action_at: string | null;
+  next_action: NextAction | null;
+  next_action_note: string | null;
 };
+
+export type NextAction = "call" | "message" | "postpone";
 
 export type LeadInsert = {
   id?: string;
@@ -62,6 +68,33 @@ export type LeadInsert = {
   qualification_reason?: string | null;
   loss_reason?: string | null;
   value_uah?: number | null;
+  next_action_at?: string | null;
+  next_action?: NextAction | null;
+  next_action_note?: string | null;
+};
+
+/** Журнал контактів (міграція 0014): кожен дзвінок і повідомлення з результатом. */
+export type TouchChannel = "call" | "whatsapp" | "viber" | "telegram" | "sms";
+export type TouchOutcome = "talked" | "no_answer" | "declined" | "unreachable" | "callback" | "sent" | "replied";
+
+export type LeadTouchRow = {
+  id: string;
+  lead_id: string;
+  created_at: string;
+  channel: TouchChannel;
+  outcome: TouchOutcome;
+  changed_by: string | null;
+  note: string | null;
+};
+
+export type LeadTouchInsert = {
+  id?: string;
+  lead_id: string;
+  created_at?: string;
+  channel: TouchChannel;
+  outcome: TouchOutcome;
+  changed_by?: string | null;
+  note?: string | null;
 };
 
 export type LeadEventRow = {
@@ -377,6 +410,20 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "lead_events_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "leads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lead_touches: {
+        Row: LeadTouchRow;
+        Insert: LeadTouchInsert;
+        Update: Partial<LeadTouchInsert>;
+        Relationships: [
+          {
+            foreignKeyName: "lead_touches_lead_id_fkey";
             columns: ["lead_id"];
             isOneToOne: false;
             referencedRelation: "leads";

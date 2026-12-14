@@ -4,12 +4,10 @@
 // і за кілька секунд видно в CRM та в картці в чаті.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { LeadStatus, OrderFlow, OrderStatus, TgEvent, TgLeadDetail, TgLeadItem, TgLine, TgPatch } from "@/lib/tg-app/types";
-import { orderSteps } from "@/lib/crm/status";
+import { LEAD_PATH, leadExits, orderSteps, type LeadExit } from "@/lib/crm/status";
 import { ApiError, fetchLead, patchLead } from "./api";
 import {
-  LEAD_EXITS,
   LEAD_META,
-  LEAD_PATH,
   ORDER_META,
   PINK,
   actor,
@@ -18,6 +16,7 @@ import {
   displayName,
   e164,
   kyivDateTime,
+  leadMeta,
   num,
   orderMeta,
   prettyPhone,
@@ -386,9 +385,11 @@ function Body({
 }) {
   const { lead, order } = detail;
 
+  const [closing, setClosing] = useState<LeadExit | null>(null);
+
   const changeLead = async (s: LeadStatus) => {
     if (s === lead.status || busy) return;
-    const m = LEAD_META[s];
+    const m = leadMeta(s, lead.inProgressAt);
     if (m.terminal && !(await confirmDialog(`Позначити «${m.label}»?\n\n${m.hint}`))) return;
     haptic("select");
     onLocal({ ...detail, lead: { ...lead, status: s } });
@@ -427,7 +428,7 @@ function Body({
           current={order.status}
           busy={busy === "status" || busy === "payment"}
           onPick={changeOrder}
-          note={`У CRM: ${LEAD_META[lead.status].label}`}
+          note={`У CRM: ${leadMeta(lead.status, lead.inProgressAt).label}`}
           top={
             // Про оплату домовляються на першому дзвінку; після оплати чи відправки вже не перемикаємо.
             order.status === "pending" || order.status === "processing" ? (
@@ -440,11 +441,33 @@ function Body({
           i={i++}
           title="Етап угоди"
           path={LEAD_PATH}
-          exits={LEAD_EXITS}
-          meta={LEAD_META}
+          exits={[]}
+          meta={leadMetaMap(lead.inProgressAt)}
           current={lead.status}
           busy={busy === "status"}
           onPick={changeLead}
+          exitItems={leadExits(lead.status).map((e) => ({
+            key: e.status,
+            label: e.label,
+            onClick: () => {
+              haptic("tap");
+              setClosing(e);
+            },
+          }))}
+        />
+      )}
+
+      {closing && (
+        <ReasonSheet
+          exit={closing}
+          color={LEAD_META[closing.status].color}
+          onClose={() => setClosing(null)}
+          onConfirm={async (reason) => {
+            const exit = closing;
+            setClosing(null);
+            onLocal({ ...detail, lead: { ...lead, status: exit.status, lossReason: reason } });
+            await mutate({ op: "close", status: exit.status, reason }, "status", `${exit.label}: ${reason}`);
+          }}
         />
       )}
 
@@ -578,6 +601,7 @@ function StageTrack<S extends string>({
   onPick,
   note,
   top,
+  exitItems,
 }: {
   i: number;
   title: string;
@@ -589,6 +613,8 @@ function StageTrack<S extends string>({
   onPick: (s: S) => void;
   note?: string;
   top?: ReactNode;
+  /** Свої кнопки виходу (для заявки — leadExits: назва й причина залежать від етапу). */
+  exitItems?: { key: string; label: string; onClick: () => void }[];
 }) {
   const idx = path.indexOf(current);
   const out = idx < 0;
@@ -669,6 +695,18 @@ function StageTrack<S extends string>({
 
       {/* Вихід зі шляху */}
       <div className="mt-3 flex gap-2">
+        {exitItems?.map((x) => (
+          <button
+            key={x.key}
+            type="button"
+            disabled={busy}
+            onClick={x.onClick}
+            className="tg-press h-11 min-w-0 flex-1 truncate rounded-full px-3 text-[13.5px] font-medium text-[#8E8E93] disabled:opacity-60"
+            style={{ background: "rgba(255,255,255,0.03)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}
+          >
+            {x.label}
+          </button>
+        ))}
         {exits.map((s) => {
           const m = meta[s];
           const on = s === current;
@@ -692,6 +730,99 @@ function StageTrack<S extends string>({
       </div>
       {note && <p className="mt-4 text-[12px] text-[#5A5A60]">{note}</p>}
     </Section>
+  );
+}
+
+/* ---------------- Закрити заявку: причина обовʼязкова ---------------- */
+
+const ALL_LEAD = Object.keys(LEAD_META) as LeadStatus[];
+const leadMetaMap = (inProgressAt: string | null) =>
+  Object.fromEntries(ALL_LEAD.map((s) => [s, leadMeta(s, inProgressAt)])) as Record<LeadStatus, StatusMeta>;
+
+function ReasonSheet({
+  exit,
+  color,
+  onClose,
+  onConfirm,
+}: {
+  exit: LeadExit;
+  color: string;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  return (
+    <Sheet onClose={onClose} title={exit.label} subtitle="Чому закриваємо? Це потрібно для статистики втрат.">
+      <div className="flex flex-wrap gap-2">
+        {exit.reasons.map((r) => {
+          const on = reason === r;
+          return (
+            <button
+              key={r}
+              type="button"
+              onClick={() => {
+                haptic("select");
+                setReason(r);
+              }}
+              className="tg-press rounded-full px-3.5 py-2.5 text-[14px] font-medium"
+              style={
+                on
+                  ? { background: `${color}1F`, color, boxShadow: `inset 0 0 0 1.5px ${color}` }
+                  : { background: "rgba(255,255,255,0.04)", color: "#D1D1D6", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)" }
+              }
+            >
+              {r}
+            </button>
+          );
+        })}
+      </div>
+      <input
+        value={exit.reasons.includes(reason) ? "" : reason}
+        onChange={(e) => setReason(e.target.value)}
+        maxLength={500}
+        placeholder="Або своїми словами"
+        enterKeyHint="done"
+        className={`${inputCls} mt-3 h-12`}
+      />
+      <button
+        type="button"
+        disabled={!reason.trim()}
+        onClick={() => onConfirm(reason.trim())}
+        className="tg-press mt-5 h-[52px] w-full rounded-full text-[15px] font-semibold text-white disabled:opacity-40"
+        style={{ background: color }}
+      >
+        Закрити заявку
+      </button>
+    </Sheet>
+  );
+}
+
+/** Нижня шторка: затемнення, поява знизу, закриття тапом поза нею. */
+export function Sheet({
+  title,
+  subtitle,
+  onClose,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="tg-fade fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className="tg-rise mx-auto w-full max-w-[560px] rounded-t-[28px] border-t border-white/[0.08] bg-[#111113] px-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))] pt-3"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label={title}
+      >
+        <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/15" />
+        <div className="text-[20px] font-semibold tracking-[-0.02em] text-white">{title}</div>
+        {subtitle && <p className="mt-1 text-[13.5px] text-[#8E8E93]">{subtitle}</p>}
+        <div className="mt-5">{children}</div>
+      </div>
+    </div>
   );
 }
 

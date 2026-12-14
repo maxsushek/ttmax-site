@@ -88,7 +88,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
                 <ContactsPanel phone={lead.phone} email={lead.email} />
               </div>
 
-              <StatusControl leadId={lead.id} currentStatus={lead.status} />
+              <StatusControl leadId={lead.id} currentStatus={lead.status} inProgressAt={lead.in_progress_at} />
 
               <ValueInput
                 leadId={lead.id}

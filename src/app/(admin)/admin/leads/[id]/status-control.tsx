@@ -2,12 +2,15 @@
 
 import { useState, useTransition } from "react";
 import type { LeadStatus } from "@/lib/supabase/types";
+import { LEAD_PATH, leadExits } from "@/lib/crm/status";
 import { useToast } from "./toast";
-import { updateLeadStatusAction } from "./actions";
+import { closeLeadAction, updateLeadStatusAction } from "./actions";
 
 type Props = {
   leadId: string;
   currentStatus: LeadStatus;
+  /** Чи була заявка «Заказал»: тоді «отказ» — це «Не выкупил». */
+  inProgressAt?: string | null;
 };
 
 type StatusMeta = {
@@ -91,15 +94,26 @@ const STATUSES: StatusMeta[] = [
   },
 ];
 
-export function StatusControl({ leadId, currentStatus }: Props) {
+export function StatusControl({ leadId, currentStatus, inProgressAt = null }: Props) {
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const [optimistic, setOptimistic] = useState<LeadStatus>(currentStatus);
   const [confirm, setConfirm] = useState<StatusMeta | null>(null);
+  const [reason, setReason] = useState("");
+
+  // Ті самі правила, що в боті й мини-застосунку (lib/crm/status.ts): етапи шляху — завжди,
+  // виходи — лише свої для поточного етапу («Не выкупил» — тільки після «Заказал»).
+  const exits = leadExits(optimistic);
+  const exitOf = (v: LeadStatus) => exits.find((e) => e.status === v);
+  const lostLabel = optimistic === "in_progress" || (optimistic === "lost" && inProgressAt) ? "Не выкупил" : "Отказ";
+  const visible = STATUSES.filter((s) => LEAD_PATH.includes(s.value) || s.value === optimistic || exitOf(s.value)).map(
+    (s) => (s.value === "lost" ? { ...s, label: lostLabel } : s),
+  );
 
   const handleChange = (next: StatusMeta) => {
     if (next.value === optimistic) return;
     if (next.terminal) {
+      setReason("");
       setConfirm(next);
       return;
     }
@@ -108,11 +122,18 @@ export function StatusControl({ leadId, currentStatus }: Props) {
 
   const commit = (next: StatusMeta) => {
     const prev = optimistic;
+    const closing = next.value === "lost" || next.value === "unqualified" ? next.value : null;
+    if (closing && !reason.trim()) {
+      toast.push("error", "Укажи причину — без неё не закрываем");
+      return;
+    }
     setOptimistic(next.value);
     setConfirm(null);
 
     startTransition(async () => {
-      const res = await updateLeadStatusAction(leadId, next.value);
+      const res = closing
+        ? await closeLeadAction(leadId, closing, reason)
+        : await updateLeadStatusAction(leadId, next.value);
       if (res.ok) {
         toast.push("success", `Статус: ${next.label}`);
       } else {
@@ -122,7 +143,7 @@ export function StatusControl({ leadId, currentStatus }: Props) {
     });
   };
 
-  const currentMeta = (STATUSES.find((s) => s.value === optimistic) ?? STATUSES[0])!;
+  const currentMeta = (visible.find((s) => s.value === optimistic) ?? STATUSES[0])!;
 
   return (
     <div className="bg-[#0E1117] border border-white/[0.06] rounded-2xl overflow-hidden">
@@ -174,7 +195,7 @@ export function StatusControl({ leadId, currentStatus }: Props) {
             WebkitOverflowScrolling: "touch",
           }}
         >
-          {STATUSES.map((s) => {
+          {visible.map((s) => {
             const active = s.value === optimistic;
             return (
               <button
@@ -203,7 +224,7 @@ export function StatusControl({ leadId, currentStatus }: Props) {
       {/* Desktop: 2-column grid - pairs are logical decisions */}
       <div className="hidden md:block px-4 pb-4">
         <div className="grid grid-cols-2 gap-2">
-          {STATUSES.map((s) => {
+          {visible.map((s) => {
             const active = s.value === optimistic;
             return (
               <button
@@ -282,6 +303,35 @@ export function StatusControl({ leadId, currentStatus }: Props) {
             >
               {confirm.hint}
             </p>
+            {exitOf(confirm.value) && (
+              <div className="mb-4">
+                <div className="text-[10px] font-bold tracking-[0.14em] uppercase text-[#666] mb-2">Причина</div>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {exitOf(confirm.value)!.reasons.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setReason(r)}
+                      className="rounded-full px-3 py-1.5 text-[12px] transition-colors"
+                      style={{
+                        background: reason === r ? `${confirm.color}22` : "rgba(255,255,255,0.04)",
+                        border: `1px solid ${reason === r ? confirm.color : "rgba(255,255,255,0.08)"}`,
+                        color: reason === r ? confirm.color : "#aaa",
+                      }}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  maxLength={500}
+                  placeholder="Или своими словами"
+                  className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2.5 text-[13px] text-white placeholder:text-[#555] focus:outline-none focus:border-white/20"
+                />
+              </div>
+            )}
             <div className="flex gap-2">
               <button
                 onClick={() => setConfirm(null)}
@@ -291,7 +341,8 @@ export function StatusControl({ leadId, currentStatus }: Props) {
               </button>
               <button
                 onClick={() => commit(confirm)}
-                className="flex-1 py-3 rounded-xl text-[13px] font-bold tracking-wide uppercase transition-opacity hover:opacity-90"
+                disabled={Boolean(exitOf(confirm.value)) && !reason.trim()}
+                className="flex-1 py-3 rounded-xl text-[13px] font-bold tracking-wide uppercase transition-opacity hover:opacity-90 disabled:opacity-40"
                 style={{
                   background: confirm.color,
                   color: "#080A0E",

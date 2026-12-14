@@ -9,7 +9,8 @@
 // Вигляд карток і кнопок — lib/telegram/cards.ts.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, LeadStatus, OrderStatus } from "@/lib/supabase/types";
-import { ORDER_TO_LEAD, leadToOrder, paymentMethodFor } from "@/lib/crm/status";
+import { ORDER_TO_LEAD, leadAllowed, leadExits, leadToOrder, paymentMethodFor } from "@/lib/crm/status";
+import { REASON_MAX } from "@/lib/crm/lead-fields";
 import { refreshLeadCard, refreshOrderCard } from "./cards";
 
 type Sb = SupabaseClient<Database>;
@@ -56,6 +57,8 @@ async function signOrderEvent(sb: Sb, orderId: string, by: string): Promise<void
 export async function setLeadStatus(sb: Sb, leadId: string, status: LeadStatus, by: string): Promise<boolean> {
   const l = await getLead(sb, leadId);
   if (!l) return false;
+  // Ті самі правила, що й на кнопках: «Не викупив» не можна поставити заявці, з якою ще не говорили.
+  if (!leadAllowed(l.status, status)) return false;
   if (l.status !== status) {
     const { error } = await sb.from("leads").update({ status }).eq("id", leadId);
     if (error) return false;
@@ -63,6 +66,30 @@ export async function setLeadStatus(sb: Sb, leadId: string, status: LeadStatus, 
   }
   await syncAfterLeadChange(sb, leadId, by);
   return true;
+}
+
+/**
+ * Закрити заявку («Не наш» / «Відмова» / «Не викупив») з причиною — без причини не закриваємо,
+ * інакше немає статистики «чому втрачаємо». Наступний крок у закритої заявки не потрібен.
+ */
+export async function closeLead(
+  sb: Sb,
+  leadId: string,
+  status: "lost" | "unqualified",
+  reason: string,
+  by: string,
+): Promise<boolean> {
+  const why = reason.trim().slice(0, REASON_MAX);
+  if (!why) return false;
+  const l = await getLead(sb, leadId);
+  if (!l) return false;
+  if (l.status !== status && !leadExits(l.status).some((e) => e.status === status)) return false;
+  const { error } = await sb
+    .from("leads")
+    .update({ loss_reason: why, next_action: null, next_action_at: null, next_action_note: null })
+    .eq("id", leadId);
+  if (error) return false;
+  return setLeadStatus(sb, leadId, status, by);
 }
 
 /** Статус замовлення з Telegram + його копії в CRM. */
