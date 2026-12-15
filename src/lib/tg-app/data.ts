@@ -32,6 +32,7 @@ import {
   type TgEvent,
   type TgLeadDetail,
   type TgLeadItem,
+  type TgLeadPurchase,
   type TgLine,
 } from "./types";
 
@@ -256,7 +257,7 @@ const ORDER_COLS =
 type Photo = (slug: string | null) => string | null;
 
 /** Мініатюра товару (головне фото з адмінки). Фото — зручність: збій кешу не ламає картку. */
-async function photoPicker(): Promise<Photo> {
+export async function photoPicker(): Promise<Photo> {
   const media = await getMediaMap().catch(() => null);
   return (slug) => {
     if (!media || !slug) return null;
@@ -272,7 +273,7 @@ export async function leadDetail(sb: Sb, id: string): Promise<TgLeadDetail | nul
   const attr = l.attribution ?? {};
 
   const isOrder = l.source === "order" && l.lead_number.startsWith("TT-");
-  const [orderRes, leadEvents, photo, ov] = await Promise.all([
+  const [orderRes, leadEvents, photo, ov, purchases] = await Promise.all([
     isOrder
       ? sb.from("orders").select(ORDER_COLS).eq("order_number", l.lead_number).maybeSingle()
       : null,
@@ -284,6 +285,7 @@ export async function leadDetail(sb: Sb, id: string): Promise<TgLeadDetail | nul
       .limit(30),
     photoPicker(),
     getOverrides().catch(() => ({})),
+    leadPurchases(sb, l.id),
   ]);
   const o = (orderRes?.data ?? null) as unknown as OrderFull | null;
 
@@ -413,7 +415,28 @@ export async function leadDetail(sb: Sb, id: string): Promise<TgLeadDetail | nul
         }
       : null,
     events: events.slice(0, 40),
+    purchases,
     go: goLinks(l.id),
     crmUrl: `${siteConfig.url}/admin/leads/${l.id}`,
   };
+}
+
+/** Закупки для клієнта. Збій (напр. таблиці ще немає) не ламає картку — блок просто порожній. */
+async function leadPurchases(sb: Sb, leadId: string): Promise<TgLeadPurchase[]> {
+  const { data, error } = await sb
+    .from("purchases")
+    .select("id, name, variant, qty, status, ordered_on, arrived_on")
+    .eq("lead_id", leadId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error || !data) return [];
+  return data.map((p) => ({
+    id: p.id,
+    name: p.name,
+    variant: p.variant,
+    qty: p.qty,
+    status: p.status,
+    orderedOn: p.ordered_on,
+    arrivedOn: p.arrived_on,
+  }));
 }

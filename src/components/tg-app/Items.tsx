@@ -68,7 +68,7 @@ export function AddItemButton({ onClick, disabled }: { onClick: () => void; disa
   );
 }
 
-function Thumb({ photo, size }: { photo: string | null; size: number }) {
+export function Thumb({ photo, size }: { photo: string | null; size: number }) {
   return (
     <span
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-2xl ${
@@ -298,7 +298,7 @@ export function ItemSheet({
   );
 }
 
-function ProductSearch({
+export function ProductSearch({
   search,
   onPick,
 }: {

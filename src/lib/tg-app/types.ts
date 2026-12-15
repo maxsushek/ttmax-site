@@ -5,6 +5,8 @@ import type {
   LeadStatus,
   NextAction,
   OrderStatus,
+  PurchaseCurrency,
+  PurchaseStatus,
   TouchChannel,
   TouchOutcome,
 } from "@/lib/supabase/types";
@@ -139,6 +141,8 @@ export type TgLeadDetail = {
     comment: string | null;
   } | null;
   events: TgEvent[];
+  /** Закупки для цього клієнта (вкладка «Закупки»): що їде й що вже приїхало. */
+  purchases: TgLeadPurchase[];
   /** Дзвінок і месенджери через наш сайт (lib/tg-app/go.ts); null — бот не налаштований. */
   go: Record<GoChannel, string> | null;
   crmUrl: string;
@@ -211,6 +215,74 @@ export type TgNewSale = {
   items: { slug: string | null; name: string; qty: number; price: number }[];
   income: number | null;
   note: string;
+};
+
+/* ---------------- Закупки ---------------- */
+
+export type { PurchaseCurrency, PurchaseStatus };
+
+export const PURCHASE_CURRENCIES: { id: PurchaseCurrency; sign: string }[] = [
+  { id: "UAH", sign: "₴" },
+  { id: "EUR", sign: "€" },
+  { id: "USD", sign: "$" },
+];
+export const currencySign = (c: PurchaseCurrency) =>
+  PURCHASE_CURRENCIES.find((x) => x.id === c)?.sign ?? c;
+
+/** Закупка: що замовили в постачальника, за скільки, чи вже приїхало. */
+export type TgPurchase = {
+  id: string;
+  /** YYYY-MM-DD; null — перенесено з таблиці без дати. */
+  orderedOn: string | null;
+  status: PurchaseStatus;
+  arrivedOn: string | null;
+  slug: string | null;
+  name: string;
+  variant: string | null;
+  qty: number;
+  /** Ціна за штуку у валюті закупки. */
+  price: number | null;
+  currency: PurchaseCurrency;
+  /** Курс НБУ на дату замовлення (грн за 1 €/$); null — ще не отримали. */
+  rate: number | null;
+  /** Ціна за штуку в гривнях. */
+  priceUah: number | null;
+  /** Для кого веземо. */
+  lead: { id: string; name: string; number: string } | null;
+  note: string | null;
+  photo: string | null;
+  imported: boolean;
+};
+
+export type TgPurchasesResponse = { items: TgPurchase[] };
+
+/** Нова закупка або правка. */
+export type TgPurchaseInput = {
+  slug: string | null;
+  name: string;
+  variant: string;
+  qty: number;
+  price: number | null;
+  currency: PurchaseCurrency;
+  /** YYYY-MM-DD за Києвом; null — без дати. */
+  orderedOn: string | null;
+  leadId: string | null;
+  note: string;
+};
+
+export type TgPurchasePatch =
+  /** on — дата приїзду (YYYY-MM-DD); null — повернути в «Їде». */
+  { op: "arrived"; on: string | null } | { op: "edit"; data: TgPurchaseInput };
+
+/** Закупки в картці клієнта. */
+export type TgLeadPurchase = {
+  id: string;
+  name: string;
+  variant: string | null;
+  qty: number;
+  status: PurchaseStatus;
+  orderedOn: string | null;
+  arrivedOn: string | null;
 };
 
 export type TgError = { error: string; userId?: number };

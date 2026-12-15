@@ -7,6 +7,9 @@ import type {
   TgNewSale,
   TgPatch,
   TgProduct,
+  TgPurchaseInput,
+  TgPurchasePatch,
+  TgPurchasesResponse,
   TgSalesResponse,
 } from "@/lib/tg-app/types";
 
@@ -63,3 +66,32 @@ export const createSale = (initData: string, sale: TgNewSale) =>
     method: "POST",
     body: JSON.stringify(sale),
   });
+
+export const fetchPurchases = (initData: string) =>
+  call<TgPurchasesResponse>(initData, "/api/tg/purchases");
+
+export const createPurchase = (initData: string, p: TgPurchaseInput) =>
+  call<TgPurchasesResponse & { id: string }>(initData, "/api/tg/purchases", {
+    method: "POST",
+    body: JSON.stringify(p),
+  });
+
+export const patchPurchase = (initData: string, id: string, patch: TgPurchasePatch) =>
+  call<TgPurchasesResponse>(initData, `/api/tg/purchases/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+
+export const deletePurchase = (initData: string, id: string) =>
+  call<TgPurchasesResponse>(initData, `/api/tg/purchases/${id}`, { method: "DELETE" });
+
+/** Курс НБУ (грн за 1 €/$) на дату — для підказки у формі; null — НБУ не відповів. */
+export const fetchRate = (
+  initData: string,
+  cc: "EUR" | "USD",
+  date: string,
+  signal?: AbortSignal,
+) =>
+  call<{ rate: number | null }>(initData, `/api/tg/purchases?rate=${cc}&date=${date}`, {
+    signal,
+  }).then((r) => r.rate);

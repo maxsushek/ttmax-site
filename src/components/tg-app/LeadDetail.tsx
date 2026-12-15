@@ -29,6 +29,7 @@ import {
 import { ApiError, fetchLead, patchLead, searchProducts } from "./api";
 import { AddItemButton, ItemSheet, Lines, type ItemSheetMode } from "./Items";
 import { IncomeField } from "./Sales";
+import { LeadPurchases } from "./Purchases";
 import { saleChannelLabel } from "@/lib/tg-app/types";
 import {
   LEAD_META,
@@ -889,6 +890,8 @@ function Body({
           )}
         </Section>
       )}
+
+      {detail.purchases?.length > 0 && <LeadPurchases i={i++} list={detail.purchases} />}
 
       {itemSheet && (
         <ItemSheet

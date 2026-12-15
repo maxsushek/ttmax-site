@@ -59,7 +59,13 @@ export type LeadRow = {
 export type NextAction = "call" | "message" | "postpone";
 
 /** Позиція заявки (leads.items). slug — товар каталогу; null — свій рядок менеджера. */
-export type LeadItem = { id: string; slug: string | null; name: string; qty: number; price: number | null };
+export type LeadItem = {
+  id: string;
+  slug: string | null;
+  name: string;
+  qty: number;
+  price: number | null;
+};
 
 export type LeadInsert = {
   id?: string;
@@ -89,7 +95,14 @@ export type LeadInsert = {
 
 /** Журнал контактів (міграція 0014): кожен дзвінок і повідомлення з результатом. */
 export type TouchChannel = "call" | "whatsapp" | "viber" | "telegram" | "sms";
-export type TouchOutcome = "talked" | "no_answer" | "declined" | "unreachable" | "callback" | "sent" | "replied";
+export type TouchOutcome =
+  | "talked"
+  | "no_answer"
+  | "declined"
+  | "unreachable"
+  | "callback"
+  | "sent"
+  | "replied";
 
 export type LeadTouchRow = {
   id: string;
@@ -109,6 +122,52 @@ export type LeadTouchInsert = {
   outcome: TouchOutcome;
   changed_by?: string | null;
   note?: string | null;
+};
+
+/** Закупка товару (міграція 0017): що замовили, за скільки, чи приїхало. */
+export type PurchaseCurrency = "UAH" | "EUR" | "USD";
+export type PurchaseStatus = "ordered" | "arrived";
+
+export type PurchaseRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  ordered_on: string | null;
+  product_slug: string | null;
+  name: string;
+  variant: string | null;
+  qty: number;
+  price: number | null;
+  currency: PurchaseCurrency;
+  rate: number | null;
+  price_uah: number | null;
+  status: PurchaseStatus;
+  arrived_on: string | null;
+  lead_id: string | null;
+  note: string | null;
+  created_by: string | null;
+  imported_from: string | null;
+};
+
+export type PurchaseInsert = {
+  id?: string;
+  created_at?: string;
+  updated_at?: string;
+  ordered_on?: string | null;
+  product_slug?: string | null;
+  name: string;
+  variant?: string | null;
+  qty?: number;
+  price?: number | null;
+  currency?: PurchaseCurrency;
+  rate?: number | null;
+  price_uah?: number | null;
+  status?: PurchaseStatus;
+  arrived_on?: string | null;
+  lead_id?: string | null;
+  note?: string | null;
+  created_by?: string | null;
+  imported_from?: string | null;
 };
 
 export type LeadEventRow = {
@@ -400,10 +459,36 @@ export type ReviewRow = {
 
 export type ReviewInsert = Omit<
   ReviewRow,
-  "id" | "created_at" | "updated_at" | "status" | "moderated_at" | "moderated_by" | "reply_body" | "reply_at" | "tg_chat_id" | "tg_message_id" | "flags" | "meta" | "verified" | "source"
+  | "id"
+  | "created_at"
+  | "updated_at"
+  | "status"
+  | "moderated_at"
+  | "moderated_by"
+  | "reply_body"
+  | "reply_at"
+  | "tg_chat_id"
+  | "tg_message_id"
+  | "flags"
+  | "meta"
+  | "verified"
+  | "source"
 > &
   Partial<
-    Pick<ReviewRow, "status" | "moderated_at" | "moderated_by" | "reply_body" | "reply_at" | "tg_chat_id" | "tg_message_id" | "flags" | "meta" | "verified" | "source">
+    Pick<
+      ReviewRow,
+      | "status"
+      | "moderated_at"
+      | "moderated_by"
+      | "reply_body"
+      | "reply_at"
+      | "tg_chat_id"
+      | "tg_message_id"
+      | "flags"
+      | "meta"
+      | "verified"
+      | "source"
+    >
   >;
 
 // ─── DATABASE TYPE ────────────────────────────────────────────────
@@ -438,6 +523,20 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "lead_touches_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "leads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      purchases: {
+        Row: PurchaseRow;
+        Insert: PurchaseInsert;
+        Update: Partial<PurchaseInsert>;
+        Relationships: [
+          {
+            foreignKeyName: "purchases_lead_id_fkey";
             columns: ["lead_id"];
             isOneToOne: false;
             referencedRelation: "leads";

@@ -11,12 +11,13 @@
 // в шапку клієнта. Де API немає (старі WebView), — звичайна поява збоку.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { TgLeadDetail, TgLeadItem } from "@/lib/tg-app/types";
+import type { TgLeadDetail, TgLeadItem, TgPurchase } from "@/lib/tg-app/types";
 import { ApiError, fetchLeads, searchProducts } from "./api";
 import { PINK, TAB_OF, dueToday, type Tab } from "./format";
-import { IconBag, IconChat } from "./icons";
+import { IconBag, IconChat, IconTruck } from "./icons";
 import { LeadDetail } from "./LeadDetail";
 import { LeadList } from "./LeadList";
+import { PurchaseForm, Purchases } from "./Purchases";
 import { NewSale, Sales } from "./Sales";
 import { bindBackButton, copyText, haptic, setupWebApp, webApp, type WebApp } from "./telegram";
 import { Notice, PinkButton, ToastProvider, useToast } from "./ui";
@@ -25,6 +26,10 @@ const LIST_POLL_MS = 30_000;
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 type Boot = { wa: WebApp; initData: string; startLead: string | null } | "waiting" | "no-telegram";
+
+/** Вкладки нижньої панелі й форми, що відкриваються з них. */
+type Tab3 = "leads" | "sales" | "purchases";
+type View = Tab3 | "new-sale" | "purchase-form";
 
 /** Заявка, з якою відкрили: ?lead=<uuid> (кнопка під карткою) або startapp=lead_<uuid> (посилання t.me). */
 function startLeadId(wa: WebApp): string | null {
@@ -125,9 +130,13 @@ function Workspace({
   const [listError, setListError] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const listScroll = useRef(0);
-  // Нижня панель: «Заявки» (воронка) і «Продажі» (виручка й дохід); new-sale — форма продажу.
-  const [view, setView] = useState<"leads" | "sales" | "new-sale">("leads");
+  // Нижня панель: «Заявки» (воронка), «Продажі» (виручка й дохід), «Закупки» (що їде від
+  // постачальника); new-sale і purchase-form — форми.
+  const [view, setView] = useState<View>("leads");
   const [salesReload, setSalesReload] = useState(0);
+  const [purchasesReload, setPurchasesReload] = useState(0);
+  // Закупка у формі: null — нова.
+  const [editPurchase, setEditPurchase] = useState<TgPurchase | null>(null);
 
   const search = useCallback(
     (q: string, signal: AbortSignal) => searchProducts(initData, q, signal),
@@ -224,7 +233,7 @@ function Workspace({
     [items, openLead],
   );
 
-  const switchView = useCallback((v: "leads" | "sales") => {
+  const switchView = useCallback((v: Tab3) => {
     haptic("select");
     setView(v);
     window.scrollTo(0, 0);
@@ -268,12 +277,25 @@ function Workspace({
     window.scrollTo(0, 0);
   }, []);
 
-  // Кнопка «Назад» у шапці Telegram — на картці й у формі продажу.
+  const openPurchaseForm = useCallback((p: TgPurchase | null) => {
+    setEditPurchase(p);
+    setView("purchase-form");
+    window.scrollTo(0, 0);
+  }, []);
+
+  const closePurchaseForm = useCallback(() => {
+    setView("purchases");
+    setPurchasesReload((n) => n + 1);
+    window.scrollTo(0, 0);
+  }, []);
+
+  // Кнопка «Назад» у шапці Telegram — на картці й у формах.
   useEffect(() => {
     if (openId) return bindBackButton(wa, closeLead);
     if (view === "new-sale") return bindBackButton(wa, closeNewSale);
+    if (view === "purchase-form") return bindBackButton(wa, closePurchaseForm);
     return undefined;
-  }, [wa, openId, closeLead, view, closeNewSale]);
+  }, [wa, openId, closeLead, view, closeNewSale, closePurchaseForm]);
 
   // Зміна в картці — одразу в списку (а повний список підтягнеться наступним оновленням).
   const onChanged = useCallback((d: TgLeadDetail) => {
@@ -380,6 +402,31 @@ function Workspace({
           />
         </div>
       )}
+      {view === "purchases" && !openId && (
+        <Purchases
+          initData={initData}
+          now={now}
+          reload={purchasesReload}
+          onNew={() => openPurchaseForm(null)}
+          onEdit={openPurchaseForm}
+          onAuthError={onAuthError}
+        />
+      )}
+      {view === "purchase-form" && !openId && (
+        // Без обгортки з анімацією transform: вона ламає position:fixed у панелі кнопок форми.
+        <div>
+          <PurchaseForm
+            key={editPurchase?.id ?? "new"}
+            initData={initData}
+            purchase={editPurchase}
+            leads={items}
+            search={search}
+            onDone={closePurchaseForm}
+            onCancel={closePurchaseForm}
+            onAuthError={onAuthError}
+          />
+        </div>
+      )}
       <div className={openId || view !== "leads" ? "hidden" : undefined}>
         {listError && !items ? (
           <Notice
@@ -415,7 +462,7 @@ function Workspace({
           />
         </div>
       )}
-      {!openId && view !== "new-sale" && (
+      {!openId && (view === "leads" || view === "sales" || view === "purchases") && (
         <BottomNav view={view} newCount={newCount} onSwitch={switchView} />
       )}
     </>
@@ -429,13 +476,14 @@ function BottomNav({
   newCount,
   onSwitch,
 }: {
-  view: "leads" | "sales";
+  view: Tab3;
   newCount: number;
-  onSwitch: (v: "leads" | "sales") => void;
+  onSwitch: (v: Tab3) => void;
 }) {
   const tabs = [
     { id: "leads" as const, label: "Заявки", icon: <IconChat size={21} />, badge: newCount },
     { id: "sales" as const, label: "Продажі", icon: <IconBag size={21} />, badge: 0 },
+    { id: "purchases" as const, label: "Закупки", icon: <IconTruck size={21} />, badge: 0 },
   ];
   return (
     <nav
@@ -444,7 +492,7 @@ function BottomNav({
         paddingBottom: "var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))",
       }}
     >
-      <div className="mx-auto grid h-16 max-w-[560px] grid-cols-2">
+      <div className="mx-auto grid h-16 max-w-[560px] grid-cols-3">
         {tabs.map((t) => {
           const on = t.id === view;
           return (
