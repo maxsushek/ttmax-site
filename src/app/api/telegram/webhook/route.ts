@@ -225,7 +225,7 @@ async function bindWorkChat(msg: TgMessage): Promise<void> {
  * в особистих чатах, тож у групі — посилання на бота (crmLink); після /workchat — закріплене.
  */
 async function sendGroupCrmEntry(chatId: number, replyTo?: number, pin = false): Promise<void> {
-  const url = await crmLink();
+  const url = await crmLink(undefined, true);
   if (!url) return;
   const msg = await tg<{ message_id: number }>("sendMessage", {
     chat_id: chatId,

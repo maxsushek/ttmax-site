@@ -96,9 +96,12 @@ type BotMe = { id: number; username?: string; has_main_web_app?: boolean };
 const ME_TTL_MS = 10 * 60_000;
 let meCache: { me: BotMe; at: number } | null = null;
 
-/** getMe: імʼя бота для посилань і чи ввімкнено в BotFather головний мини-застосунок. */
-export async function botMe(): Promise<BotMe | null> {
-  if (meCache && Date.now() - meCache.at < ME_TTL_MS) return meCache.me;
+/**
+ * getMe: імʼя бота для посилань і чи ввімкнено в BotFather головний мини-застосунок.
+ * fresh — повз кеш: /crm і /workchat у групі мають одразу побачити щойно ввімкнений застосунок.
+ */
+export async function botMe(fresh = false): Promise<BotMe | null> {
+  if (!fresh && meCache && Date.now() - meCache.at < ME_TTL_MS) return meCache.me;
   const me = await tg<BotMe>("getMe", {});
   if (me) meCache = { me, at: Date.now() };
   return me ?? meCache?.me ?? null;
@@ -166,8 +169,8 @@ type Markup = { inline_keyboard: Btn[][] } | undefined;
  * Посилання на CRM для групи: lead_<id> — одразу картка; без параметра — уся CRM
  * (start=crm → бот в особистому чаті відповідає кнопкою входу, як на /crm).
  */
-export async function crmLink(lead?: string): Promise<string | null> {
-  const me = await botMe();
+export async function crmLink(lead?: string, fresh = false): Promise<string | null> {
+  const me = await botMe(fresh);
   if (!me?.username) return null;
   const base = `https://t.me/${me.username}`;
   if (me.has_main_web_app) return lead ? `${base}?startapp=lead_${lead}` : `${base}?startapp`;
