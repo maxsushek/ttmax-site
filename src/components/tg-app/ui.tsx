@@ -43,17 +43,29 @@ export function Logo({ animate = false }: { animate?: boolean }) {
 
 /* ---------------- Тост ---------------- */
 
-type Toast = { id: number; kind: "ok" | "error"; text: string };
-const ToastCtx = createContext<(kind: Toast["kind"], text: string) => void>(() => undefined);
+/** Кнопка в тості — напр. «Скасувати» після зміни етапу. */
+export type ToastAction = { label: string; run: () => void };
+type Toast = { id: number; kind: "ok" | "error"; text: string; action?: ToastAction };
+type PushToast = (kind: Toast["kind"], text: string, action?: ToastAction) => void;
+const ToastCtx = createContext<PushToast>(() => undefined);
+
+/** Тост із кнопкою висить довше: треба встигнути прочитати й дотягнутися. */
+const TOAST_MS = 2400;
+const TOAST_ACTION_MS = 5000;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const push = useCallback((kind: Toast["kind"], text: string) => {
+  const push = useCallback<PushToast>((kind, text, action) => {
     if (timer.current) clearTimeout(timer.current);
-    setToast({ id: Date.now(), kind, text });
-    timer.current = setTimeout(() => setToast(null), 2400);
+    setToast({ id: Date.now(), kind, text, action });
+    timer.current = setTimeout(() => setToast(null), action ? TOAST_ACTION_MS : TOAST_MS);
   }, []);
+  const act = (a: ToastAction) => {
+    if (timer.current) clearTimeout(timer.current);
+    setToast(null);
+    a.run();
+  };
   return (
     <ToastCtx.Provider value={push}>
       {children}
@@ -68,7 +80,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div
             key={toast.id}
-            className="tg-pop flex items-center gap-2.5 rounded-full border border-white/10 bg-[#161618]/90 py-2.5 pl-2.5 pr-4 text-[14px] font-medium text-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl"
+            className={`tg-pop flex max-w-full items-center gap-2.5 rounded-full border border-white/10 bg-[#161618]/90 py-2.5 pl-2.5 text-[14px] font-medium text-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl ${
+              toast.action ? "pointer-events-auto pr-1.5" : "pr-4"
+            }`}
           >
             <span
               className="flex h-6 w-6 items-center justify-center rounded-full text-white"
@@ -80,7 +94,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <span className="text-[13px] font-bold">!</span>
               )}
             </span>
-            {toast.text}
+            <span className="min-w-0 truncate">{toast.text}</span>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => toast.action && act(toast.action)}
+                className="tg-press -my-1 ml-1 h-9 shrink-0 rounded-full bg-white px-4 text-[13.5px] font-semibold text-[#09090B]"
+              >
+                {toast.action.label}
+              </button>
+            )}
           </div>
         )}
       </div>

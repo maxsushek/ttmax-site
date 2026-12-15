@@ -11,7 +11,7 @@ import { newLeadItem } from "@/lib/crm/lead-items";
 import { signLeadEvent } from "@/lib/telegram/crm";
 import { getOverrides } from "@/lib/catalog/overrides";
 import { UA_PHONE, phoneDigits, phoneE164 } from "@/utils/phone";
-import { saleChannelOf } from "./data";
+import { orderGoodsUah, saleChannelOf } from "./data";
 import type { TgNewSale, TgSale } from "./types";
 
 type Sb = SupabaseClient<Database>;
@@ -39,6 +39,7 @@ type SaleRow = {
 type OrderLite = {
   order_number: string;
   total_uah: number;
+  shipping_uah: number;
   order_items: { brand: string; model: string; qty: number }[] | null;
 };
 
@@ -60,7 +61,7 @@ export async function listSales(sb: Sb): Promise<TgSale[]> {
   if (nums.length) {
     const { data: od } = await sb
       .from("orders")
-      .select("order_number, total_uah, order_items(brand, model, qty)")
+      .select("order_number, total_uah, shipping_uah, order_items(brand, model, qty)")
       .in("order_number", nums);
     for (const o of (od ?? []) as unknown as OrderLite[]) orders.set(o.order_number, o);
   }
@@ -100,8 +101,9 @@ export async function listSales(sb: Sb): Promise<TgSale[]> {
             .map((i) => i.name)
             .join(" · ")
         : null,
+      // Виручка — за товарами, без доставки (як у таблиці «Продажи»).
       value: o
-        ? Number(o.total_uah)
+        ? orderGoodsUah(o)
         : r.value_uah === null
           ? itemsTotal(lineItems)
           : Number(r.value_uah),

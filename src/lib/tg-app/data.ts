@@ -67,10 +67,18 @@ type OrderLite = {
   order_number: string;
   status: OrderStatus;
   total_uah: number;
+  shipping_uah: number;
   payment_method: string;
   delivery_method: string;
   order_items: { brand: string; model: string; qty: number }[] | null;
 };
+
+/**
+ * Чек замовлення для CRM — товари після знижки, без доставки (рішення власника 15.12.2026):
+ * доставку клієнт платить перевізнику, і в таблиці «Продажи» її теж немає.
+ */
+export const orderGoodsUah = (o: { total_uah: number; shipping_uah: number | null }) =>
+  Number(o.total_uah) - Number(o.shipping_uah ?? 0);
 
 export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
   const { data, error } = await sb
@@ -90,7 +98,7 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
     const { data: od } = await sb
       .from("orders")
       .select(
-        "order_number, status, total_uah, payment_method, delivery_method, order_items(brand, model, qty)",
+        "order_number, status, total_uah, shipping_uah, payment_method, delivery_method, order_items(brand, model, qty)",
       )
       .in("order_number", nums);
     for (const o of (od ?? []) as unknown as OrderLite[]) orders.set(o.order_number, o);
@@ -159,7 +167,7 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
       source: r.source,
       status: r.status,
       value: o
-        ? Number(o.total_uah)
+        ? orderGoodsUah(o)
         : r.value_uah === null
           ? itemsTotal(lineItems)
           : Number(r.value_uah),

@@ -74,7 +74,16 @@ import {
   webApp,
 } from "./telegram";
 import type { GoChannel } from "@/lib/tg-app/go";
-import { Avatar, Section, Sheet, SkeletonCard, Spinner, inputCls, useToast } from "./ui";
+import {
+  Avatar,
+  Section,
+  Sheet,
+  SkeletonCard,
+  Spinner,
+  inputCls,
+  useToast,
+  type ToastAction,
+} from "./ui";
 
 const POLL_MS = 15_000;
 
@@ -151,6 +160,7 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
       patch: TgPatch,
       key: string,
       okText?: string | ((d: TgLeadDetail) => string),
+      action?: ToastAction,
     ): Promise<boolean> => {
       busyRef.current = true;
       setBusy(key);
@@ -159,7 +169,7 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
         setDetail(d);
         onChanged(d);
         haptic("success");
-        if (okText) toast("ok", typeof okText === "function" ? okText(d) : okText);
+        if (okText) toast("ok", typeof okText === "function" ? okText(d) : okText, action);
         return true;
       } catch (e) {
         if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
@@ -621,7 +631,15 @@ type Mutate = (
   patch: TgPatch,
   key: string,
   okText?: string | ((d: TgLeadDetail) => string),
+  action?: ToastAction,
 ) => Promise<boolean>;
+
+/**
+ * ⚠️ НАВІЩО: 14.12.2026 етап заявки перемкнувся «Нове» ↔ «Зв'язалися» 4 рази за 4 секунди —
+ * випадкові дотики по шкалі. Тепер після вибору етапу шкала не реагує, поки зберігається,
+ * і ще STAGE_LOCK_MS; а в тості — «Скасувати», що повертає попередній етап.
+ */
+const STAGE_LOCK_MS = 1000;
 
 function Body({
   detail,
@@ -656,22 +674,67 @@ function Body({
     order && (order.status === "cancelled" || order.status === "refunded"),
   );
 
+  // Пауза шкали після вибору етапу (див. STAGE_LOCK_MS).
+  const [stageLocked, setStageLocked] = useState(false);
+  const lockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (lockTimer.current) clearTimeout(lockTimer.current);
+    },
+    [],
+  );
+  const holdStages = async (run: () => Promise<boolean>) => {
+    if (lockTimer.current) clearTimeout(lockTimer.current);
+    setStageLocked(true);
+    await run();
+    lockTimer.current = setTimeout(() => setStageLocked(false), STAGE_LOCK_MS);
+  };
+
+  // «Скасувати» — лише для звичайних кроків: «Викупив», «Доставлено» тощо й так питають підтвердження.
+  const undoTo = (label: string, patch: TgPatch): ToastAction => ({
+    label: "Скасувати",
+    run: () => {
+      haptic("tap");
+      void holdStages(() => mutate(patch, "status", `Повернули: ${label}`));
+    },
+  });
+
   const changeLead = async (s: LeadStatus) => {
-    if (s === lead.status || busy) return;
+    if (s === lead.status || busy || stageLocked) return;
     const m = leadMeta(s, lead.inProgressAt);
     if (m.terminal && !(await confirmDialog(`Позначити «${m.label}»?\n\n${m.hint}`))) return;
     haptic("select");
+    const prev = lead.status;
     onLocal({ ...detail, lead: { ...lead, status: s } });
-    await mutate({ op: "status", status: s }, "status", m.label);
+    await holdStages(() =>
+      mutate(
+        { op: "status", status: s },
+        "status",
+        m.label,
+        m.terminal
+          ? undefined
+          : undoTo(leadMeta(prev, lead.inProgressAt).label, { op: "status", status: prev }),
+      ),
+    );
   };
 
   const changeOrder = async (s: OrderStatus) => {
-    if (!order || s === order.status || busy) return;
+    if (!order || s === order.status || busy || stageLocked) return;
     const m = orderMeta(s, order.flow);
     if (m.terminal && !(await confirmDialog(`Позначити «${m.label}»?\n\n${m.hint}`))) return;
     haptic("select");
+    const prev = order.status;
     onLocal({ ...detail, order: { ...order, status: s } });
-    await mutate({ op: "orderStatus", status: s }, "status", m.label);
+    await holdStages(() =>
+      mutate(
+        { op: "orderStatus", status: s },
+        "status",
+        m.label,
+        m.terminal
+          ? undefined
+          : undoTo(orderMeta(prev, order.flow).label, { op: "orderStatus", status: prev }),
+      ),
+    );
   };
 
   // Накладений платіж ↔ передоплата: змінює етапи замовлення (з «Оплачено» чи без) і кнопки в чаті.
@@ -714,6 +777,7 @@ function Body({
           meta={orderMetaMap(order.flow)}
           current={order.status}
           busy={busy === "status" || busy === "payment"}
+          locked={stageLocked}
           onPick={changeOrder}
           note={`У CRM: ${leadMeta(lead.status, lead.inProgressAt).label}`}
           top={
@@ -732,6 +796,7 @@ function Body({
           meta={leadMetaMap(lead.inProgressAt)}
           current={lead.status}
           busy={busy === "status"}
+          locked={stageLocked}
           onPick={changeLead}
           exitItems={leadExits(lead.status).map((e) => ({
             key: e.status,
@@ -978,6 +1043,7 @@ function StageTrack<S extends string>({
   meta,
   current,
   busy,
+  locked = false,
   onPick,
   note,
   top,
@@ -990,6 +1056,8 @@ function StageTrack<S extends string>({
   meta: Record<S, StatusMeta>;
   current: S;
   busy: boolean;
+  /** Пауза після вибору етапу: кнопки не реагують, але без спінера (уже збережено). */
+  locked?: boolean;
   onPick: (s: S) => void;
   note?: string;
   top?: ReactNode;
@@ -1048,7 +1116,7 @@ function StageTrack<S extends string>({
               <button
                 key={s}
                 type="button"
-                disabled={busy}
+                disabled={busy || locked}
                 onClick={() => onPick(s)}
                 className="flex flex-col items-center gap-2.5 pb-1 pt-2 disabled:opacity-60"
                 aria-label={m.label}
@@ -1079,7 +1147,7 @@ function StageTrack<S extends string>({
       {next && (
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || locked}
           onClick={() => onPick(next)}
           className="tg-press mt-5 flex h-[52px] w-full items-center justify-between rounded-full bg-white pl-6 pr-2 text-[15px] font-semibold text-[#09090B] disabled:opacity-60"
         >
@@ -1096,7 +1164,7 @@ function StageTrack<S extends string>({
           <button
             key={x.key}
             type="button"
-            disabled={busy}
+            disabled={busy || locked}
             onClick={x.onClick}
             className="tg-press h-11 min-w-0 flex-1 truncate rounded-full px-3 text-[13.5px] font-medium text-[#8E8E93] disabled:opacity-60"
             style={{
@@ -1114,7 +1182,7 @@ function StageTrack<S extends string>({
             <button
               key={s}
               type="button"
-              disabled={busy}
+              disabled={busy || locked}
               onClick={() => onPick(s)}
               className="tg-press h-11 flex-1 rounded-full text-[13.5px] font-medium disabled:opacity-60"
               style={
