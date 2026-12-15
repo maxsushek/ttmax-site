@@ -162,20 +162,34 @@ export async function isGroupMember(userId: number | string): Promise<boolean> {
 type Btn = { text: string; callback_data?: string; url?: string; web_app?: { url: string } };
 type Markup = { inline_keyboard: Btn[][] } | undefined;
 
+/**
+ * Посилання на CRM для групи: lead_<id> — одразу картка; без параметра — уся CRM
+ * (start=crm → бот в особистому чаті відповідає кнопкою входу, як на /crm).
+ */
+export async function crmLink(lead?: string): Promise<string | null> {
+  const me = await botMe();
+  if (!me?.username) return null;
+  const base = `https://t.me/${me.username}`;
+  if (me.has_main_web_app) return lead ? `${base}?startapp=lead_${lead}` : `${base}?startapp`;
+  return `${base}?start=${lead ? `lead_${lead}` : "crm"}`;
+}
+
 export async function markupForChat(markup: Markup, chatId: number | string): Promise<Markup> {
   if (!markup || Number(chatId) > 0) return markup;
   if (!markup.inline_keyboard.some((row) => row.some((b) => b.web_app))) return markup;
-  const me = await botMe();
-  const rows = markup.inline_keyboard
-    .map((row) =>
-      row.flatMap((b): Btn[] => {
-        if (!b.web_app) return [b];
-        const lead = /[?&]lead=([0-9a-f-]{36})/.exec(b.web_app.url)?.[1];
-        if (!me?.username || !lead) return [];
-        const param = me.has_main_web_app ? "startapp" : "start";
-        return [{ text: b.text, url: `https://t.me/${me.username}?${param}=lead_${lead}` }];
-      }),
-    )
-    .filter((row) => row.length > 0);
+  const rows: Btn[][] = [];
+  for (const row of markup.inline_keyboard) {
+    const out: Btn[] = [];
+    for (const b of row) {
+      if (!b.web_app) {
+        out.push(b);
+        continue;
+      }
+      const lead = /[?&]lead=([0-9a-f-]{36})/.exec(b.web_app.url)?.[1];
+      const url = lead ? await crmLink(lead) : null;
+      if (url) out.push({ text: b.text, url });
+    }
+    if (out.length) rows.push(out);
+  }
   return { inline_keyboard: rows };
 }

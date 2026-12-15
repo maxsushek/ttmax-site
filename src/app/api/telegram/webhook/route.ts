@@ -24,7 +24,7 @@ import { findInviteRef, findLatestByPhone, normalizePhone, type OrderInfo } from
 import { INVITE_VARIANTS, firstName, inviteCopy, type CopyLang } from "@/lib/reviews/invite-copy";
 import { getProductBySlug } from "@/data/catalog";
 import { BOT_COMMANDS, kyivTime, tg, tgEsc, type InlineKeyboard } from "@/lib/telegram/bot";
-import { botIsAdmin, isWorkChat, ownerId, setWorkGroup } from "@/lib/telegram/workchat";
+import { botIsAdmin, crmLink, isWorkChat, ownerId, setWorkGroup } from "@/lib/telegram/workchat";
 import { closeLead, setLeadStatus, setOrderStatus } from "@/lib/telegram/crm";
 import {
   appUrl,
@@ -210,13 +210,37 @@ async function bindWorkChat(msg: TgMessage): Promise<void> {
           "✅ <b>Ця група тепер робоча.</b>",
           "",
           "• Сюди йтимуть нові заявки, замовлення й відгуки — з кнопками етапів.",
-          "• Кожен учасник групи має повний доступ до CRM: кнопка «📱 Картка клієнта» під заявкою або /crm в особистому чаті з ботом.",
+          "• Кожен учасник групи має повний доступ до CRM: закріплена кнопка «📱 Відкрити CRM», «📱 Картка клієнта» під заявкою або /crm.",
           "• Видалите людину з групи — доступ зникне (до 10 хв).",
           "",
           "Повернути все в особистий чат — /workchat у чаті з ботом.",
         ].join("\n")
       : "Не вдалося зберегти — спробуйте ще раз.",
   );
+  if (done) await sendGroupCrmEntry(chatId, undefined, true);
+}
+
+/**
+ * Кнопка входу в CRM у групі. Кнопку меню «CRM» біля поля вводу й web_app Telegram дає лише
+ * в особистих чатах, тож у групі — посилання на бота (crmLink); після /workchat — закріплене.
+ */
+async function sendGroupCrmEntry(chatId: number, replyTo?: number, pin = false): Promise<void> {
+  const url = await crmLink();
+  if (!url) return;
+  const msg = await tg<{ message_id: number }>("sendMessage", {
+    chat_id: chatId,
+    reply_to_message_id: replyTo,
+    parse_mode: "HTML",
+    text: "📱 <b>CRM магазину</b> — заявки, продажі й закупки. Відкривається в особистому чаті з ботом; там же кнопка «CRM» біля поля вводу.",
+    reply_markup: { inline_keyboard: [[{ text: "📱 Відкрити CRM", url }]] },
+  });
+  if (msg && pin) {
+    await tg("pinChatMessage", {
+      chat_id: chatId,
+      message_id: msg.message_id,
+      disable_notification: true,
+    });
+  }
 }
 
 /** /status TT-… | Z-… — свіжа картка з кнопками; вона й стає «живою» (її перемальовує зміна статусу). */
@@ -406,6 +430,12 @@ export async function POST(request: NextRequest) {
 
   if (!msg || !msg.text || !(await isWorkChat(msg.chat.id))) return ok();
   const text = msg.text.trim();
+
+  // /crm у робочій групі — кнопка входу (у групі кнопки меню немає).
+  if (msg.chat.id < 0 && /^\/crm(?:@\w+)?(?:\s|$)/i.test(text)) {
+    await sendGroupCrmEntry(msg.chat.id, msg.message_id);
+    return ok();
+  }
 
   // /status TT-… або /status Z-… — картка з кнопками статусів (для старих заявок без кнопок).
   const stc = /^\/status(?:@\w+)?\s+((?:TT|Z)-\d{8}-\d{3,})/i.exec(text);
