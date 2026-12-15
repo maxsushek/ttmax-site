@@ -68,6 +68,9 @@ export function startSentry(): void {
           // (зокрема сесію адмінки). Маршрут їх не пересилає, але краще не надсилати зовсім.
           transportOptions: { fetchOptions: { credentials: "omit" } },
           dataCollection: SENTRY_DATA_COLLECTION,
+          // ⚠️ Без обліку сеансів (release health): він шле подію на КОЖЕН перегляд сторінки, а
+          // через тунель це виклик функції Vercel на перегляд. Нам потрібні лише помилки.
+          integrations: (defaults) => defaults.filter((i) => i.name !== "BrowserSession"),
         });
         // Далі помилки ловить сам SDK — свої перехоплювачі знімаємо, щоб не було дублів.
         window.removeEventListener("error", onError);
