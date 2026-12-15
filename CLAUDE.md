@@ -4,7 +4,7 @@
 Отвечай по-русски. Комментарии в коде и сообщения коммитов — по-украински, как в репозитории.
 
 ## Стек
-Next.js 15.5 (App Router) · React 19 · TypeScript 5.6 · Tailwind 3.4 · zod · Supabase (supabase-js 2, @supabase/ssr) · Cloudinary · posthog-js.
+Next.js 15.5 (App Router) · React 19 · TypeScript 5.6 · Tailwind 3.4 · zod · Supabase (supabase-js 2, @supabase/ssr) · Cloudinary · posthog-js · @sentry/nextjs 11.
 Пакеты — npm. Хостинг — Vercel Pro (fra1). Supabase — тариф Free (Postgres 17, eu-central-1). Автотестов нет.
 
 ## Карта проекта
@@ -15,6 +15,7 @@ Next.js 15.5 (App Router) · React 19 · TypeScript 5.6 · Tailwind 3.4 · zod �
 - Гравці `/igroki` — `src/data/playerProfiles.ts` (типи, порядок) + `playerProfilesData.ts` (генерується з перевірених JSON: `node scripts/gen-player-profiles.mjs scripts/player-profiles`); інвентар — лише з офіційних сторінок Butterfly з датою; імена й фото — `players.ts`.
 - `src/data/catalog/` — каталог в TS (товары, тексты, хабы в `hubContent/`); `src/data/blog.ts` — статьи (работа с ними — skill `ttmax-blog`); `src/data/legal.ts` — политики; `src/i18n/messages/{ua,ru}.ts` — строки UI.
 - Supabase поверх файлов: `product_overrides` (актуальные цены и наличие; цифры в коде — запасные), `content_blocks` (CMS-тексты категорий, перебивают файлы), `site_settings` (контакты, ID счётчиков), `entity_media` (фото в Cloudinary), `promo_codes` (промокоды, владелец ведёт в /admin/promo). Категории в CMS владелец правит сам через /admin.
+- Ошибки кода — Sentry (организация `ttmax`, EU, проект `ttmax-site`; коннектор Sentry): настройки и причины — `src/config/sentry.ts`; сервер и middleware — `src/instrumentation.ts` + `sentry.{server,edge}.config.ts` (`console.error` на сервере = событие в Sentry: без персональных данных в логах); браузер — ленивый SDK `lib/monitoring/sentry-browser.ts` через тунель `/api/monitoring`. Только ошибки, трассировка вырезана из бандла (`next.config.ts`).
 - `src/lib/`: `seo/` (JSON-LD, llms.txt, метаданные), `feeds/` (Google Merchant), `analytics/` (единая точка — `trackEvent` в `events.ts`; PostHog — `posthog.ts`, `posthog-server.ts`), `telegram/cards.ts` (карточки заявок и заказов), `crm/status.ts`, `reviews/`, `supabase/` (клиенты; `types.ts` — типы БД, ведутся вручную).
 - Для ШІ-агентів (Lighthouse «Agentic Browsing»): `src/lib/seo/ard.ts` — маніфест `/.well-known/ard.json` і навичка `SKILL.md`; `src/lib/webmcp/tools.ts` + `components/agent/WebMcpTools.tsx` — інструменти WebMCP (лише читання); форма консультації — `toolname` без `toolautosubmit`. Перевірка — `npm run check:webmcp` (локальний Chrome).
 - `supabase/migrations/00NN_*.sql` — схема БД. `scripts/` — проверки (`check-*`), генераторы схем (`gen-*`), деплой (`wait-deploy.sh`, `vercel-ignore-build.sh`).

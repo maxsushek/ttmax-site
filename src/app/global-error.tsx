@@ -14,7 +14,11 @@
 //
 // Телефон — фолбек коду (siteConfig): налаштування з адмінки сюди не дістати, layout уже впав.
 // Адмінка (/admin) теж під цією межею, але PostHog там не вмикаємо: аналітики в адмінці немає.
+//
+// Sentry — і для адмінки: це помилки коду, а не аналітика. Лише браузерні: серверну помилку
+// (з digest) Sentry уже отримав з onRequestError (src/instrumentation.ts) з повним стеком.
 import { useEffect, useState } from "react";
+import { reportToSentry } from "@/lib/monitoring/sentry-browser";
 import { isChunkLoadError, reloadForStaleChunk } from "@/lib/analytics/chunk-reload";
 import { initPosthog, phCaptureException } from "@/lib/analytics/posthog";
 import { siteConfig } from "@/config/site";
@@ -59,9 +63,11 @@ export default function GlobalError({
   useEffect(() => {
     const path = window.location.pathname;
     if (isPath(path, "/ru")) setLang("ru");
-    if (isPath(path, "/admin")) return;
+    const admin = isPath(path, "/admin");
     // Застарілий чанк після нової викладки — одне автоперезавантаження (chunk-reload.ts).
-    if (isChunkLoadError(error) && reloadForStaleChunk(error)) return;
+    if (!admin && isChunkLoadError(error) && reloadForStaleChunk(error)) return;
+    if (!error.digest) reportToSentry(error, "global_error");
+    if (admin) return;
     phCaptureException(error, {
       caught_by: "global_error",
       ...(error.digest ? { digest: error.digest } : {}),

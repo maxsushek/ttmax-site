@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 /**
  * ЗАПОБІЖНИК ЗАПУСКУ: не даємо зібрати «відкритий для індексації» сайт на прев'ю-домені.
@@ -238,4 +239,44 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/**
+ * Sentry (src/config/sentry.ts): помилки браузера, сервера й middleware + карти коду для
+ * читабельних стеків.
+ *
+ * Карти коду вантажаться в Sentry лише з SENTRY_AUTH_TOKEN (змінна Vercel, токен організації
+ * ttmax). Без нього збірка проходить, але стеки помилок браузера — у мінімізованому коді.
+ * Клієнтські .map після вивантаження SDK видаляє: публічно вони не віддаються.
+ */
+export default withSentryConfig(nextConfig, {
+  org: "ttmax",
+  project: "ttmax-site",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  // Одне вивантаження карт після всіх трьох збірок (клієнт, сервер, edge) замість трьох.
+  useRunAfterProductionCompileHook: true,
+  /**
+   * ⚠️ ЛИШЕ ПОМИЛКИ, ТРАСУВАННЯ ВИРІЗАНО З БАНДЛІВ (excludeTracing) — свідомо: за швидкість
+   * сторінок боролись окремо (inlineCss вище, лінивий PostHog), а час відповіді й повільні
+   * запити видно у Vercel. Прапорець діє на всі збірки, тож tracesSampleRate ніде не задаємо.
+   * Увімкнути трасування = прибрати excludeTracing і routeManifestInjection, додати
+   * tracesSampleRate у src/sentry.*.config.ts та instrumentation-client.ts; заміряти бандл.
+   */
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeTracing: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+    excludeReplayWorker: true,
+  },
+  // Маніфест маршрутів потрібен лише для назв у трасуванні.
+  routeManifestInjection: false,
+  webpack: {
+    // Обгортки компонентів і middleware при збірці дають насамперед трасування; помилки
+    // серверних компонентів, маршрутів і middleware ловить onRequestError (src/instrumentation.ts).
+    // ⚠️ Middleware виконується на кожен запит — зайвий шар там ні до чого.
+    autoInstrumentAppDirectory: false,
+    autoInstrumentMiddleware: false,
+    treeshake: { removeDebugLogging: true },
+  },
+});

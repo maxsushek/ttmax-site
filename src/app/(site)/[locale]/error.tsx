@@ -9,8 +9,11 @@
 // або подзвонити. Падіння самого layout ловить app/global-error.tsx.
 // Застарілий чанк після нової викладки — не екран помилки, а одне автоперезавантаження
 // (lib/analytics/chunk-reload.ts).
+// Sentry — лише браузерні помилки: серверну (з digest) він уже отримав з onRequestError
+// (src/instrumentation.ts) з повним стеком, а тут прийшла б її знеособлена копія.
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { reportToSentry } from "@/lib/monitoring/sentry-browser";
 import { useCart } from "@/components/cart/CartProvider";
 import { isChunkLoadError, reloadForStaleChunk } from "@/lib/analytics/chunk-reload";
 import { phCaptureException } from "@/lib/analytics/posthog";
@@ -57,6 +60,7 @@ export default function SiteError({
   useEffect(() => {
     if (isChunkLoadError(error) && reloadForStaleChunk(error)) return;
     setReloading(false);
+    if (!error.digest) reportToSentry(error, "error_boundary");
     // digest — ідентифікатор серверної помилки: за ним її видно в логах Vercel.
     phCaptureException(error, {
       caught_by: "error_boundary",
