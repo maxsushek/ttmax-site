@@ -271,6 +271,14 @@ export default withSentryConfig(nextConfig, {
   },
   // Маніфест маршрутів потрібен лише для назв у трасуванні.
   routeManifestInjection: false,
+  /**
+   * ⚠️ ВБУДОВАНИЙ ТУНЕЛЬ SDK ВИМКНЕНО — у нас свій, app/api/monitoring (config/sentry.ts).
+   * Інакше на Vercel (лише там: VERCEL=1 + next build) SDK сам дописує в checkout
+   * src/app/sentry-tunnel/route.js і rewrite на нього; перевірка типів Next на цьому .js падає —
+   * так упала викладка a05da75 (15.12.2026), а локальна збірка була зелена. Попередження
+   * «tunnelRoute is deprecated» у лозі збірки — через це, воно очікуване.
+   */
+  tunnelRoute: false,
   webpack: {
     // Обгортки компонентів і middleware при збірці дають насамперед трасування; помилки
     // серверних компонентів, маршрутів і middleware ловить onRequestError (src/instrumentation.ts).
