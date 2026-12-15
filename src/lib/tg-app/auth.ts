@@ -7,11 +7,13 @@
 // TELEGRAM_BOT_TOKEN неможливо. Паролів і cookie немає: доступ = відкрив з Telegram + є в списку.
 //
 // Хто менеджер:
-//  • власник робочого чату — TELEGRAM_CHAT_ID, якщо це особистий чат (додатне число = id людини);
+//  • власник — TELEGRAM_CHAT_ID, якщо це особистий чат (додатне число = id людини);
+//  • учасники робочої групи (lib/telegram/workchat.ts): додав у групу — має доступ;
 //  • додаткові люди — TELEGRAM_MANAGER_IDS у Vercel (id через кому). Свій id людина бачить
-//    на екрані «Немає доступу» в самому застосунку.
+//    на екрані «Немає доступу» в застосунку і у відповідь на /start у чаті з ботом.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { isGroupMember } from "@/lib/telegram/workchat";
 
 export type TgUser = { id: number; first_name?: string; last_name?: string; username?: string };
 
@@ -67,7 +69,10 @@ export function managerIds(): Set<string> {
   return ids;
 }
 
-export const isManager = (userId: number | string) => managerIds().has(String(userId));
+export async function isManager(userId: number | string): Promise<boolean> {
+  if (managerIds().has(String(userId))) return true;
+  return isGroupMember(userId);
+}
 
 /** «Імʼя Прізвище (Telegram)» — так само підписуються зміни з кнопок у чаті. */
 export function tgActor(u: TgUser): string {
@@ -80,13 +85,14 @@ export type TgAuth =
   | { ok: false; status: 401 | 403 | 503; error: string; userId?: number };
 
 /** Перевірка запиту до /api/tg/*: підпис, термін, доступ. */
-export function authTgRequest(request: NextRequest): TgAuth {
+export async function authTgRequest(request: NextRequest): Promise<TgAuth> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) return { ok: false, status: 503, error: "bot-not-configured" };
   const header = request.headers.get("authorization") ?? "";
   const raw = header.startsWith("tma ") ? header.slice(4) : "";
   const user = verifyInitData(raw, token);
   if (!user) return { ok: false, status: 401, error: "bad-init-data" };
-  if (!isManager(user.id)) return { ok: false, status: 403, error: "not-manager", userId: user.id };
+  if (!(await isManager(user.id)))
+    return { ok: false, status: 403, error: "not-manager", userId: user.id };
   return { ok: true, user, by: tgActor(user) };
 }

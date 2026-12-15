@@ -23,7 +23,7 @@ const fail = (error: string, status: number, userId?: number) =>
   NextResponse.json<TgError>({ error, userId }, { status, headers: NO_STORE });
 
 export async function GET(request: NextRequest) {
-  const auth = authTgRequest(request);
+  const auth = await authTgRequest(request);
   if (!auth.ok) return fail(auth.error, auth.status, auth.userId);
 
   const cc = request.nextUrl.searchParams.get("rate");
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = authTgRequest(request);
+  const auth = await authTgRequest(request);
   if (!auth.ok) return fail(auth.error, auth.status, auth.userId);
   const sb = getSupabaseServerClient({ useServiceRole: true });
   if (!sb) return fail("db-unavailable", 503);

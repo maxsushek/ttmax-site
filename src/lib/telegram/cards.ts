@@ -43,6 +43,7 @@ import {
   type InlineButton,
   type InlineKeyboard,
 } from "./bot";
+import { markupForChat, workChatId } from "./workchat";
 
 type Sb = SupabaseClient<Database>;
 
@@ -222,9 +223,10 @@ const reviewRow = (ref: string | null): InlineButton[][] =>
 /**
  * «📱 Картка клієнта» — відкриває мини-застосунок CRM (/tg) одразу на цій заявці.
  *
- * ⚠️ Лише в ОСОБИСТОМУ робочому чаті (TELEGRAM_CHAT_ID > 0) і лише з https-адресою сайту:
- * кнопки web_app Telegram не приймає в групах і з http — і тоді відхилив би ВСЕ повідомлення,
- * тобто картка заявки просто не прийшла б. Для групи потрібне посилання t.me/<бот>/<app>.
+ * ⚠️ Лише з https-адресою сайту, а web_app — лише в ОСОБИСТОМУ чаті: кнопки web_app Telegram
+ * не приймає в групах і з http — і тоді відхилив би ВСЕ повідомлення, тобто картка заявки просто
+ * не прийшла б. Тому send/redraw для групи замінюють її посиланням на бота (markupForChat у
+ * lib/telegram/workchat.ts).
  */
 export function appUrl(leadId?: string | null): string | null {
   if (!siteConfig.url.startsWith("https://")) return null;
@@ -232,11 +234,8 @@ export function appUrl(leadId?: string | null): string | null {
 }
 
 const appRow = (leadId: string | null): InlineButton[][] => {
-  const chat = botChatId();
   const url = leadId ? appUrl(leadId) : null;
-  return url && chat && /^\d+$/.test(chat)
-    ? [[{ text: "📱 Картка клієнта", web_app: { url } }]]
-    : [];
+  return url ? [[{ text: "📱 Картка клієнта", web_app: { url } }]] : [];
 };
 
 /**
@@ -799,16 +798,22 @@ async function send(
   card: Card,
   replyTo?: number,
 ): Promise<{ chatId: number; messageId: number } | null> {
-  const chatId = botChatId();
-  if (!chatId) return null;
-  const msg = await tg<{ message_id: number; chat: { id: number } }>("sendMessage", {
-    chat_id: chatId,
-    text: card.text,
-    parse_mode: "HTML",
-    disable_web_page_preview: true,
-    reply_markup: card.reply_markup,
-    ...(replyTo ? { reply_to_message_id: replyTo } : {}),
-  });
+  const work = await workChatId();
+  if (!work) return null;
+  const post = async (chatId: string, reply?: number) =>
+    tg<{ message_id: number; chat: { id: number } }>("sendMessage", {
+      chat_id: chatId,
+      text: card.text,
+      parse_mode: "HTML",
+      disable_web_page_preview: true,
+      reply_markup: await markupForChat(card.reply_markup, chatId),
+      ...(reply ? { reply_to_message_id: reply } : {}),
+    });
+  let msg = await post(work, replyTo);
+  // ⚠️ НАВІЩО: бота могли прибрати з групи чи забрати права — заявка не має губитися.
+  // Тоді картка йде в особистий чат власника, як до привʼязки групи.
+  const owner = botChatId();
+  if (!msg && owner && owner !== work) msg = await post(owner);
   // Після картки, щоб не затримувати її: кнопка «CRM» — зручність, не головне.
   if (msg) await ensureCrmMenuButton().catch(() => undefined);
   return msg ? { chatId: msg.chat.id, messageId: msg.message_id } : null;
@@ -817,7 +822,7 @@ async function send(
 /** Надіслати картку замовлення й запамʼятати повідомлення (його потім перемальовує зміна статусу). */
 export async function sendOrderCard(sb: Sb, orderId: string, replyTo?: number): Promise<boolean> {
   const card = await orderCard(sb, orderId);
-  const chatId = botChatId();
+  const chatId = await workChatId();
   if (card && chatId) await sendPhotos(chatId, await orderPhotoItems(sb, orderId), replyTo);
   const sent = card ? await send(card, replyTo) : null;
   if (sent)
@@ -830,7 +835,7 @@ export async function sendOrderCard(sb: Sb, orderId: string, replyTo?: number): 
 
 export async function sendLeadCard(sb: Sb, leadId: string, replyTo?: number): Promise<boolean> {
   const card = await leadCard(sb, leadId);
-  const chatId = botChatId();
+  const chatId = await workChatId();
   if (card && chatId) await sendPhotos(chatId, await leadPhotoItems(sb, leadId), replyTo);
   const sent = card ? await send(card, replyTo) : null;
   if (sent)
@@ -849,7 +854,7 @@ async function redraw(card: Card | null): Promise<void> {
     text: card.text,
     parse_mode: "HTML",
     disable_web_page_preview: true,
-    reply_markup: card.reply_markup,
+    reply_markup: await markupForChat(card.reply_markup, card.chatId),
   });
 }
 

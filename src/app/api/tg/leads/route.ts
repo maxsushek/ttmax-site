@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET(request: NextRequest) {
-  const auth = authTgRequest(request);
+  const auth = await authTgRequest(request);
   if (!auth.ok) {
     return NextResponse.json<TgError>({ error: auth.error, userId: auth.userId }, { status: auth.status, headers: NO_STORE });
   }

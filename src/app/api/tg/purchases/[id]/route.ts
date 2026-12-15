@@ -24,7 +24,7 @@ const fail = (error: string, status: number, userId?: number) =>
   NextResponse.json<TgError>({ error, userId }, { status, headers: NO_STORE });
 
 async function prepare(request: NextRequest, params: Promise<{ id: string }>) {
-  const auth = authTgRequest(request);
+  const auth = await authTgRequest(request);
   if (!auth.ok) return { res: fail(auth.error, auth.status, auth.userId) } as const;
   const id = Id.safeParse((await params).id);
   if (!id.success) return { res: fail("not-found", 404) } as const;

@@ -2,13 +2,18 @@
 //
 // Безпека:
 //  • заголовок X-Telegram-Bot-Api-Secret-Token мусить збігтися з секретом (lib/reviews/secret);
-//  • дії приймаються ЛИШЕ з робочого чату (TELEGRAM_CHAT_ID) — бот у чужому чаті нічого не змінить.
+//  • дії приймаються ЛИШЕ з робочого чату: особистий чат власника (TELEGRAM_CHAT_ID) і робоча
+//    група, привʼязана командою /workchat (lib/telegram/workchat.ts) — у чужому чаті бот нічого
+//    не змінить.
 //
 // Що вміє:
 //  • кнопки під відгуком: опублікувати / відхилити / спам / повернути на модерацію;
 //  • Reply на повідомлення з відгуком → відповідь магазину на сайті («-» — прибрати);
 //  • кнопка «⭐ Посилання на відгук» під замовленням і команда /link TT-… → персональне посилання;
-//  • /crm (і /start) від менеджера в особистому чаті → кнопка меню «CRM» (мини-застосунок /tg).
+//  • /crm (і /start) від менеджера в особистому чаті → кнопка меню «CRM» (мини-застосунок /tg);
+//    /start lead_<id> (кнопка «📱 Картка клієнта» в групі) → кнопка відкриття цієї заявки;
+//    /start від сторонньої людини → її Telegram ID, щоб передати власнику;
+//  • /workchat від власника в групі → група стає робочою; в особистому чаті — назад.
 //
 // Завжди відповідаємо 200: інакше Telegram повторює той самий апдейт.
 import { NextResponse, type NextRequest } from "next/server";
@@ -18,7 +23,8 @@ import { CODE_ACTION, applyModeration, applyReply, refreshMessage } from "@/lib/
 import { findInviteRef, findLatestByPhone, normalizePhone, type OrderInfo } from "@/lib/reviews/purchase";
 import { INVITE_VARIANTS, firstName, inviteCopy, type CopyLang } from "@/lib/reviews/invite-copy";
 import { getProductBySlug } from "@/data/catalog";
-import { BOT_COMMANDS, botChatId, kyivTime, tg, tgEsc, type InlineKeyboard } from "@/lib/telegram/bot";
+import { BOT_COMMANDS, kyivTime, tg, tgEsc, type InlineKeyboard } from "@/lib/telegram/bot";
+import { botIsAdmin, isWorkChat, ownerId, setWorkGroup } from "@/lib/telegram/workchat";
 import { closeLead, setLeadStatus, setOrderStatus } from "@/lib/telegram/crm";
 import {
   appUrl,
@@ -40,10 +46,12 @@ export const dynamic = "force-dynamic";
 type TgUser = { id: number; first_name?: string; last_name?: string; username?: string };
 type TgMessage = {
   message_id: number;
-  chat: { id: number };
+  chat: { id: number; type?: string; title?: string };
   from?: TgUser;
   text?: string;
   reply_to_message?: { message_id: number };
+  /** Група стала супергрупою — у неї новий id. */
+  migrate_to_chat_id?: number;
 };
 type TgUpdate = {
   callback_query?: { id: string; from: TgUser; data?: string; message?: TgMessage };
@@ -52,10 +60,6 @@ type TgUpdate = {
 
 const ok = () => NextResponse.json({ ok: true });
 const who = (u?: TgUser) => (u ? [u.first_name, u.last_name].filter(Boolean).join(" ") || u.username || String(u.id) : "telegram");
-const isWorkChat = (chatId: number | undefined) => {
-  const allowed = botChatId();
-  return Boolean(allowed && chatId !== undefined && String(chatId) === String(allowed));
-};
 
 /** Повідомлення-запрошення для менеджера: готовий текст для клієнта + кнопки варіантів і мови. */
 function buildInvite(order: OrderInfo, variant: number, lang: CopyLang): { text: string; reply_markup: InlineKeyboard } | null {
@@ -150,6 +154,71 @@ async function sendCrmEntry(chatId: number, replyTo?: number): Promise<void> {
   });
 }
 
+/** /start lead_<id> — з кнопки «📱 Картка клієнта» в групі: там web_app заборонені. */
+async function sendLeadEntry(chatId: number, leadId: string): Promise<void> {
+  const url = appUrl(leadId);
+  const menu = appUrl();
+  if (!url || !menu) return;
+  await tg("setChatMenuButton", {
+    chat_id: chatId,
+    menu_button: { type: "web_app", text: "CRM", web_app: { url: menu } },
+  });
+  await tg("sendMessage", {
+    chat_id: chatId,
+    text: "📱 Картка клієнта — відкрийте кнопкою нижче. Уся CRM — кнопка «CRM» біля поля вводу.",
+    reply_markup: { inline_keyboard: [[{ text: "📱 Відкрити картку", web_app: { url } }]] },
+  });
+}
+
+/** /start від людини без доступу: її id — щоб власник міг додати вручну, якщо не через групу. */
+async function sendWhoAmI(chatId: number, userId: number): Promise<void> {
+  await tg("sendMessage", {
+    chat_id: chatId,
+    parse_mode: "HTML",
+    text: [
+      `Ваш Telegram ID: <code>${userId}</code>`,
+      "",
+      "Щоб працювати з заявками, попросіть власника додати вас у робочу групу магазину. Потім напишіть тут /crm.",
+    ].join("\n"),
+  });
+}
+
+/** /workchat — лише власник: у групі робить її робочою, в особистому чаті повертає все назад. */
+async function bindWorkChat(msg: TgMessage): Promise<void> {
+  const chatId = msg.chat.id;
+  const say = (text: string) =>
+    tg("sendMessage", { chat_id: chatId, reply_to_message_id: msg.message_id, parse_mode: "HTML", text });
+  if (chatId > 0) {
+    const done = await setWorkGroup(null);
+    await say(
+      done
+        ? "✅ Робочий чат — знову цей особистий: сюди йтимуть нові заявки, замовлення й відгуки. Учасники групи доступ до CRM втратили."
+        : "Не вдалося зберегти — спробуйте ще раз.",
+    );
+    return;
+  }
+  if (!(await botIsAdmin(chatId))) {
+    await say(
+      "Спершу зробіть бота <b>адміністратором</b> цієї групи (Керування групою → Адміністратори → Додати), потім повторіть /workchat.\n\nБез цього бот не може перевірити, хто в групі, і не бачить відповідей на відгуки.",
+    );
+    return;
+  }
+  const done = await setWorkGroup(chatId);
+  await say(
+    done
+      ? [
+          "✅ <b>Ця група тепер робоча.</b>",
+          "",
+          "• Сюди йтимуть нові заявки, замовлення й відгуки — з кнопками етапів.",
+          "• Кожен учасник групи має повний доступ до CRM: кнопка «📱 Картка клієнта» під заявкою або /crm в особистому чаті з ботом.",
+          "• Видалите людину з групи — доступ зникне (до 10 хв).",
+          "",
+          "Повернути все в особистий чат — /workchat у чаті з ботом.",
+        ].join("\n")
+      : "Не вдалося зберегти — спробуйте ще раз.",
+  );
+}
+
 /** /status TT-… | Z-… — свіжа картка з кнопками; вона й стає «живою» (її перемальовує зміна статусу). */
 async function sendStatusCard(chatId: number, num: string, replyTo?: number): Promise<void> {
   const sb = getSupabaseServerClient({ useServiceRole: true });
@@ -176,7 +245,7 @@ export async function POST(request: NextRequest) {
   const cq = update.callback_query;
   if (cq) {
     const chatId = cq.message?.chat.id;
-    if (!isWorkChat(chatId)) {
+    if (!(await isWorkChat(chatId))) {
       await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Недоступно" });
       return ok();
     }
@@ -307,14 +376,35 @@ export async function POST(request: NextRequest) {
   /* ---------- Повідомлення ---------- */
   const msg = update.message;
 
-  // /crm і /start — менеджерам в особистому чаті з ботом (не лише в робочому: так можна
-  // додати другого менеджера через TELEGRAM_MANAGER_IDS без зміни робочого чату).
-  if (msg?.text && msg.from && msg.chat.id === msg.from.id && /^\/(crm|start)(?:@\w+)?(?:\s|$)/i.test(msg.text.trim())) {
-    if (isManager(msg.from.id)) await sendCrmEntry(msg.chat.id, msg.message_id);
+  // Робоча група стала супергрупою (буває, коли бота роблять адміністратором) — новий id.
+  if (msg?.migrate_to_chat_id && (await isWorkChat(msg.chat.id)) && msg.chat.id < 0) {
+    await setWorkGroup(msg.migrate_to_chat_id);
     return ok();
   }
 
-  if (!msg || !isWorkChat(msg.chat.id) || !msg.text) return ok();
+  // /workchat — лише власник (у групі чи в особистому чаті з ботом).
+  if (
+    msg?.text &&
+    msg.from &&
+    String(msg.from.id) === ownerId() &&
+    /^\/workchat(?:@\w+)?(?:\s|$)/i.test(msg.text.trim())
+  ) {
+    await bindWorkChat(msg);
+    return ok();
+  }
+
+  // /crm і /start — в особистому чаті з ботом: менеджеру (власник, учасник робочої групи,
+  // TELEGRAM_MANAGER_IDS) — вхід у CRM; /start lead_<id> — одразу картка; іншим — їхній ID.
+  const cmd = msg?.text?.trim() ?? "";
+  if (msg?.from && msg.chat.id === msg.from.id && /^\/(crm|start)(?:@\w+)?(?:\s|$)/i.test(cmd)) {
+    const lead = /^\/start\s+lead_([0-9a-f-]{36})$/i.exec(cmd)?.[1];
+    if (!(await isManager(msg.from.id))) await sendWhoAmI(msg.chat.id, msg.from.id);
+    else if (lead) await sendLeadEntry(msg.chat.id, lead.toLowerCase());
+    else await sendCrmEntry(msg.chat.id, msg.message_id);
+    return ok();
+  }
+
+  if (!msg || !msg.text || !(await isWorkChat(msg.chat.id))) return ok();
   const text = msg.text.trim();
 
   // /status TT-… або /status Z-… — картка з кнопками статусів (для старих заявок без кнопок).

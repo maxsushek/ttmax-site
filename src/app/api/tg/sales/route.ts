@@ -47,8 +47,8 @@ const SaleSchema = z.object({
 const fail = (error: string, status: number, userId?: number) =>
   NextResponse.json<TgError>({ error, userId }, { status, headers: NO_STORE });
 
-function prepare(request: NextRequest) {
-  const auth = authTgRequest(request);
+async function prepare(request: NextRequest) {
+  const auth = await authTgRequest(request);
   if (!auth.ok) return { res: fail(auth.error, auth.status, auth.userId) } as const;
   const sb = getSupabaseServerClient({ useServiceRole: true });
   if (!sb) return { res: fail("db-unavailable", 503) } as const;
@@ -56,7 +56,7 @@ function prepare(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const p = prepare(request);
+  const p = await prepare(request);
   if ("res" in p) return p.res;
   try {
     return NextResponse.json<TgSalesResponse>(
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const p = prepare(request);
+  const p = await prepare(request);
   if ("res" in p) return p.res;
   const parsed = SaleSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return fail("bad-request", 400);

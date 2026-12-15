@@ -8,7 +8,8 @@ import type { Database, ReviewRow, ReviewStatus } from "@/lib/supabase/types";
 import { getProductBySlug } from "@/data/catalog";
 import { productPageUrl } from "@/lib/catalog/product-url";
 import { siteConfig } from "@/config/site";
-import { botChatId, kyivTime, tg, tgEsc, tgEscAttr, type InlineKeyboard } from "@/lib/telegram/bot";
+import { kyivTime, tg, tgEsc, tgEscAttr, type InlineKeyboard } from "@/lib/telegram/bot";
+import { workChatId } from "@/lib/telegram/workchat";
 import { LATEST_REVIEWS_TAG, STORE_REVIEWS_TAG, productReviewsTag } from "./data";
 
 type Sb = SupabaseClient<Database>;
@@ -111,7 +112,7 @@ export function revalidateReview(r: Pick<ReviewRow, "kind" | "product_slug">): v
 
 /** Надіслати новий відгук у Telegram і запамʼятати повідомлення (для кнопок і reply). */
 export async function sendForModeration(sb: Sb, r: ReviewRow): Promise<void> {
-  const chatId = botChatId();
+  const chatId = await workChatId();
   if (!chatId) return;
   const msg = await tg<{ message_id: number; chat: { id: number } }>("sendMessage", {
     chat_id: chatId,
