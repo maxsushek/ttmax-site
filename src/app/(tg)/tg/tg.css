@@ -71,7 +71,12 @@ body {
   transform: scale(0.97);
 }
 
-/* Поява: каскадом за --i */
+/*
+ * Поява: каскадом за --i.
+ * ⚠️ НАВІЩО backwards, а не both: усі ці анімації задають лише from, тож кінець той самий, але з both
+ * transform лишався «в дії» й після анімації, і position:fixed усередині рахувався від елемента,
+ * а не від екрана (шторка в картці клієнта ховалась нижче екрана, 16.12).
+ */
 @keyframes tg-rise {
   from {
     opacity: 0;
@@ -79,7 +84,7 @@ body {
   }
 }
 .tg-rise {
-  animation: tg-rise 0.55s var(--tg-ease) both;
+  animation: tg-rise 0.55s var(--tg-ease) backwards;
   animation-delay: calc(var(--i, 0) * 45ms);
 }
 
@@ -89,7 +94,7 @@ body {
   }
 }
 .tg-fade {
-  animation: tg-fade 0.4s var(--tg-ease) both;
+  animation: tg-fade 0.4s var(--tg-ease) backwards;
 }
 
 /* Тост */
@@ -100,7 +105,7 @@ body {
   }
 }
 .tg-pop {
-  animation: tg-pop 0.38s var(--tg-spring) both;
+  animation: tg-pop 0.38s var(--tg-spring) backwards;
 }
 
 /* Заглушка завантаження з відблиском */
@@ -128,7 +133,7 @@ body {
 }
 .tg-wing {
   transform-box: fill-box;
-  animation: tg-wing 0.7s var(--tg-spring) both;
+  animation: tg-wing 0.7s var(--tg-spring) backwards;
 }
 .tg-wing-l {
   transform-origin: 85% 85%;
@@ -159,7 +164,7 @@ body {
   }
 }
 .tg-enter {
-  animation: tg-enter 0.42s var(--tg-ease) both;
+  animation: tg-enter 0.42s var(--tg-ease) backwards;
 }
 
 /* Перехід «картка у списку → екран клієнта» (View Transitions API) */

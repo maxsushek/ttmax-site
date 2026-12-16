@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { PINK, initials, type StatusMeta } from "./format";
 import { IconCheck } from "./icons";
 
@@ -53,6 +54,9 @@ const ToastCtx = createContext<PushToast>(() => undefined);
 const TOAST_MS = 2400;
 const TOAST_ACTION_MS = 5000;
 
+/** Шар для шторок у ToastProvider (див. Sheet). */
+const SHEET_LAYER_ID = "tg-sheet-layer";
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -69,6 +73,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
+      {/* Шар для шторок (Sheet) — поза анімованими обгортками екранів і під тостом. */}
+      <div id={SHEET_LAYER_ID} />
       {/* Над плаваючою кнопкою «Подзвонити» (52 px + 20 px відступ), щоб її не перекривати. */}
       <div
         aria-live="polite"
@@ -286,7 +292,13 @@ export function useCountUp(value: number, ms = 800): number {
 export const inputCls =
   "w-full rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 text-[16px] text-white placeholder:text-[#5A5A60] transition-colors focus:border-[#F2277E]/50 focus:bg-white/[0.05] focus:outline-none";
 
-/** Нижня шторка: затемнення, поява знизу, закриття тапом поза нею. */
+/**
+ * Нижня шторка: затемнення, поява знизу, закриття тапом поза нею.
+ * ⚠️ НАВІЩО портал: картка клієнта, відкрита кнопкою з групи (без View Transitions), сидить в
+ * обгортці з анімацією transform, і position:fixed рахувався від неї, а не від екрана. Затемнення
+ * розтягувалось на всю довжину картки, а сама шторка опинялась нижче екрана (16.12: на iPhone
+ * було видно лише розмиття). Тож шторка рендериться в окремий шар ToastProvider.
+ */
 export function Sheet({
   title,
   subtitle,
@@ -298,7 +310,9 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
-  return (
+  // Шторки відкриваються лише після дії користувача, тож document уже є; без шару — як раніше.
+  const layer = typeof document === "undefined" ? null : document.getElementById(SHEET_LAYER_ID);
+  const sheet = (
     <div
       className="tg-fade fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm"
       onClick={onClose}
@@ -316,4 +330,5 @@ export function Sheet({
       </div>
     </div>
   );
+  return layer ? createPortal(sheet, layer) : sheet;
 }
