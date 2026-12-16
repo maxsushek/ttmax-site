@@ -18,7 +18,14 @@ import type {
   TouchOutcome,
 } from "@/lib/tg-app/types";
 import { LEAD_PATH, closeReasons, leadExits, orderSteps, type LeadExit } from "@/lib/crm/status";
-import { CHANNEL_LABEL, OUTCOME_LABEL, attemptsSinceContact, greeting } from "@/lib/crm/cadence";
+import {
+  CHANNEL_LABEL,
+  OUTCOME_LABEL,
+  attemptsSinceContact,
+  greeting,
+  noMessenger,
+  outcomeLabel,
+} from "@/lib/crm/cadence";
 import {
   ContactSheet,
   NextStepBlock,
@@ -254,7 +261,9 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
         "touch",
         (d) => {
           const n = d.lead.next;
-          const label = `${OUTCOME_LABEL[outcome]}${channel === "call" ? "" : ` · ${CHANNEL_LABEL[channel]}`}`;
+          const label = noMessenger({ channel, outcome })
+            ? `Немає в ${CHANNEL_LABEL[channel]}`
+            : `${OUTCOME_LABEL[outcome]}${channel === "call" ? "" : ` · ${CHANNEL_LABEL[channel]}`}`;
           return n ? `${label} · далі ${whenLabel(n.at)}` : label;
         },
       );
@@ -343,6 +352,7 @@ export function LeadDetail({ initData, id, preview, now, onChanged, onAuthError 
             })}
             onReach={reach}
             go={detail?.go ?? (preview?.callUrl ? { call: preview.callUrl } : null)}
+            absent={absentChannels(detail?.lead.touches ?? [])}
           />
         </div>
       )}
@@ -461,12 +471,25 @@ function Hero({ head, now }: { head: Head; now: number }) {
 
 const REACH_KEY = "tg-crm:reach";
 
+/** Месенджери, де останній запис — «Номера немає»: кнопку перекреслюємо (тиснути можна). */
+function absentChannels(touches: TgTouch[]): Partial<Record<TouchChannel, boolean>> {
+  const seen = new Set<TouchChannel>();
+  const out: Partial<Record<TouchChannel, boolean>> = {};
+  for (const t of [...touches].sort((a, b) => b.at.localeCompare(a.at))) {
+    if (seen.has(t.channel)) continue;
+    seen.add(t.channel);
+    if (noMessenger(t)) out[t.channel] = true;
+  }
+  return out;
+}
+
 function ContactBar({
   phone,
   email,
   text,
   onReach,
   go,
+  absent,
 }: {
   phone: string;
   email: string | null;
@@ -475,6 +498,8 @@ function ContactBar({
   onReach: (channel: TouchChannel) => void;
   /** Підписані https-посилання на дзвінок і месенджери (lib/tg-app/go.ts). */
   go: Partial<Record<GoChannel, string>> | null;
+  /** Де номера немає (з журналу контактів). */
+  absent: Partial<Record<TouchChannel, boolean>>;
 }) {
   const toast = useToast();
   const tel = e164(phone);
@@ -527,6 +552,7 @@ function ContactBar({
           }}
           icon={<IconChat size={19} />}
           label="Viber"
+          absent={absent.viber}
           tint="#8F7CFF"
         />
         <Chip
@@ -536,6 +562,7 @@ function ContactBar({
           }}
           icon={<IconWhatsApp size={19} />}
           label="WhatsApp"
+          absent={absent.whatsapp}
           tint="#25D366"
         />
         <Chip
@@ -546,6 +573,7 @@ function ContactBar({
           }}
           icon={<IconSend size={19} />}
           label="Telegram"
+          absent={absent.telegram}
           tint="#3BB2F0"
         />
         <Chip
@@ -587,19 +615,27 @@ function Chip({
   icon,
   label,
   tint,
+  absent = false,
 }: {
   href?: string;
   onClick?: () => void;
   icon: ReactNode;
   label: string;
   tint?: string;
+  /** Номера в цьому месенджері немає — перекреслено, але натиснути можна. */
+  absent?: boolean;
 }) {
   const cls =
     "tg-press flex h-[68px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[20px] border border-white/[0.07] bg-white/[0.03] text-[12px] font-medium text-[#D1D1D6]";
   const inner = (
     <>
-      <span style={{ color: tint ?? "#8E8E93" }}>{icon}</span>
-      <span className="max-w-full truncate px-1">{label}</span>
+      <span style={{ color: tint ?? "#8E8E93", opacity: absent ? 0.35 : 1 }}>{icon}</span>
+      <span
+        className={`max-w-full truncate px-1 ${absent ? "text-[#6B6B73] line-through decoration-[#8E8E93]" : ""}`}
+      >
+        {label}
+      </span>
+      {absent && <span className="sr-only">: номера немає</span>}
     </>
   );
   const tap = () => {
@@ -1781,7 +1817,7 @@ function TouchLine({ t }: { t: TgTouch }) {
     <>
       <span className="text-[#8E8E93]">{CHANNEL_LABEL[t.channel]} · </span>
       <span style={{ color: touchColor(t.outcome) }}>
-        {OUTCOME_LABEL[t.outcome as TouchOutcome]}
+        {outcomeLabel(t.channel, t.outcome as TouchOutcome)}
       </span>
       {t.note && <span className="block text-[13px] text-[#8E8E93]">{t.note}</span>}
     </>

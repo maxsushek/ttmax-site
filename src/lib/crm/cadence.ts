@@ -27,6 +27,19 @@ export const OUTCOME_LABEL: Record<TouchOutcome, string> = {
   replied: "Клієнт відповів",
 };
 
+/**
+ * «Недоступний» у месенджері = номера там немає (клієнта в цьому месенджері не знайти).
+ * Окремого значення в базі немає: lead_touches.outcome = 'unreachable' з каналом месенджера.
+ */
+export function noMessenger(t: { channel: TouchChannel; outcome: TouchOutcome }): boolean {
+  return t.channel !== "call" && t.outcome === "unreachable";
+}
+
+/** Підпис результату з урахуванням каналу (поруч зазвичай стоїть назва каналу). */
+export function outcomeLabel(channel: TouchChannel, outcome: TouchOutcome): string {
+  return noMessenger({ channel, outcome }) ? "Номера немає" : OUTCOME_LABEL[outcome];
+}
+
 /** Результати, після яких ми точно на звʼязку: етап «Новий» → «Звʼязались» сам. */
 export const CONNECTED: readonly TouchOutcome[] = ["talked", "replied", "callback"];
 
@@ -38,10 +51,14 @@ export const MAX_ATTEMPTS = 6;
 
 export type TouchLite = { channel: TouchChannel; outcome: TouchOutcome; at: string };
 
-/** Спроби після останньої розмови (для «Спроба 3 з 6» на картці). */
+/**
+ * Спроби після останньої розмови (для «Спроба 3 з 6» на картці).
+ * «Номера немає в месенджері» — не спроба: клієнту нічого не надійшло.
+ */
 export function attemptsSinceContact(touches: TouchLite[]): number {
   let n = 0;
   for (const t of [...touches].sort((a, b) => b.at.localeCompare(a.at))) {
+    if (noMessenger(t)) continue;
     if (CONNECTED.includes(t.outcome)) break;
     if (FAILED.includes(t.outcome)) n += 1;
   }

@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import {
   CHANNEL_LABEL,
   MAX_ATTEMPTS,
-  OUTCOME_LABEL,
+  outcomeLabel,
   postponeTimes,
   quickTimes,
   suggestNext,
@@ -160,7 +160,7 @@ export function NextStepBlock({
 
       {lastTouch && (
         <p className="mt-3.5 text-[12px] text-[#5A5A60]">
-          Останній контакт: {OUTCOME_LABEL[lastTouch.outcome].toLowerCase()}
+          Останній контакт: {outcomeLabel(lastTouch.channel, lastTouch.outcome).toLowerCase()}
           {lastTouch.channel === "call" ? "" : ` у ${CHANNEL_LABEL[lastTouch.channel]}`} ·{" "}
           {whenLabel(lastTouch.at, now)}
         </p>
@@ -254,6 +254,7 @@ export function ContactSheet({
           channel={step.channel}
           now={now}
           attempts={attempts}
+          current={current}
           onStep={onStep}
           act={act}
         />
@@ -268,7 +269,16 @@ export function ContactSheet({
     );
   }
   if (step.kind === "log")
-    return <LogSheet now={now} attempts={attempts} onClose={onClose} onStep={onStep} act={act} />;
+    return (
+      <LogSheet
+        now={now}
+        attempts={attempts}
+        current={current}
+        onClose={onClose}
+        onStep={onStep}
+        act={act}
+      />
+    );
   if (step.kind === "postpone")
     return <PostponeSheet now={now} current={current} onClose={onClose} act={act} />;
   return <NextSheet after={step.after} now={now} current={current} onClose={onClose} act={act} />;
@@ -355,12 +365,14 @@ function CallOutcomes({
 
 function MessageOutcomes({
   channel,
+  current,
   onStep,
   act,
 }: {
   channel: Messenger;
   now: number;
   attempts: number;
+  current: TgNext;
   onStep: (s: ContactStep) => void;
   act: ContactActions;
 }) {
@@ -378,6 +390,23 @@ function MessageOutcomes({
       >
         Клієнт уже відповів
       </Choice>
+      {/* SMS доходить на будь-який номер — «немає» буває лише в месенджерах. */}
+      {channel !== "sms" && (
+        <Choice
+          color={AMBER}
+          // Не спроба звʼязку: наступний крок лишаємо як був (null — його й не було).
+          onClick={() =>
+            act.touch(
+              channel,
+              "unreachable",
+              current ? { kind: current.kind, at: current.at, note: current.note } : null,
+            )
+          }
+          sub="Позначимо в картці — наступний крок не зміниться"
+        >
+          Номера немає в {CHANNEL_LABEL[channel]}
+        </Choice>
+      )}
     </div>
   );
 }
@@ -385,12 +414,14 @@ function MessageOutcomes({
 function LogSheet({
   now,
   attempts,
+  current,
   onClose,
   onStep,
   act,
 }: {
   now: number;
   attempts: number;
+  current: TgNext;
   onClose: () => void;
   onStep: (s: ContactStep) => void;
   act: ContactActions;
@@ -416,6 +447,7 @@ function LogSheet({
           channel={channel}
           now={now}
           attempts={attempts}
+          current={current}
           onStep={onStep}
           act={act}
         />

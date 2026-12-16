@@ -12,7 +12,7 @@ import {
   CHANNEL_LABEL,
   MAX_ATTEMPTS,
   OUTCOME_CODE,
-  OUTCOME_LABEL,
+  outcomeLabel,
   touchSummary,
   type TouchLite,
 } from "@/lib/crm/cadence";
@@ -308,7 +308,7 @@ function contactLines(l: LeadFull, touches: TouchLite[]): string[] {
   const L: string[] = [];
   const { attempts, last, total } = touchSummary(touches);
   if (last) {
-    const what = `${OUTCOME_LABEL[last.outcome].toLowerCase()}${last.channel === "call" ? "" : ` (${CHANNEL_LABEL[last.channel]})`}`;
+    const what = `${outcomeLabel(last.channel, last.outcome).toLowerCase()}${last.channel === "call" ? "" : ` (${CHANNEL_LABEL[last.channel]})`}`;
     const head =
       attempts > 0 && l.status === "new"
         ? `Спроба ${attempts} з ${MAX_ATTEMPTS}`

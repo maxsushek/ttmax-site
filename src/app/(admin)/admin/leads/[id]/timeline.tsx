@@ -106,7 +106,11 @@ export function Timeline({ events, touches = [] }: Props) {
             .sort((a, b) => b.at.localeCompare(a.at))
             .map(({ event, touch }, idx) => {
               if (touch) {
-                const o = OUTCOME_RU[touch.outcome];
+                // «Недоступен» у месенджері = номера там немає (lib/crm/cadence.ts → noMessenger).
+                const o =
+                  touch.channel !== "call" && touch.outcome === "unreachable"
+                    ? { ...OUTCOME_RU.unreachable, label: "Номера нет" }
+                    : OUTCOME_RU[touch.outcome];
                 return (
                   <div key={`t:${touch.id}`} className="relative flex gap-3">
                     <div
