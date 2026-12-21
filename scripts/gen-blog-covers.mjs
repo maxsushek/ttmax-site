@@ -596,6 +596,35 @@ function udary() {
   return wrap(b.join("\n"));
 }
 
+/* ─── Хто грає шипами: серед рядів гладких ракеток кілька — шипові ─── */
+function khtoShypamy() {
+  // ⚠️ ТЕЗА СТАТТІ: у світовому топі шиповики — меншість, але помітна. Сітка однакових
+  // ракеток; акцентні (з точками-шипами) — ті, хто грає не як усі. БЕЗ ЧИСЕЛ.
+  const special = new Set(["0-2", "1-0", "2-3", "3-1"]);
+  const b = [`<circle cx="1055" cy="520" r="290" fill="url(#halo)"/>`];
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 4; col++) {
+      const x = 850 + col * 136;
+      const y = 270 + row * 158;
+      const on = special.has(`${row}-${col}`);
+      b.push(`<rect x="${x - 7}" y="${y + 44}" width="14" height="46" rx="4" fill="${DOT_CORE}" fill-opacity="${on ? 0.7 : 0.28}"/>`);
+      if (!on) {
+        b.push(`<ellipse cx="${x}" cy="${y}" rx="40" ry="50" fill="${DOT_RING}" fill-opacity="0.32"/>`);
+        continue;
+      }
+      b.push(`<ellipse cx="${x}" cy="${y}" rx="40" ry="50" fill="${ACCENT}" fill-opacity="0.12" stroke="${ACCENT}" stroke-opacity="0.9" stroke-width="3"/>`);
+      for (let py = y - 36; py <= y + 36; py += 12) {
+        for (let px = x - 24; px <= x + 24; px += 12) {
+          // лише точки, що повністю всередині овалу лопаті
+          if (((px - x) / 34) ** 2 + ((py - y) / 43) ** 2 > 1) continue;
+          b.push(`<circle cx="${px}" cy="${py}" r="3.4" fill="${ACCENT}" fill-opacity="0.9"/>`);
+        }
+      }
+    }
+  }
+  return wrap(b.join("\n"));
+}
+
 /* ─── 19. Як грати шипами: ракетка з шипами й «переворот» ─── */
 function hratyShypamy() {
   // ⚠️ ТЕЗА СТАТТІ: шипи — інструмент власника: одна сторона гладка, друга — шипи, і гравець
@@ -723,6 +752,7 @@ function alcSuperAlc() {
 }
 
 const FILES = {
+  "khto-hraye-shypamy-cover.svg": khtoShypamy(),
   "alc-chy-super-alc-cover.svg": alcSuperAlc(),
   "rozena-chy-tenergy-05-cover.svg": rozenaTenergy(),
   "reityng-fntu-cover.svg": reityng(),
