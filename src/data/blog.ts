@@ -4640,7 +4640,7 @@ const POSTS: Record<string, BlogPost> = {
       ru: "Разбираем конструкцию накладки по слоям и четыре поколения технологий Butterfly — по официальным документам производителя, с объяснением, что каждое решение даёт на столе.",
     },
     datePublished: "2026-08-10",
-    dateModified: "2026-11-21",
+    dateModified: "2026-12-22",
     author: "artem-maksymchuk",
     heroPublicId: undefined,
     /**
@@ -4715,6 +4715,7 @@ const POSTS: Record<string, BlogPost> = {
       },
       {
         id: "ricosheet",
+        video: "zyre-03",
         h: { ua: "Ricosheet: змінили не губку, а шипи", ru: "Ricosheet: изменили не губку, а шипы" },
         p: {
           ua: [

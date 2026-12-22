@@ -16,6 +16,7 @@
 - X — https://x.com/ttmax_official/status/2135310532836311317 (16:9)
 - Instagram Reels — https://www.instagram.com/reel/DhPwyvOAcxa/ (9:16, обкладинка з ракеткою, без репосту у Facebook)
 - Facebook Reels (Tablett Ukriane) — https://www.facebook.com/reel/1799494128845603/ (9:16)
+- Сайт — картки Zyre 03 і Viscaria, стаття `zyre-03-vs-dignics-tenergy` (розділ про Ricosheet); на телефоні 9:16, на компʼютері 16:9, файли в `public/video/`
 - Reddit — ще ні: текст нижче, публікує власник (сайт закрито для Claude)
 - TikTok — ще ні: чекаємо акаунт
 
