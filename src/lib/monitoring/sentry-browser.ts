@@ -18,6 +18,18 @@ type Pending = { error: unknown; caughtBy: string };
 /** Більше не накопичуємо: зациклена помилка не має засипати Sentry і квоту. */
 const MAX_PENDING = 20;
 
+/**
+ * Скрипти розширень браузера: помилку, що виникла в них, не надсилаємо — на сайті її не виправити.
+ *
+ * ⚠️ НАВІЩО (22.12.2026). Лист «Cannot read properties of undefined (reading 'M_ID')» з кадрами
+ * app:///executors/200.js — файлу з таким шляхом на сайті немає. @sentry/nextjs замінює в адресі
+ * кадру будь-який origin на app://, тож chrome-extension://<id>/… виглядає як наш файл, і фільтр
+ * розширень на боці Sentry його не впізнає. denyUrls спрацьовує до цієї заміни (EventFilters —
+ * перша з інтеграцій) і дивиться на кадр, де помилка виникла: наші помилки лишаються.
+ * webkit-masked-url — так Safari ховає адреси розширень.
+ */
+const EXTENSION_URLS = [/^(?:chrome|moz|ms-browser|safari|safari-web)-extension:/, /^webkit-masked-url:/];
+
 let state: "idle" | "loading" | "ready" | "off" = "idle";
 let sdk: SentrySdk | null = null;
 const pending: Pending[] = [];
@@ -68,6 +80,7 @@ export function startSentry(): void {
           // (зокрема сесію адмінки). Маршрут їх не пересилає, але краще не надсилати зовсім.
           transportOptions: { fetchOptions: { credentials: "omit" } },
           dataCollection: SENTRY_DATA_COLLECTION,
+          denyUrls: EXTENSION_URLS,
           // ⚠️ Без обліку сеансів (release health): він шле подію на КОЖЕН перегляд сторінки, а
           // через тунель це виклик функції Vercel на перегляд. Нам потрібні лише помилки.
           integrations: (defaults) => defaults.filter((i) => i.name !== "BrowserSession"),
