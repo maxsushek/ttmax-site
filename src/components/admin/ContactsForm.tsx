@@ -38,6 +38,7 @@ const GROUPS: Group[] = [
       { key: CONTACT_KEYS.instagram, label: "Instagram", placeholder: "https://www.instagram.com/ваш_акаунт" },
       { key: CONTACT_KEYS.facebook, label: "Facebook", placeholder: "https://facebook.com/…" },
       { key: CONTACT_KEYS.x, label: "X (Twitter)", placeholder: "https://x.com/…" },
+      { key: CONTACT_KEYS.tiktok, label: "TikTok", placeholder: "https://www.tiktok.com/@…" },
       { key: CONTACT_KEYS.linkedin, label: "LinkedIn", placeholder: "https://www.linkedin.com/…" },
       { key: CONTACT_KEYS.reddit, label: "Reddit", placeholder: "https://www.reddit.com/user/…" },
       { key: CONTACT_KEYS.telegram, label: "Telegram", placeholder: "https://t.me/ваш_канал" },

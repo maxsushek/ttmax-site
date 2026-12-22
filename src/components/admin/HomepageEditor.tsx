@@ -94,6 +94,7 @@ const GROUPS: Group[] = [
       { kind: "single", key: CONTACT_KEYS.instagram, label: "Instagram (повне посилання)", ph: "https://www.instagram.com/…" },
       { kind: "single", key: CONTACT_KEYS.facebook, label: "Facebook (повне посилання)", ph: "https://facebook.com/…" },
       { kind: "single", key: CONTACT_KEYS.x, label: "X / Twitter (повне посилання)", ph: "https://x.com/…" },
+      { kind: "single", key: CONTACT_KEYS.tiktok, label: "TikTok (повне посилання)", ph: "https://www.tiktok.com/@…" },
       { kind: "single", key: CONTACT_KEYS.linkedin, label: "LinkedIn (повне посилання)", ph: "https://www.linkedin.com/…" },
       { kind: "single", key: CONTACT_KEYS.reddit, label: "Reddit (повне посилання)", ph: "https://www.reddit.com/user/…" },
       { kind: "single", key: CONTACT_KEYS.telegram, label: "Telegram (повне посилання)", ph: "https://t.me/…" },

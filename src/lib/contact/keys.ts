@@ -15,6 +15,7 @@ export const CONTACT_KEYS = {
   instagram: "social_instagram",
   youtube: "social_youtube",
   facebook: "social_facebook",
+  tiktok: "social_tiktok",
   x: "social_x",
   linkedin: "social_linkedin",
   reddit: "social_reddit",

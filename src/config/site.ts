@@ -56,6 +56,8 @@ export const siteConfig = {
     { key: "facebook", name: "Facebook", color: "#1877F2", href: "https://www.facebook.com/profile.php?id=61594769786271" },
     // YouTube додано 30.09.2026.
     { key: "youtube", name: "YouTube", color: "#FF0000", href: "https://www.youtube.com/@ttmax.com.ua_official" },
+    // TikTok додано 22.12.2026. Фірмовий чорний на темному підвалі зник би — беремо їхній рожевий.
+    { key: "tiktok", name: "TikTok", color: "#FE2C55", href: "https://www.tiktok.com/@ttmax_butterfly" },
     // Колір X — чорний, на темному підвалі він зник би; беремо світлий колір тексту X.
     { key: "x", name: "X (Twitter)", color: "#E7E9EA", href: "https://x.com/ttmax_official" },
     { key: "linkedin", name: "LinkedIn", color: "#0A66C2", href: "https://www.linkedin.com/in/tt-max/" },

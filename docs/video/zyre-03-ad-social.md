@@ -18,7 +18,7 @@
 - Facebook Reels (Tablett Ukriane) — https://www.facebook.com/reel/1799494128845603/ (9:16)
 - Сайт — картки Zyre 03 і Viscaria, стаття `zyre-03-vs-dignics-tenergy` (розділ про Ricosheet); на телефоні 9:16, на компʼютері 16:9, файли в `public/video/`
 - Reddit — ще ні: текст нижче, публікує власник (сайт закрито для Claude)
-- TikTok — ще ні: чекаємо акаунт
+- TikTok — https://www.tiktok.com/@ttmax_butterfly/video/7722131463893765396 (9:16, обкладинка з ракеткою, позначка «Ваш бренд»; опис одним рядком, без переносів)
 
 ---
 

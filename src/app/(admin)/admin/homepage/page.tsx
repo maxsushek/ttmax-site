@@ -24,6 +24,7 @@ const CONTACT_FIELD_KEYS: string[] = [
   CONTACT_KEYS.instagram,
   CONTACT_KEYS.facebook,
   CONTACT_KEYS.x,
+  CONTACT_KEYS.tiktok,
   CONTACT_KEYS.linkedin,
   CONTACT_KEYS.reddit,
   CONTACT_KEYS.telegram,
