@@ -12,7 +12,13 @@
 
 Посилання: https://ttmax.com.ua/ua/butterfly/nakladki/dignics-09c
 
-Опубліковано: ще ні.
+Опубліковано 23.12.2026:
+- YouTube Shorts — https://youtube.com/shorts/pCQ0BfnScyk (uploadDate 2026-12-23T10:44:25-08:00; обкладинка — кадр із червоною ракеткою)
+- X — https://x.com/ttmax_official/status/2135808267519447261 (16:9)
+- Instagram Reels — https://www.instagram.com/reel/DhTTPX_gJFK/ (9:16, обкладинка з чорною ракеткою, без репосту у Facebook)
+- Facebook — ще ні: у Chrome відкрито особистий профіль, власник має перемкнути на Tablett Ukriane
+- TikTok — ще ні: вхід у вбудованому браузері злетів, власник входить через QR
+- Reddit — ще ні: текст нижче, публікує власник (сайт закрито для Claude)
 
 ---
 
