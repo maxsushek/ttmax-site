@@ -17,16 +17,41 @@ export function isBotConfigured(): boolean {
   return Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
 }
 
+/** Код мережевої помилки fetch (ECONNRESET, ENOTFOUND…): сам fetch каже лише «fetch failed». */
+function netCode(err: unknown): string {
+  const cause = err instanceof Error ? (err.cause as { code?: unknown } | undefined) : undefined;
+  return typeof cause?.code === "string" ? cause.code : "";
+}
+
+// Зʼєднання не встановлено — запит точно не дійшов, повторити можна будь-який метод.
+const NOT_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
+
+/**
+ * ⚠️ НАВІЩО: 23.12.2026 разовий обрив звʼязку на getMe — і картка в групі перемальовується без
+ * кнопки «Картка клієнта». Тому обрив (не тайм-аут) повторюємо один раз. send* — лише якщо запит
+ * точно не дійшов: інакше Telegram міг його виконати, і картка прийшла б двічі.
+ */
+function canRetry(method: string, err: unknown): boolean {
+  if (!(err instanceof TypeError)) return false;
+  return /^(get|set|edit|answer)/.test(method) || NOT_SENT.has(netCode(err));
+}
+
 /** Виклик методу Bot API. Повертає result або null. */
 export async function tg<T = unknown>(method: string, payload: Record<string, unknown>): Promise<T | null> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) return null;
   try {
-    const res = await fetch(`${TG_API}/bot${token}/${method}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(8000),
+    const request = () =>
+      fetch(`${TG_API}/bot${token}/${method}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(8000),
+      });
+    const res = await request().catch(async (err: unknown) => {
+      if (!canRetry(method, err)) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return request();
     });
     const json = (await res.json().catch(() => null)) as { ok?: boolean; result?: T; description?: string } | null;
     if (!res.ok || !json?.ok) {
@@ -38,7 +63,7 @@ export async function tg<T = unknown>(method: string, payload: Record<string, un
     }
     return (json.result ?? null) as T | null;
   } catch (err) {
-    console.error(`[telegram] ${method} error:`, err instanceof Error ? err.message : err);
+    console.error(`[telegram] ${method} error:`, err instanceof Error ? err.message : err, netCode(err));
     return null;
   }
 }
