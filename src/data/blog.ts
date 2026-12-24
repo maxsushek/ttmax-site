@@ -11062,7 +11062,7 @@ const POSTS: Record<string, BlogPost> = {
             "В ролике рядом липкая 09C (вращение 96, губка 44°) и нелипкая 05 (скорость 86, губка 40°). Какую ставить на форхенд, а какую на бэкхенд, решает стиль игры: у игроков Butterfly 05 стоит на бэкхенде у всех восьми, а 09C — в основном на форхенде.",
           ],
         },
-        video: "timo-boll-alc",
+        video: "dignics-05",
         links: [
           { label: { ua: "основа Butterfly Timo Boll ALC", ru: "основание Butterfly Timo Boll ALC" }, href: "/butterfly/osnovaniya/timo-boll-alc" },
           { label: { ua: "Viscaria чи Timo Boll ALC", ru: "Viscaria или Timo Boll ALC" }, href: "/blog/viscaria-timo-boll-alc-fan-zhendong-alc" },
@@ -11589,7 +11589,7 @@ const POSTS: Record<string, BlogPost> = {
             "Пара накладок контрастная: липкая 09C даёт вращение 96 на губке 44°, нелипкая 05 — скорость 86 на губке 40°. Именно эти две Dignics стоят на основаниях Тимо Болля, Чельберга и Синодзуки; подробное сравнение — в статье «Dignics 05 или 09C».",
           ],
         },
-        video: "timo-boll-alc",
+        video: "dignics-05",
         links: [
           { label: { ua: "Dignics 05 чи 09C", ru: "Dignics 05 или 09C" }, href: "/blog/dignics-05-chy-09c" },
           { label: { ua: "накладка Butterfly Dignics 09C", ru: "накладка Butterfly Dignics 09C" }, href: "/butterfly/nakladki/dignics-09c" },

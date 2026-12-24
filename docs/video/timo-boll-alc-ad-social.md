@@ -12,7 +12,14 @@
 
 Посилання: https://ttmax.com.ua/ua/butterfly/osnovaniya/timo-boll-alc
 
-Опубліковано: ще ні
+Опубліковано 24.12.2026:
+- YouTube Shorts — https://youtube.com/shorts/XZ_SeEaxbw4 (uploadDate 2026-12-24T05:26:48-08:00; обкладинка — кадр із червоною ракеткою)
+- X — https://x.com/ttmax_official/status/2136091976760279049 (16:9)
+- Instagram Reels — https://www.instagram.com/reel/DhVUP6fgzn9/ (9:16, своя обкладинка, без репосту у Facebook; файл — копія 4,2 МБ)
+- Facebook Reels (Tablett Ukriane) — https://www.facebook.com/reel/1856043792317701 (9:16, своя обкладинка; файл — копія 4,2 МБ)
+- Сайт — картки Timo Boll ALC і Dignics 09C: 9:16 на телефоні, 16:9 на компʼютері (`public/video/timo-boll-alc-v1-*`)
+- TikTok — ще ні: публікує власник, файли `…-9x16-tiktok.mp4` (своя музика) і `…-9x16-tiktok-bez-muzyky.mp4` (під трендовий трек)
+- Reddit — ще ні: текст нижче, публікує власник (сайт закрито для Claude)
 
 ---
 

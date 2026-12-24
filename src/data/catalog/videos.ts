@@ -29,6 +29,26 @@ export interface ProductVideo {
   files?: VideoFiles;
 }
 
+// Рекламний ролик Timo Boll ALC (3D, 30 с); ракетка в кадрі — з Dignics 09C, тож він і на її картці.
+const timoBollAlcAd: ProductVideo = {
+  youtubeId: "XZ_SeEaxbw4",
+  vertical: true,
+  title: {
+    ua: "Butterfly Timo Boll ALC: сім шарів основи зблизька",
+    ru: "Butterfly Timo Boll ALC: семь слоёв основания вблизи",
+  },
+  description: {
+    ua: "Основа Butterfly Timo Boll ALC зблизька: 5 шарів деревини і 2 шари Arylate-Carbon під шпоном, ручки FL, ST і AN, вага 85–90 г. Ракетка в кадрі — з накладками Dignics 09C.",
+    ru: "Основание Butterfly Timo Boll ALC вблизи: 5 слоёв дерева и 2 слоя Arylate-Carbon под шпоном, ручки FL, ST и AN, вес 85–90 г. Ракетка в кадре — с накладками Dignics 09C.",
+  },
+  uploadDate: "2026-12-24T05:26:48-08:00",
+  duration: "PT30S",
+  files: {
+    vertical: { src: "/video/timo-boll-alc-v1-9x16.mp4", poster: "/video/timo-boll-alc-v1-9x16.webp" },
+    wide: { src: "/video/timo-boll-alc-v1-16x9.mp4", poster: "/video/timo-boll-alc-v1-16x9.webp" },
+  },
+};
+
 // Рекламний ролик Dignics 09C (3D, 27 с); у кадрі — накладка на основі Viscaria, тож він і на її картці.
 const dignics09cAd: ProductVideo = {
   youtubeId: "pCQ0BfnScyk",
@@ -100,8 +120,9 @@ const apoloniaZlcZyreTenergy: ProductVideo = {
 };
 
 export const productVideos: Record<string, ProductVideo[]> = {
-  "timo-boll-alc": [timoBollAlcDignics],
-  "dignics-09c": [dignics09cAd, timoBollAlcDignics],
+  "timo-boll-alc": [timoBollAlcAd, timoBollAlcDignics],
+  "dignics-09c": [dignics09cAd, timoBollAlcAd, timoBollAlcDignics],
+  // Дві статті блогу беруть звідси перший ролик і описують саме збірку — вона має лишатися першою.
   "dignics-05": [timoBollAlcDignics],
   viscaria: [dignics09cAd, zyre03Ad],
   "apolonia-zlc": [apoloniaZlcZyreTenergy],
