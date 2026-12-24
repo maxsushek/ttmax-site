@@ -29,6 +29,26 @@ export interface ProductVideo {
   files?: VideoFiles;
 }
 
+// Рекламний ролик Dignics 09C (3D, 27 с); у кадрі — накладка на основі Viscaria, тож він і на її картці.
+const dignics09cAd: ProductVideo = {
+  youtubeId: "pCQ0BfnScyk",
+  vertical: true,
+  title: {
+    ua: "Butterfly Dignics 09C: липка поверхня і тверда губка зблизька",
+    ru: "Butterfly Dignics 09C: липкая поверхность и твёрдая губка вблизи",
+  },
+  description: {
+    ua: "Накладка Butterfly Dignics 09C зблизька: липкий топшит, тверда губка Spring Sponge X 44°, товщини 1,9 і 2,1 мм, червона й чорна. Ракетка в кадрі — на основі Viscaria.",
+    ru: "Накладка Butterfly Dignics 09C вблизи: липкий топшит, твёрдая губка Spring Sponge X 44°, толщины 1,9 и 2,1 мм, красная и чёрная. Ракетка в кадре — на основании Viscaria.",
+  },
+  uploadDate: "2026-12-23T10:44:25-08:00",
+  duration: "PT27S",
+  files: {
+    vertical: { src: "/video/dignics-09c-v1-9x16.mp4", poster: "/video/dignics-09c-v1-9x16.webp" },
+    wide: { src: "/video/dignics-09c-v1-16x9.mp4", poster: "/video/dignics-09c-v1-16x9.webp" },
+  },
+};
+
 // Рекламний ролик Zyre 03 (3D, 32 с); у кадрі — накладка на основі Viscaria, тож він і на її картці.
 const zyre03Ad: ProductVideo = {
   youtubeId: "fUA2ohu9e9I",
@@ -81,9 +101,9 @@ const apoloniaZlcZyreTenergy: ProductVideo = {
 
 export const productVideos: Record<string, ProductVideo[]> = {
   "timo-boll-alc": [timoBollAlcDignics],
-  "dignics-09c": [timoBollAlcDignics],
+  "dignics-09c": [dignics09cAd, timoBollAlcDignics],
   "dignics-05": [timoBollAlcDignics],
-  viscaria: [zyre03Ad],
+  viscaria: [dignics09cAd, zyre03Ad],
   "apolonia-zlc": [apoloniaZlcZyreTenergy],
   "zyre-03": [zyre03Ad, apoloniaZlcZyreTenergy],
   "tenergy-05-fx": [apoloniaZlcZyreTenergy],

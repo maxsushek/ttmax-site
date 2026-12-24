@@ -18,6 +18,7 @@
 - Instagram Reels — https://www.instagram.com/reel/DhTTPX_gJFK/ (9:16, обкладинка з чорною ракеткою, без репосту у Facebook)
 - Facebook Reels (Tablett Ukriane) — https://www.facebook.com/reel/1144983891690633/ (9:16, обкладинка з чорною ракеткою; файл — копія 4,8 МБ)
 - TikTok (24.12, виклав власник) — https://www.tiktok.com/@ttmax_butterfly/video/7722811665179217158
+- Сайт (24.12) — картки Dignics 09C і Viscaria: 9:16 на телефоні, 16:9 на компʼютері (`public/video/dignics-09c-v1-*`)
 - Reddit — ще ні: текст нижче, публікує власник (сайт закрито для Claude)
 
 ---
