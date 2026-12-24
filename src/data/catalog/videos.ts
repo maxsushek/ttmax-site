@@ -45,7 +45,7 @@ const timoBollAlcAd: ProductVideo = {
   duration: "PT30S",
   files: {
     vertical: { src: "/video/timo-boll-alc-v1-9x16.mp4", poster: "/video/timo-boll-alc-v1-9x16.webp" },
-    wide: { src: "/video/timo-boll-alc-v1-16x9.mp4", poster: "/video/timo-boll-alc-v1-16x9.webp" },
+    wide: { src: "/video/timo-boll-alc-v1-16x9.mp4", poster: "/video/timo-boll-alc-v1-16x9-2.webp" },
   },
 };
 
