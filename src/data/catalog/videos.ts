@@ -29,6 +29,26 @@ export interface ProductVideo {
   files?: VideoFiles;
 }
 
+// Рекламний ролик Revoldia CNF (3D, 30 с); у кадрі — основа з накладками Dignics 09C, тож він і на її картці.
+const revoldiaCnfAd: ProductVideo = {
+  youtubeId: "t_TtnSy8hpo",
+  vertical: true,
+  title: {
+    ua: "Butterfly Revoldia CNF: основа з нановолокном зблизька",
+    ru: "Butterfly Revoldia CNF: основание с нановолокном вблизи",
+  },
+  description: {
+    ua: "Основа Butterfly Revoldia CNF зблизька: 5 шарів деревини і 2 шари нановолокна CNF під шпоном, товщина 5,7 мм, вага 88–91 г, ручка FL. Ракетка в кадрі — з накладками Dignics 09C.",
+    ru: "Основание Butterfly Revoldia CNF вблизи: 5 слоёв дерева и 2 слоя нановолокна CNF под шпоном, толщина 5,7 мм, вес 88–91 г, ручка FL. Ракетка в кадре — с накладками Dignics 09C.",
+  },
+  uploadDate: "2026-12-26T02:59:59-08:00",
+  duration: "PT30S",
+  files: {
+    vertical: { src: "/video/revoldia-cnf-v1-9x16.mp4", poster: "/video/revoldia-cnf-v1-9x16.webp" },
+    wide: { src: "/video/revoldia-cnf-v1-16x9.mp4", poster: "/video/revoldia-cnf-v1-16x9.webp" },
+  },
+};
+
 // Рекламний ролик Timo Boll ALC (3D, 30 с); ракетка в кадрі — з Dignics 09C, тож він і на її картці.
 const timoBollAlcAd: ProductVideo = {
   youtubeId: "XZ_SeEaxbw4",
@@ -120,8 +140,9 @@ const apoloniaZlcZyreTenergy: ProductVideo = {
 };
 
 export const productVideos: Record<string, ProductVideo[]> = {
+  "revoldia-cnf": [revoldiaCnfAd],
   "timo-boll-alc": [timoBollAlcAd, timoBollAlcDignics],
-  "dignics-09c": [dignics09cAd, timoBollAlcAd, timoBollAlcDignics],
+  "dignics-09c": [dignics09cAd, revoldiaCnfAd, timoBollAlcAd, timoBollAlcDignics],
   // Дві статті блогу беруть звідси перший ролик і описують саме збірку — вона має лишатися першою.
   "dignics-05": [timoBollAlcDignics],
   viscaria: [dignics09cAd, zyre03Ad],
