@@ -894,8 +894,13 @@ export function itemListJsonLd(opts: {
        * звіт «Описи товару» в Search Console показав 30 недійсних — усі з ItemList
        * /ua/odyag/futbolky. Такий товар лишається в переліку звичайним ListItem з назвою й
        * адресою: ШІ далі бачать повний асортимент, а Google не рахує його товаром без ціни.
+       *
+       * Те саме з товаром без фото: у звіті «Дані про товари продавця» image обовʼязкове.
+       * 28.12.2026 там було 2 помилки (/ru/obuv), а 95 збірних ракеток /rakety без власного
+       * фото додали б ще по 95 на локаль після переобходу. Фото основи замість ракетки не
+       * підставляємо: це зображення іншого товару.
        */
-      if (!(typeof it.price === "number" && it.price > 0)) {
+      if (!(typeof it.price === "number" && it.price > 0) || !it.image) {
         return { "@type": "ListItem", position: i + 1, name: it.name, url: it.url };
       }
       return {
@@ -906,7 +911,7 @@ export function itemListJsonLd(opts: {
           "@id": productId(it.url),
           name: it.name,
           url: it.url,
-          ...(it.image ? { image: it.image } : {}),
+          image: it.image,
           ...(it.brand ? { brand: brandRef(it.brand) } : {}),
           // ⚠️ Під замовлення — те саме, що в productJsonLd картки: ціна «від» — це
           // AggregateOffer з lowPrice, а BackOrder — «на складі немає, але замовити можна».
