@@ -18,8 +18,8 @@
 - YouTube Shorts — https://youtube.com/shorts/ToBBhAi4Y5E (uploadDate 2026-12-28T09:25:05-08:00)
 - Instagram Reels — https://www.instagram.com/reel/DhgCTrXAQf1/ (своя обкладинка, без репосту у Facebook)
 - X — https://x.com/ttmax_official/status/2137601335222784231 (16:9)
-- Картки Rozena і Petr Korbel — відео на сайті
-- Facebook — ще ні: у Chrome відкрито інший профіль, потрібне перемикання на Tablett Ukriane
+- Картки Rozena і Petr Korbel — ffb8b6a
+- Facebook Reels — https://www.facebook.com/reel/2412723779484755/ (Tablett Ukriane, своя обкладинка)
 - TikTok — публікує власник: файли віддано 28.12
 - Reddit — публікує власник, у черзі
 
