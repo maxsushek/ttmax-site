@@ -8,6 +8,7 @@ import { Footer } from "@/components/layout/Footer";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
+import { HolidayDecor } from "@/components/holiday/HolidayDecor";
 import { WebMcpTools } from "@/components/agent/WebMcpTools";
 import { isLocale, locales, type Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n";
@@ -151,6 +152,7 @@ export default async function LocaleLayout({
           <Footer locale={locale} messages={messages} logoUrl={logoUrl} contact={contact} />
           <CartDrawer messages={messages} locale={locale} logoUrl={logoUrl} />
         </CartProvider>
+        <HolidayDecor />
       </body>
     </html>
   );
