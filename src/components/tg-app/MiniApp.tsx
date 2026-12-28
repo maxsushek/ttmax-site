@@ -306,6 +306,7 @@ function Workspace({
             ? {
                 ...it,
                 status: d.lead.status,
+                manager: d.lead.manager,
                 value: d.order ? d.order.total : d.lead.value,
                 order: d.order
                   ? { status: d.order.status, total: d.order.total, flow: d.order.flow }

@@ -22,10 +22,12 @@ import {
   REASON_MAX,
   VALUE_MAX,
   saveLeadIncome,
+  saveLeadManager,
   saveLeadNotes,
   saveLeadReason,
   saveLeadValue,
 } from "@/lib/crm/lead-fields";
+import { MANAGERS } from "@/lib/crm/managers";
 import { ITEM_NAME_MAX, ITEM_PRICE_MAX, ITEM_QTY_MAX, editLeadItems } from "@/lib/crm/lead-items";
 import type { TgError, TgLeadDetail } from "@/lib/tg-app/types";
 
@@ -96,6 +98,7 @@ const PatchSchema = z.discriminatedUnion("op", [
     status: z.enum(["lost", "unqualified"]),
     reason: z.string().trim().min(1).max(REASON_MAX),
   }),
+  z.object({ op: z.literal("manager"), value: z.enum(MANAGERS) }),
   z.object({ op: z.literal("notes"), value: z.string().max(NOTES_MAX) }),
   z.object({ op: z.literal("value"), value: z.number().int().min(0).max(VALUE_MAX).nullable() }),
   z.object({
@@ -208,6 +211,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       const orderId = await orderIdOf(sb, id);
       if (!orderId || !(await setOrderPayment(sb, orderId, body.prepaid)))
         error = "Не вдалося змінити оплату";
+      break;
+    }
+    case "manager": {
+      const r = await saveLeadManager(sb, id, body.value);
+      if (!r.ok) error = r.error;
       break;
     }
     case "notes": {

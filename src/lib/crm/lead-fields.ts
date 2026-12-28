@@ -11,6 +11,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { refreshLeadCard } from "@/lib/telegram/cards";
+import type { Manager } from "./managers";
 
 type Sb = SupabaseClient<Database>;
 export type FieldResult = { ok: true } | { ok: false; error: string };
@@ -72,6 +73,16 @@ export async function saveLeadIncome(
   if (error) {
     console.error("saveLeadIncome failed:", error.code);
     return { ok: false, error: "Не вдалося зберегти дохід" };
+  }
+  return { ok: true };
+}
+
+/** Відповідальний за заявку (lib/crm/managers.ts). У картці в чаті його немає — не перемальовуємо. */
+export async function saveLeadManager(sb: Sb, leadId: string, manager: Manager): Promise<FieldResult> {
+  const { error } = await sb.from("leads").update({ assigned_to: manager }).eq("id", leadId);
+  if (error) {
+    console.error("saveLeadManager failed:", error.code);
+    return { ok: false, error: "Не вдалося змінити відповідального" };
   }
   return { ok: true };
 }

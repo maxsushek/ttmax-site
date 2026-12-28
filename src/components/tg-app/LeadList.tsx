@@ -524,7 +524,10 @@ function LeadCard({
             <h3 className="truncate text-[16px] font-semibold tracking-[-0.01em] text-white">
               {displayName(item.name)}
             </h3>
-            <span className="shrink-0 text-[12px] text-[#5A5A60]">{ago(item.createdAt, now)}</span>
+            <span className="shrink-0 text-[12px] text-[#5A5A60]">
+              {item.manager ? `${item.manager} · ` : ""}
+              {ago(item.createdAt, now)}
+            </span>
           </div>
           <p className="mt-0.5 truncate text-[13.5px] text-[#A1A1A6]">
             {item.what ?? src.label}

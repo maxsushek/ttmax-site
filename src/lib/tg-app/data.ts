@@ -58,6 +58,7 @@ type ListRow = {
   source: string;
   status: LeadStatus;
   value_uah: number | null;
+  assigned_to: string | null;
   product: string | null;
   product_slug: string | null;
   cart: unknown;
@@ -85,7 +86,7 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
   const { data, error } = await sb
     .from("leads")
     .select(
-      "id, lead_number, created_at, won_at, in_progress_at, next_action, next_action_at, next_action_note, name, phone, source, status, value_uah, items, product:attribution->>product, product_slug:attribution->>productSlug, cart:attribution->cart_items",
+      "id, lead_number, created_at, won_at, in_progress_at, next_action, next_action_at, next_action_note, name, phone, source, status, value_uah, assigned_to, items, product:attribution->>product, product_slug:attribution->>productSlug, cart:attribution->cart_items",
     )
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
@@ -167,6 +168,7 @@ export async function listLeads(sb: Sb): Promise<TgLeadItem[]> {
       phone: r.phone,
       source: r.source,
       status: r.status,
+      manager: r.assigned_to,
       value: o
         ? orderGoodsUah(o)
         : r.value_uah === null
@@ -208,6 +210,7 @@ type LeadFull = {
   next_action_at: string | null;
   next_action_note: string | null;
   value_uah: number | null;
+  assigned_to: string | null;
   notes: string | null;
   qualification_reason: string | null;
   loss_reason: string | null;
@@ -249,7 +252,7 @@ type OrderFull = {
 // ⚠️ items — міграція 0015, income_uah — 0016: накатити їх ДО деплою, інакше картка в
 // мини-застосунку не відкриється.
 const LEAD_COLS =
-  "id, lead_number, created_at, name, phone, email, source, locale, status, in_progress_at, won_at, next_action, next_action_at, next_action_note, value_uah, income_uah, notes, qualification_reason, loss_reason, attribution, items";
+  "id, lead_number, created_at, name, phone, email, source, locale, status, in_progress_at, won_at, next_action, next_action_at, next_action_note, value_uah, assigned_to, income_uah, notes, qualification_reason, loss_reason, attribution, items";
 // ⚠️ promo_* і discount_uah — міграція 0012 (уже на проді, див. ORDER_COLS у lib/telegram/cards.ts).
 const ORDER_COLS =
   "id, order_number, status, subtotal_uah, shipping_uah, total_uah, discount_uah, promo_code, promo_percent, delivery_method, delivery_city, delivery_branch, payment_method, comment, order_items(id, created_at, product_id, brand, model, qty, price_uah, line_total_uah)";
@@ -361,6 +364,7 @@ export async function leadDetail(sb: Sb, id: string): Promise<TgLeadDetail | nul
       source: l.source,
       locale: l.locale,
       status: l.status,
+      manager: l.assigned_to,
       inProgressAt: l.in_progress_at,
       touches: await leadTouches(sb, l.id),
       next:

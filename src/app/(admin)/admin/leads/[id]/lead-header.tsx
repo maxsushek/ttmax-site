@@ -6,6 +6,8 @@ type Props = {
   name: string;
   /** Номер заявки (Z-…) або замовлення (TT-…). */
   number?: string | null;
+  /** Ответственный (leads.assigned_to). */
+  manager?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -40,7 +42,7 @@ function formatExactDate(iso: string): string {
   });
 }
 
-export function LeadHeader({ name, number, createdAt, updatedAt }: Props) {
+export function LeadHeader({ name, number, manager, createdAt, updatedAt }: Props) {
   return (
     <div className="sticky top-0 z-30 bg-[#080A0E]/95 backdrop-blur-md border-b border-white/[0.05] -mx-5 px-5">
       <div className="py-3 flex items-center gap-3">
@@ -75,6 +77,7 @@ export function LeadHeader({ name, number, createdAt, updatedAt }: Props) {
           </h1>
           <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[#555] flex-wrap">
             {number && <span className="font-bold text-[#888]">{number}</span>}
+            {manager && <span className="text-[#888]">Ответственный: {manager}</span>}
             <span
               style={{ fontFamily: "'Barlow',sans-serif" }}
               title={formatExactDate(createdAt)}

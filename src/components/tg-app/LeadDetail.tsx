@@ -33,6 +33,7 @@ import {
   type ContactActions,
   type ContactStep,
 } from "./Contacts";
+import { MANAGERS, type Manager } from "@/lib/crm/managers";
 import { ApiError, fetchLead, patchLead, searchProducts } from "./api";
 import { AddItemButton, ItemSheet, Lines, type ItemSheetMode } from "./Items";
 import { IncomeField } from "./Sales";
@@ -792,8 +793,23 @@ function Body({
   const giveUp =
     leadExits(lead.status).find((e) => e.status === "lost" && lead.status === "new") ?? null;
 
+  const changeManager = async (value: Manager) => {
+    if (value === lead.manager || busy) return;
+    haptic("select");
+    onLocal({ ...detail, lead: { ...lead, manager: value } });
+    await mutate({ op: "manager", value }, "manager", `Відповідальний: ${value}`);
+  };
+
   return (
     <>
+      <ManagerBlock
+        i={i++}
+        current={lead.manager}
+        busy={busy === "manager"}
+        disabled={Boolean(busy)}
+        onPick={changeManager}
+      />
+
       {showNext && (
         <NextStepBlock
           i={i++}
@@ -1007,6 +1023,58 @@ function Body({
         Відкрити в CRM на сайті <IconArrowUpRight size={14} />
       </button>
     </>
+  );
+}
+
+/* ---------------- Відповідальний ---------------- */
+
+function ManagerBlock({
+  i,
+  current,
+  busy,
+  disabled,
+  onPick,
+}: {
+  i: number;
+  current: string | null;
+  busy: boolean;
+  disabled: boolean;
+  onPick: (m: Manager) => void;
+}) {
+  return (
+    <Section
+      i={i}
+      title="Відповідальний"
+      aside={
+        busy ? (
+          <Spinner className="text-[#8E8E93]" />
+        ) : current ? null : (
+          <span className="text-[12px] text-[#5A5A60]">не призначено</span>
+        )
+      }
+    >
+      <div className="flex gap-2">
+        {MANAGERS.map((m) => {
+          const on = m === current;
+          return (
+            <button
+              key={m}
+              type="button"
+              disabled={disabled}
+              aria-pressed={on}
+              onClick={() => onPick(m)}
+              className={`tg-press h-11 min-w-0 flex-1 truncate rounded-full border px-3 text-[14px] font-semibold transition-colors disabled:opacity-60 ${
+                on
+                  ? "border-white/[0.16] bg-white/[0.12] text-white"
+                  : "border-white/[0.07] bg-white/[0.03] text-[#8E8E93]"
+              }`}
+            >
+              {m}
+            </button>
+          );
+        })}
+      </div>
+    </Section>
   );
 }
 

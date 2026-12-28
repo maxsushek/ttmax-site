@@ -12,6 +12,7 @@ import type {
 } from "@/lib/supabase/types";
 import type { GoChannel } from "./go";
 import type { OrderFlow } from "@/lib/crm/status";
+import type { Manager } from "@/lib/crm/managers";
 
 export type { LeadStatus, OrderStatus, OrderFlow, NextAction, TouchChannel, TouchOutcome };
 
@@ -45,6 +46,8 @@ export type TgLeadItem = {
   phone: string;
   source: string;
   status: LeadStatus;
+  /** Відповідальний (leads.assigned_to); null — не призначено. */
+  manager: string | null;
   value: number | null;
   /** Що хоче клієнт: товар швидкого замовлення, перша позиція кошика / замовлення, стаття. */
   what: string | null;
@@ -102,6 +105,8 @@ export type TgLeadDetail = {
     source: string;
     locale: string;
     status: LeadStatus;
+    /** Відповідальний (leads.assigned_to); null — не призначено. */
+    manager: string | null;
     inProgressAt: string | null;
     touches: TgTouch[];
     next: TgNext;
@@ -163,6 +168,7 @@ export type TgPatch =
       next?: { kind: NextAction; at: string; note?: string | null } | null;
     }
   | { op: "next"; kind: NextAction | null; at: string | null; note?: string | null }
+  | { op: "manager"; value: Manager }
   | { op: "notes"; value: string }
   | { op: "value"; value: number | null }
   | { op: "reason"; kind: "qualification" | "loss"; value: string }
