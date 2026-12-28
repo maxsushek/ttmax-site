@@ -29,6 +29,26 @@ export interface ProductVideo {
   files?: VideoFiles;
 }
 
+// Рекламний ролик Rozena (3D, 30 с); у кадрі — накладка на основі Petr Korbel, тож він і на її картці.
+const rozenaAd: ProductVideo = {
+  youtubeId: "ToBBhAi4Y5E",
+  vertical: true,
+  title: {
+    ua: "Butterfly Rozena: накладка, яка прощає помилки",
+    ru: "Butterfly Rozena: накладка, которая прощает ошибки",
+  },
+  description: {
+    ua: "Накладка Butterfly Rozena зблизька: топшит High Tension, губка Spring Sponge 35°, товщини 1,7, 1,9 і 2,1 мм, червона й чорна. Ракетка в кадрі — на основі Petr Korbel.",
+    ru: "Накладка Butterfly Rozena вблизи: топшит High Tension, губка Spring Sponge 35°, толщины 1,7, 1,9 и 2,1 мм, красная и чёрная. Ракетка в кадре — на основании Petr Korbel.",
+  },
+  uploadDate: "2026-12-28T09:25:05-08:00",
+  duration: "PT30S",
+  files: {
+    vertical: { src: "/video/rozena-v1-9x16.mp4", poster: "/video/rozena-v1-9x16.webp" },
+    wide: { src: "/video/rozena-v1-16x9.mp4", poster: "/video/rozena-v1-16x9.webp" },
+  },
+};
+
 // Рекламний ролик Revoldia CNF (3D, 30 с); у кадрі — основа з накладками Dignics 09C, тож він і на її картці.
 const revoldiaCnfAd: ProductVideo = {
   youtubeId: "t_TtnSy8hpo",
@@ -140,6 +160,8 @@ const apoloniaZlcZyreTenergy: ProductVideo = {
 };
 
 export const productVideos: Record<string, ProductVideo[]> = {
+  rozena: [rozenaAd],
+  "petr-korbel": [rozenaAd],
   "revoldia-cnf": [revoldiaCnfAd],
   "timo-boll-alc": [timoBollAlcAd, timoBollAlcDignics],
   "dignics-09c": [dignics09cAd, revoldiaCnfAd, timoBollAlcAd, timoBollAlcDignics],
