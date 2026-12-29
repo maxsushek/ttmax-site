@@ -1,5 +1,5 @@
 // src/data/catalog/videos.ts
-// Відео з нашого YouTube-каналу на картках товарів: slug товару → список роликів (нові — першими).
+// Відео з нашого YouTube-каналу на картках товарів: slug товару → один ролик саме про цей товар.
 // uploadDate — справжня дата публікації з YouTube (потрібна для VideoObject у JSON-LD), не вигадувати.
 import type { Locale } from "@/i18n/config";
 
@@ -29,7 +29,7 @@ export interface ProductVideo {
   files?: VideoFiles;
 }
 
-// Рекламний ролик Rozena (3D, 30 с); у кадрі — накладка на основі Petr Korbel, тож він і на її картці.
+// Рекламний ролик Rozena (3D, 30 с); у кадрі — накладка на основі Petr Korbel.
 const rozenaAd: ProductVideo = {
   youtubeId: "ToBBhAi4Y5E",
   vertical: true,
@@ -49,7 +49,7 @@ const rozenaAd: ProductVideo = {
   },
 };
 
-// Рекламний ролик Revoldia CNF (3D, 30 с); у кадрі — основа з накладками Dignics 09C, тож він і на її картці.
+// Рекламний ролик Revoldia CNF (3D, 30 с); у кадрі — основа з накладками Dignics 09C.
 const revoldiaCnfAd: ProductVideo = {
   youtubeId: "t_TtnSy8hpo",
   vertical: true,
@@ -69,7 +69,7 @@ const revoldiaCnfAd: ProductVideo = {
   },
 };
 
-// Рекламний ролик Timo Boll ALC (3D, 30 с); ракетка в кадрі — з Dignics 09C, тож він і на її картці.
+// Рекламний ролик Timo Boll ALC (3D, 30 с); ракетка в кадрі — з Dignics 09C.
 const timoBollAlcAd: ProductVideo = {
   youtubeId: "XZ_SeEaxbw4",
   vertical: true,
@@ -89,7 +89,7 @@ const timoBollAlcAd: ProductVideo = {
   },
 };
 
-// Рекламний ролик Dignics 09C (3D, 27 с); у кадрі — накладка на основі Viscaria, тож він і на її картці.
+// Рекламний ролик Dignics 09C (3D, 27 с); у кадрі — накладка на основі Viscaria.
 const dignics09cAd: ProductVideo = {
   youtubeId: "pCQ0BfnScyk",
   vertical: true,
@@ -109,7 +109,7 @@ const dignics09cAd: ProductVideo = {
   },
 };
 
-// Рекламний ролик Zyre 03 (3D, 32 с); у кадрі — накладка на основі Viscaria, тож він і на її картці.
+// Рекламний ролик Zyre 03 (3D, 32 с); у кадрі — накладка на основі Viscaria.
 const zyre03Ad: ProductVideo = {
   youtubeId: "fUA2ohu9e9I",
   vertical: true,
@@ -129,7 +129,7 @@ const zyre03Ad: ProductVideo = {
   },
 };
 
-// Збірка Timo Boll ALC + Dignics 09C (червона) + Dignics 05 (чорна) — на картках усіх трьох товарів.
+// Збірка Timo Boll ALC + Dignics 09C (червона) + Dignics 05 (чорна).
 const timoBollAlcDignics: ProductVideo = {
   youtubeId: "tRoiMzjrNFM",
   vertical: true,
@@ -144,7 +144,7 @@ const timoBollAlcDignics: ProductVideo = {
   uploadDate: "2026-12-09T05:53:22-08:00",
 };
 
-// Збірка Apolonia ZLC + Zyre 03 (FH) + Tenergy 05 FX (BH) — на картках усіх трьох товарів.
+// Збірка Apolonia ZLC + Zyre 03 (FH) + Tenergy 05 FX (BH).
 const apoloniaZlcZyreTenergy: ProductVideo = {
   youtubeId: "zYD7Nh3wHOQ",
   vertical: true,
@@ -159,20 +159,21 @@ const apoloniaZlcZyreTenergy: ProductVideo = {
   uploadDate: "2026-10-30T13:13:31-07:00",
 };
 
-export const productVideos: Record<string, ProductVideo[]> = {
-  rozena: [rozenaAd],
-  "petr-korbel": [rozenaAd],
-  "revoldia-cnf": [revoldiaCnfAd],
-  "timo-boll-alc": [timoBollAlcAd, timoBollAlcDignics],
-  "dignics-09c": [dignics09cAd, revoldiaCnfAd, timoBollAlcAd, timoBollAlcDignics],
-  // Дві статті блогу беруть звідси перший ролик і описують саме збірку — вона має лишатися першою.
-  "dignics-05": [timoBollAlcDignics],
-  viscaria: [dignics09cAd, zyre03Ad],
-  "apolonia-zlc": [apoloniaZlcZyreTenergy],
-  "zyre-03": [zyre03Ad, apoloniaZlcZyreTenergy],
-  "tenergy-05-fx": [apoloniaZlcZyreTenergy],
+// ⚠️ НАВІЩО: одна картка — один ролик, і кожен ролик — лише на одній картці (рішення власника 29.12.2026:
+// з кількома роликами картка перевантажена). Ролик іде на картку товару, про який він знятий, а не на
+// картки всього, що є в кадрі. Збірка ракетки — на картку одного товару зі збірки.
+export const productVideos: Record<string, ProductVideo> = {
+  rozena: rozenaAd,
+  "revoldia-cnf": revoldiaCnfAd,
+  "timo-boll-alc": timoBollAlcAd,
+  "dignics-09c": dignics09cAd,
+  "zyre-03": zyre03Ad,
+  // Дві статті блогу описують саме цю збірку й беруть ролик звідси.
+  "dignics-05": timoBollAlcDignics,
+  "apolonia-zlc": apoloniaZlcZyreTenergy,
 };
 
 export function getProductVideos(slug: string): ProductVideo[] {
-  return productVideos[slug] ?? [];
+  const video = productVideos[slug];
+  return video ? [video] : [];
 }
