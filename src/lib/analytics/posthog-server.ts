@@ -137,6 +137,38 @@ export function reportRejection(
   after(() => captureServerEvent(ctx, event, properties, `${event}:${crypto.randomUUID()}`));
 }
 
+/** Приховане поле-пастка заповнене (сире тіло запиту, до перевірки схеми). */
+export function trapFilled(json: unknown, key = "company"): boolean {
+  if (!json || typeof json !== "object") return false;
+  const v = (json as Record<string, unknown>)[key];
+  return typeof v === "string" && v.trim() !== "";
+}
+
+/**
+ * Спрацювала пастка для ботів (приховане поле або надто швидке заповнення): bot_trap_hit.
+ *
+ * НАВІЩО: пастка відхиляє мовчки, тож без події не видно ні скільки спаму вона ловить, ні
+ * хибних спрацювань — коли приховане поле заповнив не бот, а автозаповнення браузера чи менеджер
+ * паролів, і справжня заявка зникла. Ознака хибного: from_site=true і сеанс із діями людини.
+ * На відміну від reportRejection пишемо й прямі POST (from_site=false): тут рахуємо саме ботів.
+ * Значення поля не пишемо — лише форму й причину.
+ */
+export function reportBotTrap(
+  ctx: PosthogContext,
+  form: "checkout" | "lead" | "review",
+  reason: string,
+  extra: Record<string, unknown> = {},
+): void {
+  after(() =>
+    captureServerEvent(
+      ctx,
+      "bot_trap_hit",
+      { form, reason, from_site: fromSitePage(ctx), ...extra },
+      `bot_trap:${crypto.randomUUID()}`,
+    ),
+  );
+}
+
 function fromSitePage(ctx: PosthogContext): boolean {
   if (ctx.distinctId) return true;
   if (!ctx.url) return false;

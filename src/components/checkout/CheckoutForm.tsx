@@ -86,6 +86,8 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Пастка для ботів: приховане поле, у людини лишається порожнім (перевіряє /api/orders).
+  const [honey, setHoney] = useState("");
 
   /**
    * ⚠️ ВВЕДЕНЕ НЕ ЗНИКАЄ, КОЛИ ВІКНО ЗАКРИВАЮТЬ (24.11.2026) — див. lib/checkout/draft.ts.
@@ -514,6 +516,8 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
           agreed: true,
           locale,
           attribution: getAttribution(),
+          // Пастка: порожнє поле не надсилаємо; заповнене сервер відхиляє (bot_trap_hit).
+          company: honey || undefined,
         }),
       });
 
@@ -694,6 +698,20 @@ export function CheckoutForm({ messages, locale, onClose, onComplete, logoUrl }:
 
   return (
     <div ref={rootRef} className="fixed inset-0 z-[910] overflow-y-auto bg-bg-base">
+      {/* Пастка для ботів — те саме приховане поле, що у швидкому замовленні (QuickOrder).
+          ⚠️ НАВІЩО name="subject" без підпису й не "website"/"company": в оформленні поруч ім'я,
+          телефон, e-mail і місто, тож браузер пропонує автозаповнення профілю. Поле з назвою, яку
+          він упізнає (організація, сайт), міг би заповнити сам — і сервер відхилив би замовлення
+          живого покупця. */}
+      <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+        <input
+          name="subject"
+          tabIndex={-1}
+          autoComplete="off"
+          value={honey}
+          onChange={(e) => setHoney(e.target.value)}
+        />
+      </div>
       {/* Header */}
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border-subtle bg-bg-base/95 px-5 py-3.5 backdrop-blur-md">
         <div className="flex items-center gap-2.5">

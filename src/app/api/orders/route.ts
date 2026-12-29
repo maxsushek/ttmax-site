@@ -15,7 +15,9 @@ import {
   captureServerEvent,
   posthogContext,
   rejectedFields,
+  reportBotTrap,
   reportRejection,
+  trapFilled,
 } from "@/lib/analytics/posthog-server";
 import { UA_PHONE } from "@/utils/phone";
 import { normalizePromoCode, promoDiscount } from "@/lib/promo/code";
@@ -138,6 +140,19 @@ export async function POST(request: NextRequest) {
 
   // PostHog-контекст відвідувача (cookie, сторінка, IP) — для подій нижче, без даних покупця.
   const ph = posthogContext(request);
+
+  /**
+   * Пастка для ботів: приховане поле оформлення (CheckoutForm), у людини воно порожнє.
+   * ⚠️ НАВІЩО 400, а не мовчазне «ок», як у /api/leads: на «ок» форма показала б «Дякуємо»,
+   * очистила кошик і надіслала purchase в аналітику. Якщо поле заповнив не бот, а автозаповнення
+   * браузера, покупець пішов би певний, що замовив, — а замовлення немає ніде. З 400 він бачить
+   * вікно збою з телефоном магазину, а власник — order_failed і лист-оповіщення.
+   * Перевіряємо до схеми: бот із сміттям у полях теж має потрапити в лічильник.
+   */
+  if (trapFilled(json)) {
+    reportBotTrap(ph, "checkout", "honeypot");
+    return NextResponse.json({ error: "Validation failed" }, { status: 400 });
+  }
 
   const parsed = OrderSchema.safeParse(json);
   if (!parsed.success) {

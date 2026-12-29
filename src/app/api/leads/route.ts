@@ -9,7 +9,9 @@ import {
   captureServerEvent,
   posthogContext,
   rejectedFields,
+  reportBotTrap,
   reportRejection,
+  trapFilled,
 } from "@/lib/analytics/posthog-server";
 import { UA_PHONE } from "@/utils/phone";
 import { getOverrides } from "@/lib/catalog/overrides";
@@ -144,6 +146,17 @@ export async function POST(request: NextRequest) {
   // PostHog-контекст відвідувача (cookie, сторінка, IP) — для подій нижче, без імені й телефону.
   const ph = posthogContext(request);
 
+  // Honeypot спрацював — це бот. Відповідаємо як на успіх і НІЧОГО не зберігаємо:
+  // мовчазне відхилення не дає боту зрозуміти, що його відсіяли, і підбирати обхід.
+  // Перевіряємо до схеми (бот зі сміттям у полях теж бот) і рахуємо в PostHog: bot_trap_hit.
+  if (trapFilled(json)) {
+    const src = (json as { source?: unknown }).source;
+    reportBotTrap(ph, "lead", "honeypot", {
+      location: typeof src === "string" ? src.slice(0, 60) : undefined,
+    });
+    return NextResponse.json({ ok: true });
+  }
+
   const parsed = LeadSchema.safeParse(json);
   if (!parsed.success) {
     const details = parsed.error.flatten();
@@ -155,12 +168,6 @@ export async function POST(request: NextRequest) {
       source: typeof raw?.source === "string" ? raw.source.slice(0, 60) : undefined,
     });
     return NextResponse.json({ error: "Validation failed", details }, { status: 400 });
-  }
-
-  // Honeypot спрацював — це бот. Відповідаємо як на успіх і НІЧОГО не пишемо:
-  // мовчазне відхилення не дає боту зрозуміти, що його відсіяли, і підбирати обхід.
-  if (parsed.data.company && parsed.data.company.trim() !== "") {
-    return NextResponse.json({ ok: true });
   }
 
   const supabase = getSupabaseServerClient({ useServiceRole: true });

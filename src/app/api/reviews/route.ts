@@ -14,7 +14,7 @@ import { checkSpam } from "@/lib/reviews/spam";
 import { findInviteRef, findPurchase, normalizePhone, type OrderInfo } from "@/lib/reviews/purchase";
 import { reviewSlugFor } from "@/lib/reviews/data";
 import { sendForModeration } from "@/lib/reviews/moderation";
-import { captureServerEvent, posthogContext } from "@/lib/analytics/posthog-server";
+import { captureServerEvent, posthogContext, reportBotTrap } from "@/lib/analytics/posthog-server";
 import type { ReviewRow } from "@/lib/supabase/types";
 
 export const runtime = "nodejs";
@@ -80,6 +80,7 @@ export async function POST(request: NextRequest) {
   const verdict = checkSpam({ honeypot: d.website, elapsedMs: d.elapsedMs, name: d.name, city: d.city, body: d.body });
   if (verdict.kind === "drop") {
     console.warn("[reviews] dropped:", verdict.reason);
+    reportBotTrap(posthogContext(request), "review", verdict.reason);
     return NextResponse.json({ ok: true, verified: false });
   }
   if (verdict.kind === "reject") return fail(400, "links");
