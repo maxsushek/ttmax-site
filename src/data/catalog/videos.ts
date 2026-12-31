@@ -29,6 +29,26 @@ export interface ProductVideo {
   files?: VideoFiles;
 }
 
+// Рекламний ролик Viscaria (3D, 30 с); ракетка в кадрі — з накладками Dignics 09C.
+const viscariaAd: ProductVideo = {
+  youtubeId: "ANlemw092QM",
+  vertical: true,
+  title: {
+    ua: "Butterfly Viscaria: сім шарів основи зблизька",
+    ru: "Butterfly Viscaria: семь слоёв основания вблизи",
+  },
+  description: {
+    ua: "Основа Butterfly Viscaria зблизька: 5 шарів деревини і 2 шари Arylate-Carbon під шпоном Koto, товщина 5,8 мм, ручки FL і ST, вага 86–90 г. Ракетка в кадрі — з накладками Dignics 09C.",
+    ru: "Основание Butterfly Viscaria вблизи: 5 слоёв дерева и 2 слоя Arylate-Carbon под шпоном Koto, толщина 5,8 мм, ручки FL и ST, вес 86–90 г. Ракетка в кадре — с накладками Dignics 09C.",
+  },
+  uploadDate: "2026-12-31T02:47:09-08:00",
+  duration: "PT30S",
+  files: {
+    vertical: { src: "/video/viscaria-v1-9x16.mp4", poster: "/video/viscaria-v1-9x16.webp" },
+    wide: { src: "/video/viscaria-v1-16x9.mp4", poster: "/video/viscaria-v1-16x9.webp" },
+  },
+};
+
 // Рекламний ролик Rozena (3D, 30 с); у кадрі — накладка на основі Petr Korbel.
 const rozenaAd: ProductVideo = {
   youtubeId: "ToBBhAi4Y5E",
@@ -163,6 +183,7 @@ const apoloniaZlcZyreTenergy: ProductVideo = {
 // з кількома роликами картка перевантажена). Ролик іде на картку товару, про який він знятий, а не на
 // картки всього, що є в кадрі. Збірка ракетки — на картку одного товару зі збірки.
 export const productVideos: Record<string, ProductVideo> = {
+  viscaria: viscariaAd,
   rozena: rozenaAd,
   "revoldia-cnf": revoldiaCnfAd,
   "timo-boll-alc": timoBollAlcAd,
