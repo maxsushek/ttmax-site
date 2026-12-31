@@ -21,6 +21,7 @@ import { getSettings, settingString } from "@/lib/settings/get";
 import { resolveContact } from "@/lib/contact/get";
 import { COUNTER_KEYS, type AnalyticsIds } from "@/lib/analytics/ids";
 import { EARLY_ERRORS_SCRIPT } from "@/lib/analytics/early-errors";
+import { TRANSLATE_GUARD_SCRIPT } from "@/lib/monitoring/translate-guard";
 import type { Metadata } from "next";
 
 // Токен origin trial — base64; усе інше (порожній рядок, випадковий текст) ігноруємо.
@@ -125,6 +126,8 @@ export default async function LocaleLayout({
         {/* Ранній перехоплювач помилок JS — першим, раніше за код Next і React: помилки до
             завантаження PostHog (гідратація, перший рендер) інакше не видно. lib/analytics/early-errors.ts */}
         <script dangerouslySetInnerHTML={{ __html: EARLY_ERRORS_SCRIPT }} />
+        {/* Перекладач сторінок (Google Translate) не валить React — lib/monitoring/translate-guard.ts */}
+        <script dangerouslySetInnerHTML={{ __html: TRANSLATE_GUARD_SCRIPT }} />
         {/* Один граф: #org + #business + #website + #logo із постійними @id.
             Сторінкові вузли (Product, BlogPosting, ItemList) посилаються на них. */}
         <script
