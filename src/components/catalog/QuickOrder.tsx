@@ -428,11 +428,15 @@ export function QuickOrder({
                   data-cta={`${source}-submit`}
                   data-location={productSlug || source}
                 >
+                  {/* ⚠️ НАВІЩО <span> (30.12.2026, Sentry TTMAX-SITE-5): перекладач Chrome загортає
+                      текстові вузли у <font>. Голий текст кнопки React прибирав через removeChild
+                      у старого батька — NotFoundError, і замість «Дякуємо» людина бачила екран
+                      помилки (заявка при цьому доходила). Елемент <span> прибирається цілим. */}
                   {status === "submitting" ? (
-                    t.submitting
+                    <span>{t.submitting}</span>
                   ) : (
                     <>
-                      {t.submit}
+                      <span>{t.submit}</span>
                       <ArrowRight />
                     </>
                   )}

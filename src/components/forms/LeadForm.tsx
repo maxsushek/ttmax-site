@@ -244,11 +244,13 @@ export function LeadForm({ locale, messages }: { locale: Locale; messages: Messa
           data-cta="lead-submit"
           data-location="consultation"
         >
+          {/* ⚠️ НАВІЩО <span>: перекладач Chrome загортає текст у <font>, і голий текстовий вузол
+              React не може прибрати (NotFoundError removeChild) — див. QuickOrder, TTMAX-SITE-5. */}
           {status === "submitting" ? (
-            m.submitting
+            <span>{m.submitting}</span>
           ) : (
             <>
-              {m.submit}
+              <span>{m.submit}</span>
               <ArrowRight />
             </>
           )}
